@@ -25,7 +25,6 @@
 #include "ConfigureButtonsFrame.h"
 #include "../libgui/Button.h"
 #include "../libgui/TextBox.h"
-#include "../libgui/resources.h"
 #include "../libgui/FocusManager.h"
 #include "../libgui/CursorManager.h"
 #include "../libgui/MessageBox.h"
@@ -173,59 +172,59 @@ struct ButtonInfo
 } FRAME_BUTTONS[NUM_FRAME_BUTTONS] =
 { //	button	buttonStyle buttonString		x		y		width	height	Up	Dwn	Lft	Rt	clickFunc				returnFunc
 	//Buttons for Tabs (starts at button[0])
-	{	NULL,	BTN_A_SEL,	FRAME_STRINGS[0],	 25.0,	 30.0,	110.0,	56.0,	-1,	-1,	 4,	 1,	Func_TabGeneral,		Func_ReturnFromSettingsFrame }, // General tab
-	{	NULL,	BTN_A_SEL,	FRAME_STRINGS[1],	155.0,	 30.0,	100.0,	56.0,	-1,	-1,	 0,	 2,	Func_TabVideo,			Func_ReturnFromSettingsFrame }, // Video tab
-	{	NULL,	BTN_A_SEL,	FRAME_STRINGS[2],	275.0,	 30.0,	100.0,	56.0,	-1,	-1,	 1,	 3,	Func_TabInput,			Func_ReturnFromSettingsFrame }, // Input tab
-	{	NULL,	BTN_A_SEL,	FRAME_STRINGS[3],	395.0,	 30.0,	100.0,	56.0,	-1,	-1,	 2,	 4,	Func_TabAudio,			Func_ReturnFromSettingsFrame }, // Audio tab
-	{	NULL,	BTN_A_SEL,	FRAME_STRINGS[4],	515.0,	 30.0,	100.0,	56.0,	-1,	-1,	 3,	 0,	Func_TabSaves,			Func_ReturnFromSettingsFrame }, // Saves tab
+	{	NULL,	BTN_A_SEL,	FRAME_STRINGS[0],	 48.0,	 78.0,	104.0,	 38.0,	-1,	-1,	 4,	 1,	Func_TabGeneral,		Func_ReturnFromSettingsFrame }, // General tab
+	{	NULL,	BTN_A_SEL,	FRAME_STRINGS[1],	158.0,	 78.0,	104.0,	 38.0,	-1,	-1,	 0,	 2,	Func_TabVideo,			Func_ReturnFromSettingsFrame }, // Video tab
+	{	NULL,	BTN_A_SEL,	FRAME_STRINGS[2],	268.0,	 78.0,	104.0,	 38.0,	-1,	-1,	 1,	 3,	Func_TabInput,			Func_ReturnFromSettingsFrame }, // Input tab
+	{	NULL,	BTN_A_SEL,	FRAME_STRINGS[3],	378.0,	 78.0,	104.0,	 38.0,	-1,	-1,	 2,	 4,	Func_TabAudio,			Func_ReturnFromSettingsFrame }, // Audio tab
+	{	NULL,	BTN_A_SEL,	FRAME_STRINGS[4],	488.0,	 78.0,	104.0,	 38.0,	-1,	-1,	 3,	 0,	Func_TabSaves,			Func_ReturnFromSettingsFrame }, // Saves tab
 	//Buttons for General Tab (starts at button[5])
-	{	NULL,	BTN_A_SEL,	FRAME_STRINGS[10],	295.0,	100.0,	 55.0,	56.0,	 0,	 9,	 8,	 6,	Func_NativeSaveSD,		Func_ReturnFromSettingsFrame }, // Native Save: SD
-	{	NULL,	BTN_A_SEL,	FRAME_STRINGS[11],	360.0,	100.0,	 70.0,	56.0,	 0,	10,	 5,	 7,	Func_NativeSaveFAT,		Func_ReturnFromSettingsFrame }, // Native Save: FAT
-	{	NULL,	BTN_A_SEL,	FRAME_STRINGS[12],	440.0,	100.0,	 90.0,	56.0,	 0,	10,	 6,	 8,	Func_NativeSaveCardA,	Func_ReturnFromSettingsFrame }, // Native Save: Card A
-	{	NULL,	BTN_A_SEL,	FRAME_STRINGS[13],	540.0,	100.0,	 90.0,	56.0,	 0,	10,	 7,	 5,	Func_NativeSaveCardB,	Func_ReturnFromSettingsFrame }, // Native Save: Card B
-	{	NULL,	BTN_A_SEL,	FRAME_STRINGS[10],	295.0,	170.0,	 55.0,	56.0,	 5,	11,	10,	10,	Func_SaveStateSD,		Func_ReturnFromSettingsFrame }, // Save State: SD
-	{	NULL,	BTN_A_SEL,	FRAME_STRINGS[11],	360.0,	170.0,	 70.0,	56.0,	 6,	11,	 9,	 9,	Func_SaveStateFAT,		Func_ReturnFromSettingsFrame }, // Save State: FAT
-	{	NULL,	BTN_A_SEL,	FRAME_STRINGS[14],	295.0,	240.0,	160.0,	56.0,	 9,	13,	12,	12,	Func_CpuPureInterp,		Func_ReturnFromSettingsFrame }, // CPU Emulator: Interpreter
-	{	NULL,	BTN_A_SEL,	FRAME_STRINGS[15],	465.0,	240.0,	160.0,	56.0,	10,	15,	11,	11,	Func_CpuDynarec,		Func_ReturnFromSettingsFrame }, // CPU Emulator: Recompiler
-	{	NULL,	BTN_A_SEL,	FRAME_STRINGS[16],	295.0,	310.0,	 55.0,	56.0,	11,	16,	15,	14,	Func_ClockDivider1,		Func_ReturnFromSettingsFrame }, // CPU Clock Divider: 1
-	{	NULL,	BTN_A_SEL,	FRAME_STRINGS[17],	360.0,	310.0,	 55.0,	56.0,	11,	17,	13,	15,	Func_ClockDivider2,		Func_ReturnFromSettingsFrame }, // CPU Clock Divider: 2
-	{	NULL,	BTN_A_SEL,	FRAME_STRINGS[18],	425.0,	310.0,	 55.0,	56.0,	11,	17,	14,	13,	Func_ClockDivider3,		Func_ReturnFromSettingsFrame }, // CPU Clock Divider: 3
-	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[10],	295.0,	380.0,	 55.0,	56.0,	13,	 0,	17,	17,	Func_SaveSettingsSD,	Func_ReturnFromSettingsFrame }, // Save Settings: SD
-	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[11],	360.0,	380.0,	 70.0,	56.0,	14,	 0,	16,	16,	Func_SaveSettingsFAT,	Func_ReturnFromSettingsFrame }, // Save Settings: FAT
+	{	NULL,	BTN_A_SEL,	FRAME_STRINGS[10],	271.0,	132.0,	 55.0,	 43.0,	 0,	 9,	 8,	 6,	Func_NativeSaveSD,		Func_ReturnFromSettingsFrame }, // Native Save: SD
+	{	NULL,	BTN_A_SEL,	FRAME_STRINGS[11],	336.0,	132.0,	 70.0,	 43.0,	 0,	10,	 5,	 7,	Func_NativeSaveFAT,		Func_ReturnFromSettingsFrame }, // Native Save: FAT
+	{	NULL,	BTN_A_SEL,	FRAME_STRINGS[12],	416.0,	132.0,	 90.0,	 43.0,	 0,	10,	 6,	 8,	Func_NativeSaveCardA,	Func_ReturnFromSettingsFrame }, // Native Save: Card A
+	{	NULL,	BTN_A_SEL,	FRAME_STRINGS[13],	516.0,	132.0,	 90.0,	 43.0,	 0,	10,	 7,	 5,	Func_NativeSaveCardB,	Func_ReturnFromSettingsFrame }, // Native Save: Card B
+	{	NULL,	BTN_A_SEL,	FRAME_STRINGS[10],	271.0,	192.0,	 55.0,	 43.0,	 5,	11,	10,	10,	Func_SaveStateSD,		Func_ReturnFromSettingsFrame }, // Save State: SD
+	{	NULL,	BTN_A_SEL,	FRAME_STRINGS[11],	336.0,	192.0,	 70.0,	 43.0,	 6,	11,	 9,	 9,	Func_SaveStateFAT,		Func_ReturnFromSettingsFrame }, // Save State: FAT
+	{	NULL,	BTN_A_SEL,	FRAME_STRINGS[14],	271.0,	252.0,	160.0,	 43.0,	 9,	13,	12,	12,	Func_CpuPureInterp,		Func_ReturnFromSettingsFrame }, // CPU Emulator: Interpreter
+	{	NULL,	BTN_A_SEL,	FRAME_STRINGS[15],	441.0,	252.0,	160.0,	 43.0,	10,	15,	11,	11,	Func_CpuDynarec,		Func_ReturnFromSettingsFrame }, // CPU Emulator: Recompiler
+	{	NULL,	BTN_A_SEL,	FRAME_STRINGS[16],	295.0,	312.0,	 55.0,	 43.0,	11,	16,	15,	14,	Func_ClockDivider1,		Func_ReturnFromSettingsFrame }, // CPU Clock Divider: 1
+	{	NULL,	BTN_A_SEL,	FRAME_STRINGS[17],	360.0,	312.0,	 55.0,	 43.0,	11,	17,	13,	15,	Func_ClockDivider2,		Func_ReturnFromSettingsFrame }, // CPU Clock Divider: 2
+	{	NULL,	BTN_A_SEL,	FRAME_STRINGS[18],	425.0,	312.0,	 55.0,	 43.0,	11,	17,	14,	13,	Func_ClockDivider3,		Func_ReturnFromSettingsFrame }, // CPU Clock Divider: 3
+	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[10],	295.0,	372.0,	 55.0,	 43.0,	13,	 0,	17,	17,	Func_SaveSettingsSD,	Func_ReturnFromSettingsFrame }, // Save Settings: SD
+	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[11],	360.0,	372.0,	 70.0,	 43.0,	14,	 0,	16,	16,	Func_SaveSettingsFAT,	Func_ReturnFromSettingsFrame }, // Save Settings: FAT
 	//Buttons for Video Tab (starts at button[18])
-	{	NULL,	BTN_A_SEL,	FRAME_STRINGS[24],	325.0,	100.0,	 75.0,	56.0,	 1,	21,	19,	19,	Func_ShowFpsOn,			Func_ReturnFromSettingsFrame }, // Show FPS: On
-	{	NULL,	BTN_A_SEL,	FRAME_STRINGS[25],	420.0,	100.0,	 75.0,	56.0,	 1,	22,	18,	18,	Func_ShowFpsOff,		Func_ReturnFromSettingsFrame }, // Show FPS: Off
-	{	NULL,	BTN_A_SEL,	FRAME_STRINGS[26],	230.0,	170.0,	 75.0,	56.0,	18,	23,	22,	21,	Func_ScreenMode4_3,		Func_ReturnFromSettingsFrame }, // Screen Mode: 4:3
-	{	NULL,	BTN_A_SEL,	FRAME_STRINGS[27],	325.0,	170.0,	 75.0,	56.0,	18,	23,	20,	22,	Func_ScreenMode16_9,	Func_ReturnFromSettingsFrame }, // Screen Mode: 16:9
-	{	NULL,	BTN_A_SEL,	FRAME_STRINGS[28],	420.0,	170.0,	155.0,	56.0,	19,	24,	21,	20,	Func_ScreenForce16_9,	Func_ReturnFromSettingsFrame }, // Screen Mode: Force 16:9
-	{	NULL,	BTN_A_SEL,	FRAME_STRINGS[24],	325.0,	240.0,	 75.0,	56.0,	21,	25,	24,	24,	Func_CpuFramebufferOn,	Func_ReturnFromSettingsFrame }, // CPU Framebuffer: On
-	{	NULL,	BTN_A_SEL,	FRAME_STRINGS[25],	420.0,	240.0,	 75.0,	56.0,	22,	26,	23,	23,	Func_CpuFramebufferOff,	Func_ReturnFromSettingsFrame }, // CPU Framebuffer: Off
-	{	NULL,	BTN_A_SEL,	FRAME_STRINGS[24],	325.0,	310.0,	 75.0,	56.0,	23,	27,	26,	26,	Func_2xSaiTexturesOn,	Func_ReturnFromSettingsFrame }, // 2xSaI Textures: On
-	{	NULL,	BTN_A_SEL,	FRAME_STRINGS[25],	420.0,	310.0,	 75.0,	56.0,	24,	28,	25,	25,	Func_2xSaiTexturesOff,	Func_ReturnFromSettingsFrame }, // 2xSaI Textures: Off
-	{	NULL,	BTN_A_SEL,	FRAME_STRINGS[24],	325.0,	380.0,	 75.0,	56.0,	25,	 1,	28,	28,	Func_FbTexturesOn,		Func_ReturnFromSettingsFrame }, // FB Textures: On
-	{	NULL,	BTN_A_SEL,	FRAME_STRINGS[25],	420.0,	380.0,	 75.0,	56.0,	26,	 1,	27,	27,	Func_FbTexturesOff,		Func_ReturnFromSettingsFrame }, // FB Textures: Off
+	{	NULL,	BTN_A_SEL,	FRAME_STRINGS[24],	325.0,	132.0,	 75.0,	 43.0,	 1,	21,	19,	19,	Func_ShowFpsOn,			Func_ReturnFromSettingsFrame }, // Show FPS: On
+	{	NULL,	BTN_A_SEL,	FRAME_STRINGS[25],	420.0,	132.0,	 75.0,	 43.0,	 1,	22,	18,	18,	Func_ShowFpsOff,		Func_ReturnFromSettingsFrame }, // Show FPS: Off
+	{	NULL,	BTN_A_SEL,	FRAME_STRINGS[26],	230.0,	192.0,	 75.0,	 43.0,	18,	23,	22,	21,	Func_ScreenMode4_3,		Func_ReturnFromSettingsFrame }, // Screen Mode: 4:3
+	{	NULL,	BTN_A_SEL,	FRAME_STRINGS[27],	325.0,	192.0,	 75.0,	 43.0,	18,	23,	20,	22,	Func_ScreenMode16_9,	Func_ReturnFromSettingsFrame }, // Screen Mode: 16:9
+	{	NULL,	BTN_A_SEL,	FRAME_STRINGS[28],	420.0,	192.0,	155.0,	 43.0,	19,	24,	21,	20,	Func_ScreenForce16_9,	Func_ReturnFromSettingsFrame }, // Screen Mode: Force 16:9
+	{	NULL,	BTN_A_SEL,	FRAME_STRINGS[24],	325.0,	252.0,	 75.0,	 43.0,	21,	25,	24,	24,	Func_CpuFramebufferOn,	Func_ReturnFromSettingsFrame }, // CPU Framebuffer: On
+	{	NULL,	BTN_A_SEL,	FRAME_STRINGS[25],	420.0,	252.0,	 75.0,	 43.0,	22,	26,	23,	23,	Func_CpuFramebufferOff,	Func_ReturnFromSettingsFrame }, // CPU Framebuffer: Off
+	{	NULL,	BTN_A_SEL,	FRAME_STRINGS[24],	325.0,	312.0,	 75.0,	 43.0,	23,	27,	26,	26,	Func_2xSaiTexturesOn,	Func_ReturnFromSettingsFrame }, // 2xSaI Textures: On
+	{	NULL,	BTN_A_SEL,	FRAME_STRINGS[25],	420.0,	312.0,	 75.0,	 43.0,	24,	28,	25,	25,	Func_2xSaiTexturesOff,	Func_ReturnFromSettingsFrame }, // 2xSaI Textures: Off
+	{	NULL,	BTN_A_SEL,	FRAME_STRINGS[24],	325.0,	372.0,	 75.0,	 43.0,	25,	 1,	28,	28,	Func_FbTexturesOn,		Func_ReturnFromSettingsFrame }, // FB Textures: On
+	{	NULL,	BTN_A_SEL,	FRAME_STRINGS[25],	420.0,	372.0,	 75.0,	 43.0,	26,	 1,	27,	27,	Func_FbTexturesOff,		Func_ReturnFromSettingsFrame }, // FB Textures: Off
 	//Buttons for Input Tab (starts at button[29])
-	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[29],	180.0,	100.0,	280.0,	56.0,	 2,	30,	-1,	-1,	Func_ConfigureInput,	Func_ReturnFromSettingsFrame }, // Configure Mappings
-	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[30],	180.0,	170.0,	280.0,	56.0,	29,	31,	-1,	-1,	Func_ConfigurePaks,		Func_ReturnFromSettingsFrame }, // Configure Paks
-	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[31],	180.0,	240.0,	280.0,	56.0,	30,	32,	-1,	-1,	Func_ConfigureButtons,	Func_ReturnFromSettingsFrame }, // Configure Buttons
-	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[10],	295.0,	310.0,	 55.0,	56.0,	31,	34,	33,	33,	Func_SaveButtonsSD,		Func_ReturnFromSettingsFrame }, // Save Configuration: SD
-	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[11],	360.0,	310.0,	 70.0,	56.0,	31,	34,	32,	32,	Func_SaveButtonsFAT,	Func_ReturnFromSettingsFrame }, // Save Configuration: FAT
-	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[34],	295.0,	380.0,	135.0,	56.0,	32,	 2,	-1,	-1,	Func_ToggleButtonLoad,	Func_ReturnFromSettingsFrame }, // Toggle Button Load Slot
+	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[29],	180.0,	132.0,	280.0,	 43.0,	 2,	30,	-1,	-1,	Func_ConfigureInput,	Func_ReturnFromSettingsFrame }, // Configure Mappings
+	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[30],	180.0,	192.0,	280.0,	 43.0,	29,	31,	-1,	-1,	Func_ConfigurePaks,		Func_ReturnFromSettingsFrame }, // Configure Paks
+	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[31],	180.0,	252.0,	280.0,	 43.0,	30,	32,	-1,	-1,	Func_ConfigureButtons,	Func_ReturnFromSettingsFrame }, // Configure Buttons
+	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[10],	295.0,	312.0,	 55.0,	 43.0,	31,	34,	33,	33,	Func_SaveButtonsSD,		Func_ReturnFromSettingsFrame }, // Save Configuration: SD
+	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[11],	360.0,	312.0,	 70.0,	 43.0,	31,	34,	32,	32,	Func_SaveButtonsFAT,	Func_ReturnFromSettingsFrame }, // Save Configuration: FAT
+	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[34],	295.0,	372.0,	135.0,	 43.0,	32,	 2,	-1,	-1,	Func_ToggleButtonLoad,	Func_ReturnFromSettingsFrame }, // Toggle Button Load Slot
 	//Buttons for Audio Tab (starts at button[35])
-	{	NULL,	BTN_A_SEL,	FRAME_STRINGS[38],	345.0,	100.0,	 75.0,	56.0,	 3,	38,	36,	36,	Func_DisableAudioYes,	Func_ReturnFromSettingsFrame }, // Disable Audio: Yes
-	{	NULL,	BTN_A_SEL,	FRAME_STRINGS[39],	440.0,	100.0,	 75.0,	56.0,	 3,	39,	35,	35,	Func_DisableAudioNo,	Func_ReturnFromSettingsFrame }, // Disable Audio: No
-	{	NULL,	BTN_A_SEL,	FRAME_STRINGS[25],	250.0,	170.0,	 75.0,	56.0,	35,	40,	39,	38,	Func_SpeedLimitOff,		Func_ReturnFromSettingsFrame }, // Speed Limit: Off
-	{	NULL,	BTN_A_SEL,	FRAME_STRINGS[40],	345.0,	170.0,	 75.0,	56.0,	35,	40,	37,	39,	Func_SpeedLimitVi,		Func_ReturnFromSettingsFrame }, // Speed Limit: VI
-	{	NULL,	BTN_A_SEL,	FRAME_STRINGS[41],	440.0,	170.0,	 75.0,	56.0,	36,	41,	38,	37,	Func_SpeedLimitDl,		Func_ReturnFromSettingsFrame }, // Speed Limit: DL
-	{	NULL,	BTN_A_SEL,	FRAME_STRINGS[38],	345.0,	240.0,	 75.0,	56.0,	38,	 3,	41,	41,	Func_ScalePitchYes,		Func_ReturnFromSettingsFrame }, // Scale Pitch: Yes
-	{	NULL,	BTN_A_SEL,	FRAME_STRINGS[39],	440.0,	240.0,	 75.0,	56.0,	39,	 3,	40,	40,	Func_ScalePitchNo,		Func_ReturnFromSettingsFrame }, // Scale Pitch: No
+	{	NULL,	BTN_A_SEL,	FRAME_STRINGS[38],	345.0,	132.0,	 75.0,	 43.0,	 3,	38,	36,	36,	Func_DisableAudioYes,	Func_ReturnFromSettingsFrame }, // Disable Audio: Yes
+	{	NULL,	BTN_A_SEL,	FRAME_STRINGS[39],	440.0,	132.0,	 75.0,	 43.0,	 3,	39,	35,	35,	Func_DisableAudioNo,	Func_ReturnFromSettingsFrame }, // Disable Audio: No
+	{	NULL,	BTN_A_SEL,	FRAME_STRINGS[25],	250.0,	192.0,	 75.0,	 43.0,	35,	40,	39,	38,	Func_SpeedLimitOff,		Func_ReturnFromSettingsFrame }, // Speed Limit: Off
+	{	NULL,	BTN_A_SEL,	FRAME_STRINGS[40],	345.0,	192.0,	 75.0,	 43.0,	35,	40,	37,	39,	Func_SpeedLimitVi,		Func_ReturnFromSettingsFrame }, // Speed Limit: VI
+	{	NULL,	BTN_A_SEL,	FRAME_STRINGS[41],	440.0,	192.0,	 75.0,	 43.0,	36,	41,	38,	37,	Func_SpeedLimitDl,		Func_ReturnFromSettingsFrame }, // Speed Limit: DL
+	{	NULL,	BTN_A_SEL,	FRAME_STRINGS[38],	345.0,	252.0,	 75.0,	 43.0,	38,	 3,	41,	41,	Func_ScalePitchYes,		Func_ReturnFromSettingsFrame }, // Scale Pitch: Yes
+	{	NULL,	BTN_A_SEL,	FRAME_STRINGS[39],	440.0,	252.0,	 75.0,	 43.0,	39,	 3,	40,	40,	Func_ScalePitchNo,		Func_ReturnFromSettingsFrame }, // Scale Pitch: No
 	//Buttons for Saves Tab (starts at button[42])
-	{	NULL,	BTN_A_SEL,	FRAME_STRINGS[38],	375.0,	100.0,	 75.0,	56.0,	 4,	44,	43,	43,	Func_AutoLoadSaveYes,	Func_ReturnFromSettingsFrame }, // Auto Load Native Saves: Yes
-	{	NULL,	BTN_A_SEL,	FRAME_STRINGS[39],	470.0,	100.0,	 75.0,	56.0,	 4,	45,	42,	42,	Func_AutoLoadSaveNo,	Func_ReturnFromSettingsFrame }, // Auto Load Native Saves: No
-	{	NULL,	BTN_A_SEL,	FRAME_STRINGS[38],	375.0,	170.0,	 75.0,	56.0,	42,	46,	45,	45,	Func_AutoSaveYes,		Func_ReturnFromSettingsFrame }, // Auto Save Native Saves: Yes
-	{	NULL,	BTN_A_SEL,	FRAME_STRINGS[39],	470.0,	170.0,	 75.0,	56.0,	43,	46,	44,	44,	Func_AutoSaveNo,		Func_ReturnFromSettingsFrame }, // Auto Save Native Saves: No
-	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[44],	365.0,	240.0,	190.0,	56.0,	44,	47,	-1,	-1,	Func_CopySaves,			Func_ReturnFromSettingsFrame }, // Copy Saves
-	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[45],	365.0,	310.0,	190.0,	56.0,	46,	 4,	-1,	-1,	Func_DeleteSaves,		Func_ReturnFromSettingsFrame }, // Delete Saves
+	{	NULL,	BTN_A_SEL,	FRAME_STRINGS[38],	375.0,	132.0,	 75.0,	 43.0,	 4,	44,	43,	43,	Func_AutoLoadSaveYes,	Func_ReturnFromSettingsFrame }, // Auto Load Native Saves: Yes
+	{	NULL,	BTN_A_SEL,	FRAME_STRINGS[39],	470.0,	132.0,	 75.0,	 43.0,	 4,	45,	42,	42,	Func_AutoLoadSaveNo,	Func_ReturnFromSettingsFrame }, // Auto Load Native Saves: No
+	{	NULL,	BTN_A_SEL,	FRAME_STRINGS[38],	375.0,	192.0,	 75.0,	 43.0,	42,	46,	45,	45,	Func_AutoSaveYes,		Func_ReturnFromSettingsFrame }, // Auto Save Native Saves: Yes
+	{	NULL,	BTN_A_SEL,	FRAME_STRINGS[39],	470.0,	192.0,	 75.0,	 43.0,	43,	46,	44,	44,	Func_AutoSaveNo,		Func_ReturnFromSettingsFrame }, // Auto Save Native Saves: No
+	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[44],	365.0,	252.0,	190.0,	 43.0,	44,	47,	-1,	-1,	Func_CopySaves,			Func_ReturnFromSettingsFrame }, // Copy Saves
+	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[45],	365.0,	312.0,	190.0,	 43.0,	46,	 4,	-1,	-1,	Func_DeleteSaves,		Func_ReturnFromSettingsFrame }, // Delete Saves
 };
 
 struct TextBoxInfo
@@ -239,27 +238,27 @@ struct TextBoxInfo
 } FRAME_TEXTBOXES[NUM_FRAME_TEXTBOXES] =
 { //	textBox	textBoxString		x		y		scale	centered
 	//TextBoxes for General Tab (starts at textBox[0])
-	{	NULL,	FRAME_STRINGS[5],	155.0,	128.0,	 1.0,	true }, // Native Save Device: SD/FAT/CardA/CardB
-	{	NULL,	FRAME_STRINGS[6],	155.0,	198.0,	 1.0,	true }, // Save State Device: SD/FAT
-	{	NULL,	FRAME_STRINGS[7],	155.0,	268.0,	 1.0,	true }, // CPU Emulator: Interpreter/Recompiler
-	{	NULL,	FRAME_STRINGS[8],	155.0,	338.0,	 1.0,	true }, // CPU Clock Divider: 1/2/3
-	{	NULL,	FRAME_STRINGS[9],	155.0,	408.0,	 1.0,	true }, // Save Settings: SD/FAT
+	{	NULL,	FRAME_STRINGS[5],	 50.0,	143.0,	 0.88,	false }, // Native Save Device: SD/FAT/CardA/CardB
+	{	NULL,	FRAME_STRINGS[6],	 50.0,	203.0,	 0.88,	false }, // Save State Device: SD/FAT
+	{	NULL,	FRAME_STRINGS[7],	 50.0,	263.0,	 0.88,	false }, // CPU Emulator: Interpreter/Recompiler
+	{	NULL,	FRAME_STRINGS[8],	 50.0,	323.0,	 0.88,	false }, // CPU Clock Divider: 1/2/3
+	{	NULL,	FRAME_STRINGS[9],	 50.0,	383.0,	 0.88,	false }, // Save Settings: SD/FAT
 	//TextBoxes for Video Tab (starts at textBox[4])
-	{	NULL,	FRAME_STRINGS[19],	190.0,	128.0,	 1.0,	true }, // Show FPS: On/Off
-	{	NULL,	FRAME_STRINGS[20],	130.0,	198.0,	 1.0,	true }, // ScreenMode: 4:3/16:9/Force 16:9
-	{	NULL,	FRAME_STRINGS[21],	190.0,	268.0,	 1.0,	true }, // CPU Framebuffer: On/Off
-	{	NULL,	FRAME_STRINGS[22],	190.0,	338.0,	 1.0,	true }, // 2xSaI Textures: On/Off
-	{	NULL,	FRAME_STRINGS[23],	190.0,	408.0,	 1.0,	true }, // FB Textures: On/Off
+	{	NULL,	FRAME_STRINGS[19],	 50.0,	143.0,	 0.88,	false }, // Show FPS: On/Off
+	{	NULL,	FRAME_STRINGS[20],	 50.0,	203.0,	 0.88,	false }, // ScreenMode: 4:3/16:9/Force 16:9
+	{	NULL,	FRAME_STRINGS[21],	 50.0,	263.0,	 0.88,	false }, // CPU Framebuffer: On/Off
+	{	NULL,	FRAME_STRINGS[22],	 50.0,	323.0,	 0.88,	false }, // 2xSaI Textures: On/Off
+	{	NULL,	FRAME_STRINGS[23],	 50.0,	383.0,	 0.88,	false }, // FB Textures: On/Off
 	//TextBoxes for Input Tab (starts at textBox[9])
-	{	NULL,	FRAME_STRINGS[32],	155.0,	338.0,	 1.0,	true }, // Save Configuration: SD/FAT
-	{	NULL,	FRAME_STRINGS[33],	155.0,	408.0,	 1.0,	true }, // Toggle Button Load Slot
+	{	NULL,	FRAME_STRINGS[32],	 50.0,	323.0,	 0.88,	false }, // Save Configuration: SD/FAT
+	{	NULL,	FRAME_STRINGS[33],	 50.0,	383.0,	 0.88,	false }, // Toggle Button Load Slot
 	//TextBoxes for Audio Tab (starts at textBox[11])
-	{	NULL,	FRAME_STRINGS[35],	210.0,	128.0,	 1.0,	true }, // Disable Audio: Yes/No
-	{	NULL,	FRAME_STRINGS[36],	150.0,	198.0,	 1.0,	true }, // Speed Limit: Off/VI/DL
-	{	NULL,	FRAME_STRINGS[37],	210.0,	268.0,	 1.0,	true }, // Scale Pitch: Yes/No
+	{	NULL,	FRAME_STRINGS[35],	 50.0,	143.0,	 0.88,	false }, // Disable Audio: Yes/No
+	{	NULL,	FRAME_STRINGS[36],	 50.0,	203.0,	 0.88,	false }, // Speed Limit: Off/VI/DL
+	{	NULL,	FRAME_STRINGS[37],	 50.0,	263.0,	 0.88,	false }, // Scale Pitch: Yes/No
 	//TextBoxes for Saves Tab (starts at textBox[14])
-	{	NULL,	FRAME_STRINGS[42],	200.0,	128.0,	 1.0,	true }, // Auto Load Native Saves: Yes/No
-	{	NULL,	FRAME_STRINGS[43],	200.0,	198.0,	 1.0,	true }, // Auto Save Native Saves: Yes/No
+	{	NULL,	FRAME_STRINGS[42],	 50.0,	143.0,	 0.88,	false }, // Auto Load Native Saves: Yes/No
+	{	NULL,	FRAME_STRINGS[43],	 50.0,	203.0,	 0.88,	false }, // Auto Save Native Saves: Yes/No
 };
 
 SettingsFrame::SettingsFrame()
@@ -1121,6 +1120,5 @@ void Func_DeleteSaves()
 
 void Func_ReturnFromSettingsFrame()
 {
-	menu::Gui::getInstance().menuLogo->setLocation(580.0, 70.0, -50.0);
 	pMenuContext->setActiveFrame(MenuContext::FRAME_MAIN);
 }

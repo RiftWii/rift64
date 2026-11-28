@@ -22,7 +22,6 @@
 #include "ConfigurePaksFrame.h"
 #include "../libgui/Button.h"
 #include "../libgui/TextBox.h"
-#include "../libgui/resources.h"
 #include "../libgui/FocusManager.h"
 #include "../libgui/CursorManager.h"
 #include "../libgui/MessageBox.h"
@@ -79,14 +78,14 @@ struct ButtonInfo
 	ButtonFunc		returnFunc;
 } FRAME_BUTTONS[NUM_FRAME_BUTTONS] =
 { //	button	buttonStyle	buttonString		x		y		width	height	Up	Dwn	Lft	Rt	clickFunc				returnFunc
-	{	NULL,	BTN_A_SEL,	FRAME_STRINGS[0],	295.0,	100.0,	160.0,	56.0,	 6,	 2,	 1,	 1,	Func_Controller1Mempak,	Func_ReturnFromConfigurePaksFrame }, // Controller 1: Mempak
-	{	NULL,	BTN_A_SEL,	FRAME_STRINGS[1],	465.0,	100.0,	160.0,	56.0,	 7,	 3,	 0,	 0,	Func_Controller1Rumble,	Func_ReturnFromConfigurePaksFrame }, // Controller 1: Rumblepak
-	{	NULL,	BTN_A_SEL,	FRAME_STRINGS[0],	295.0,	170.0,	160.0,	56.0,	 0,	 4,	 3,	 3,	Func_Controller2Mempak,	Func_ReturnFromConfigurePaksFrame }, // Controller 2: Mempak
-	{	NULL,	BTN_A_SEL,	FRAME_STRINGS[1],	465.0,	170.0,	160.0,	56.0,	 1,	 5,	 2,	 2,	Func_Controller2Rumble,	Func_ReturnFromConfigurePaksFrame }, // Controller 2: Rumblepak
-	{	NULL,	BTN_A_SEL,	FRAME_STRINGS[0],	295.0,	240.0,	160.0,	56.0,	 2,	 6,	 5,	 5,	Func_Controller3Mempak,	Func_ReturnFromConfigurePaksFrame }, // Controller 3: Mempak
-	{	NULL,	BTN_A_SEL,	FRAME_STRINGS[1],	465.0,	240.0,	160.0,	56.0,	 3,	 7,	 4,	 4,	Func_Controller3Rumble,	Func_ReturnFromConfigurePaksFrame }, // Controller 3: Rumblepak
-	{	NULL,	BTN_A_SEL,	FRAME_STRINGS[0],	295.0,	310.0,	160.0,	56.0,	 4,	 0,	 7,	 7,	Func_Controller4Mempak,	Func_ReturnFromConfigurePaksFrame }, // Controller 4: Mempak
-	{	NULL,	BTN_A_SEL,	FRAME_STRINGS[1],	465.0,	310.0,	160.0,	56.0,	 5,	 1,	 6,	 6,	Func_Controller4Rumble,	Func_ReturnFromConfigurePaksFrame }, // Controller 4: Rumblepak
+	{	NULL,	BTN_A_SEL,	FRAME_STRINGS[0],	273.0,	104.0,	160.0,	 48.0,	 6,	 2,	 1,	 1,	Func_Controller1Mempak,	Func_ReturnFromConfigurePaksFrame }, // Controller 1: Mempak
+	{	NULL,	BTN_A_SEL,	FRAME_STRINGS[1],	443.0,	104.0,	160.0,	 48.0,	 7,	 3,	 0,	 0,	Func_Controller1Rumble,	Func_ReturnFromConfigurePaksFrame }, // Controller 1: Rumblepak
+	{	NULL,	BTN_A_SEL,	FRAME_STRINGS[0],	273.0,	174.0,	160.0,	 48.0,	 0,	 4,	 3,	 3,	Func_Controller2Mempak,	Func_ReturnFromConfigurePaksFrame }, // Controller 2: Mempak
+	{	NULL,	BTN_A_SEL,	FRAME_STRINGS[1],	443.0,	174.0,	160.0,	 48.0,	 1,	 5,	 2,	 2,	Func_Controller2Rumble,	Func_ReturnFromConfigurePaksFrame }, // Controller 2: Rumblepak
+	{	NULL,	BTN_A_SEL,	FRAME_STRINGS[0],	273.0,	244.0,	160.0,	 48.0,	 2,	 6,	 5,	 5,	Func_Controller3Mempak,	Func_ReturnFromConfigurePaksFrame }, // Controller 3: Mempak
+	{	NULL,	BTN_A_SEL,	FRAME_STRINGS[1],	443.0,	244.0,	160.0,	 48.0,	 3,	 7,	 4,	 4,	Func_Controller3Rumble,	Func_ReturnFromConfigurePaksFrame }, // Controller 3: Rumblepak
+	{	NULL,	BTN_A_SEL,	FRAME_STRINGS[0],	273.0,	314.0,	160.0,	 48.0,	 4,	 0,	 7,	 7,	Func_Controller4Mempak,	Func_ReturnFromConfigurePaksFrame }, // Controller 4: Mempak
+	{	NULL,	BTN_A_SEL,	FRAME_STRINGS[1],	443.0,	314.0,	160.0,	 48.0,	 5,	 1,	 6,	 6,	Func_Controller4Rumble,	Func_ReturnFromConfigurePaksFrame }, // Controller 4: Rumblepak
 };
 
 struct TextBoxInfo

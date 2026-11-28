@@ -94,35 +94,44 @@ void MenuContext::setActiveFrame(int frameIndex)
 	if(currentActiveFrame)
 		currentActiveFrame->hideFrame();
 
+	const char* title = "Rift64";
 	switch(frameIndex) {
 	case FRAME_MAIN:
 		currentActiveFrame = mainFrame;
 		break;
 	case FRAME_LOADROM:
 		currentActiveFrame = loadRomFrame;
+		title = "Load ROM";
 		break;
 	case FRAME_FILEBROWSER:
 		currentActiveFrame = fileBrowserFrame;
+		title = "Browse ROMs";
 		break;
 	case FRAME_CURRENTROM:
 		currentActiveFrame = currentRomFrame;
+		title = "Current ROM";
 		break;
 	case FRAME_SETTINGS:
 		currentActiveFrame = settingsFrame;
+		title = "Settings";
 		break;
 	case FRAME_CONFIGUREINPUT:
 		currentActiveFrame = configureInputFrame;
+		title = "Configure Input";
 		break;
 	case FRAME_CONFIGUREPAKS:
 		currentActiveFrame = configurePaksFrame;
+		title = "Controller Paks";
 		break;
 	case FRAME_CONFIGUREBUTTONS:
 		currentActiveFrame = configureButtonsFrame;
+		title = "Configure Buttons";
 		break;
 	}
 
 	if(currentActiveFrame)
 	{
+		menu::Gui::getInstance().setScreenTitle(title, currentActiveFrame != mainFrame);
 		currentActiveFrame->showFrame();
 		menu::Focus::getInstance().setCurrentFrame(currentActiveFrame);
 		menu::Cursor::getInstance().setCurrentFrame(currentActiveFrame);

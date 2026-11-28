@@ -20,8 +20,7 @@
 
 #include "LoadingBar.h"
 #include "GraphicsGX.h"
-#include "GuiResources.h"
-#include "resources.h"
+#include "MenuSkin.h"
 #include "CursorManager.h"
 #include "FocusManager.h"
 #include "IPLFont.h"
@@ -34,23 +33,13 @@ namespace menu {
 char loadingBarText[LOADINGBAR_TEXT_WIDTH];
 
 LoadingBar::LoadingBar()
-		: buttonImage(0),
-		  buttonFocusImage(0),
-		  loadingBarActive(false),
+		: loadingBarActive(false),
 		  currentCursorFrame(0),
 		  currentFocusFrame(0),
 		  percentComplete(0.0f)
 {
-	buttonImage = Resources::getInstance().getImage(Resources::IMAGE_DEFAULT_BUTTON);
-	buttonFocusImage = Resources::getInstance().getImage(Resources::IMAGE_DEFAULT_BUTTONFOCUS);
 
 	showFrame();
-
-	boxColor = (GXColor) {100, 100, 100, 210};
-	backColor = (GXColor) {0, 0, 0, 210};
-//	barColor = (GXColor) {255, 100, 100, 255};
-	barColor = (GXColor) {104, 125, 205, 210};
-	textColor = (GXColor) {255, 255, 255, 255};
 
 }
 
@@ -67,7 +56,7 @@ void LoadingBar::showBar(float percent, const char* string)
 	Focus::getInstance().setCurrentFrame(NULL);
 	percentComplete = percent;
 	memset(loadingBarText, 0, LOADINGBAR_TEXT_WIDTH);
-	strncpy(loadingBarText, string, LOADINGBAR_TEXT_WIDTH);
+	strncpy(loadingBarText, string, LOADINGBAR_TEXT_WIDTH - 1);
 
 	menu::Gui::getInstance().draw();
 
@@ -85,46 +74,26 @@ bool LoadingBar::getActive()
 
 void LoadingBar::drawLoadingBar(Graphics& gfx)
 {
-	gfx.setColor(boxColor);
-
 	gfx.enableBlending(true);
-	gfx.setTEV(GX_MODULATE);
-
+	gfx.setTEV(GX_PASSCLR);
 	gfx.setDepth(-10.0f);
 	gfx.newModelView();
 	gfx.loadModelView();
 	gfx.loadOrthographic();
 
-	//draw box
-	float x = 120; float y = 160; float width = 400; float height = 150;
-	buttonImage->activateImage(GX_TEXMAP0);
-	gfx.drawImage(0, x, y, width/2, height/2, 0.0, width/16.0, 0.0, height/16.0);
-	gfx.drawImage(0, x+width/2, y, width/2, height/2, width/16.0, 0.0, 0.0, height/16.0);
-	gfx.drawImage(0, x, y+height/2, width/2, height/2, 0.0, width/16.0, height/16.0, 0.0);
-	gfx.drawImage(0, x+width/2, y+height/2, width/2, height/2, width/16.0, 0.0, height/16.0, 0.0);
+	skin::dimContent(gfx);
+	skin::panel(gfx, 92, 170, 456, 138);
 
-	//draw bar background
-	gfx.setColor(backColor);
-	x = 140; y = 245; width = 360; height = 30;
-	buttonImage->activateImage(GX_TEXMAP0);
-	gfx.drawImage(0, x, y, width/2, height/2, 0.0, width/16.0, 0.0, height/16.0);
-	gfx.drawImage(0, x+width/2, y, width/2, height/2, width/16.0, 0.0, 0.0, height/16.0);
-	gfx.drawImage(0, x, y+height/2, width/2, height/2, 0.0, width/16.0, height/16.0, 0.0);
-	gfx.drawImage(0, x+width/2, y+height/2, width/2, height/2, width/16.0, 0.0, height/16.0, 0.0);
+	const GXColor track = {207, 219, 233, 255};
+	const float progress = std::max(0.0f, std::min(1.0f, percentComplete));
+	gfx.fillRoundedRect(116, 256, 408, 16, 8, track, track);
+	gfx.fillRoundedRect(116, 256, 408 * progress, 16, 8, skin::BlueTop, skin::BlueBottom);
 
-	//draw bar
-	gfx.setColor(barColor);
-	x = 140; y = 245; width = 360*percentComplete; height = 30;
-	buttonImage->activateImage(GX_TEXMAP0);
-	gfx.drawImage(0, x, y, width/2, height/2, 0.0, width/16.0, 0.0, height/16.0);
-	gfx.drawImage(0, x+width/2, y, width/2, height/2, width/16.0, 0.0, 0.0, height/16.0);
-	gfx.drawImage(0, x, y+height/2, width/2, height/2, 0.0, width/16.0, height/16.0, 0.0);
-	gfx.drawImage(0, x+width/2, y+height/2, width/2, height/2, width/16.0, 0.0, height/16.0, 0.0);
-
-	//draw text 'box'
-	x = 120; y = 200; width = 400; height = 40;
-	IplFont::getInstance().drawInit(textColor);
-	IplFont::getInstance().drawString((int) (x+width/2), (int) (y+height/2), loadingBarText, 0.9, true);
+	IplFont& font = IplFont::getInstance();
+	const int textWidth = font.getStringWidth(loadingBarText, 0.9f);
+	const float scale = textWidth > 408 ? 0.9f * 408 / textWidth : 0.9f;
+	font.drawInit(skin::Ink);
+	font.drawString(320, 224, loadingBarText, scale, true);
 }
 
 extern "C" {

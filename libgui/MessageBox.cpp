@@ -20,8 +20,7 @@
 
 #include "MessageBox.h"
 #include "GraphicsGX.h"
-#include "GuiResources.h"
-#include "resources.h"
+#include "MenuSkin.h"
 #include "Button.h"
 #include "CursorManager.h"
 #include "FocusManager.h"
@@ -61,21 +60,17 @@ struct ButtonInfo
 	ButtonFunc		returnFunc;
 } FRAME_BUTTONS[NUM_FRAME_BUTTONS] =
 { //	button	buttonStyle	buttonString		x		y		width	height	Up	Dwn	Lft	Rt	clickFunc				returnFunc
-	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[0],	220.0,	340.0,	200.0,	56.0,	-1,	-1,	-1,	-1,	Func_MessageBoxCancel,	Func_MessageBoxCancel }, // OK
-	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[0],	145.0,	340.0,	150.0,	56.0,	-1,	-1,	 2,	 2,	Func_MessageBoxOK,		Func_MessageBoxCancel }, // OK (OK/Cancel)
-	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[1],	345.0,	340.0,	150.0,	56.0,	-1,	-1,	 1,	 1,	Func_MessageBoxCancel,	Func_MessageBoxCancel }, // Cancel (OK/Cancel)
+	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[0],	220.0,	350.0,	200.0,	44.0,	-1,	-1,	-1,	-1,	Func_MessageBoxCancel,	Func_MessageBoxCancel }, // OK
+	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[0],	145.0,	350.0,	150.0,	44.0,	-1,	-1,	 2,	 2,	Func_MessageBoxOK,		Func_MessageBoxCancel }, // OK (OK/Cancel)
+	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[1],	345.0,	350.0,	150.0,	44.0,	-1,	-1,	 1,	 1,	Func_MessageBoxCancel,	Func_MessageBoxCancel }, // Cancel (OK/Cancel)
 };
 
 MessageBox::MessageBox()
-		: buttonImage(0),
-		  buttonFocusImage(0),
-		  messageBoxActive(false),
+		: messageBoxActive(false),
 		  currentCursorFrame(0),
 		  currentFocusFrame(0),
 		  returnValue(0)
 {
-	buttonImage = Resources::getInstance().getImage(Resources::IMAGE_DEFAULT_BUTTON);
-	buttonFocusImage = Resources::getInstance().getImage(Resources::IMAGE_DEFAULT_BUTTONFOCUS);
 
 	for (int i = 0; i < NUM_FRAME_BUTTONS; i++)
 		FRAME_BUTTONS[i].button = new menu::Button(FRAME_BUTTONS[i].buttonStyle, &FRAME_BUTTONS[i].buttonString, 
@@ -102,8 +97,6 @@ MessageBox::MessageBox()
 	setEnabled(true);
 
 	showFrame();
-	boxColor = (GXColor) {100, 100, 100, 210};
-	textColor = (GXColor) {255, 255, 255, 255};
 
 }
 
@@ -133,7 +126,7 @@ void MessageBox::setMessage(const char* string)
 	currentFocusFrame = Focus::getInstance().getCurrentFrame();
 	Focus::getInstance().setCurrentFrame(this);
 	memset(messageBoxText, 0, MESSAGEBOX_TEXT_WIDTH);
-	strncpy(messageBoxText, string, MESSAGEBOX_TEXT_WIDTH);
+	strncpy(messageBoxText, string, MESSAGEBOX_TEXT_WIDTH - 1);
 
 	while (messageBoxActive)
 		menu::Gui::getInstance().draw();
@@ -157,7 +150,7 @@ int MessageBox::askMessage(const char* string)
 	currentFocusFrame = Focus::getInstance().getCurrentFrame();
 	Focus::getInstance().setCurrentFrame(this);
 	memset(messageBoxText, 0, MESSAGEBOX_TEXT_WIDTH);
-	strncpy(messageBoxText, string, MESSAGEBOX_TEXT_WIDTH);
+	strncpy(messageBoxText, string, MESSAGEBOX_TEXT_WIDTH - 1);
 
 	setReturnValue(0);
 	while (messageBoxActive)
@@ -182,7 +175,7 @@ void MessageBox::fadeMessage(const char* string)
 //	currentFocusFrame = Focus::getInstance().getCurrentFrame();
 //	Focus::getInstance().setCurrentFrame(this);
 	memset(messageBoxText, 0, MESSAGEBOX_TEXT_WIDTH);
-	strncpy(messageBoxText, string, MESSAGEBOX_TEXT_WIDTH);
+	strncpy(messageBoxText, string, MESSAGEBOX_TEXT_WIDTH - 1);
 
 	messageFade = 1.0f;
 
@@ -218,67 +211,60 @@ bool MessageBox::getActive()
 
 void MessageBox::drawMessageBox(Graphics& gfx)
 {
-	GXColor tmpBoxColor = boxColor;
-	GXColor tmpTextColor = textColor;
-	float x = 40; float y = 60; float width = 560; float height = 360;
-	if (messageFade > 0.0f)
+	const bool fading = messageFade > 0.0f;
+	GXColor ink = skin::Ink;
+	if (fading)
 	{
-		tmpBoxColor.a = tmpBoxColor.a*messageFade;
-		tmpTextColor.a = tmpTextColor.a*messageFade;
-		y = 140;
-		height = 200;
+		ink.a = u8(255 * messageFade);
 		messageFade -= 0.01f;
-		if (!(messageFade > 0.0f)) messageBoxActive = false;
+		if (messageFade <= 0.0f) messageBoxActive = false;
 	}
 
-	gfx.setColor(tmpBoxColor);
-
 	gfx.enableBlending(true);
-	gfx.setTEV(GX_MODULATE);
-
+	gfx.setTEV(GX_PASSCLR);
 	gfx.setDepth(-10.0f);
 	gfx.newModelView();
 	gfx.loadModelView();
 	gfx.loadOrthographic();
 
-	buttonImage->activateImage(GX_TEXMAP0);
-	gfx.drawImage(0, x, y, width/2, height/2, 0.0, width/16.0, 0.0, height/16.0);
-	gfx.drawImage(0, x+width/2, y, width/2, height/2, width/16.0, 0.0, 0.0, height/16.0);
-	gfx.drawImage(0, x, y+height/2, width/2, height/2, 0.0, width/16.0, height/16.0, 0.0);
-	gfx.drawImage(0, x+width/2, y+height/2, width/2, height/2, width/16.0, 0.0, height/16.0, 0.0);
-
-	//detect number of lines
-#define MAX_LINES 12
-	int ind = 0;
+	const int maxLines = fading ? 10 : 16;
+	int lineStart[16];
+	int lineEnd[16];
 	int numLines = 0;
-	int lineStart[MAX_LINES];
-	int lineEnd[MAX_LINES];
-	lineStart[numLines] = ind;
-	while (1)
+	int start = 0;
+	for (int index = 0; numLines < maxLines; ++index)
 	{
-		if ((messageBoxText[ind]=='\n') || (messageBoxText[ind]=='\0')) 
-		{
-			lineEnd[numLines++] = ind;
-			if (numLines==MAX_LINES) break;
-			if (messageBoxText[ind]=='\0') break;
-			lineStart[numLines] = ind+1;
-		}
-		ind++;
+		const char character = messageBoxText[index];
+		if (character != '\n' && character != '\0') continue;
+		lineStart[numLines] = start;
+		lineEnd[numLines] = index;
+		++numLines;
+		if (character == '\0' || messageBoxText[index + 1] == '\0') break;
+		start = index + 1;
 	}
-	
-	int lineSpacing = 20 + 2*MIN((MAX_LINES - numLines),6);
+
+	const bool compact = numLines <= 3;
+	const int panelTop = fading ? 164 : (compact ? 182 : 82);
+	const int panelHeight = fading ? 152 : 408 - panelTop;
+	const int lineSpacing = fading ? (compact ? 26 : 13) : (numLines > 13 ? 15 : 19);
+	const int textCenter = fading ? 240 : (compact ? 261 : 215);
+	if (!fading) skin::dimContent(gfx);
+	skin::panel(gfx, 56, panelTop, 528, panelHeight, ink.a);
+
+	const float baseScale = compact ? 0.98f : (fading ? 0.62f : 0.82f);
 	char tempStr[256];
-	IplFont::getInstance().drawInit(tmpTextColor);
+	IplFont& font = IplFont::getInstance();
+	font.drawInit(ink);
 	for (int i = 0; i < numLines; i++)
 	{
-		int heightOffset = -lineSpacing*numLines/2+lineSpacing*i;
-		int numChar = lineEnd[i]-lineStart[i]; 
-		numChar = numChar <= 255 ? numChar : 255;
-		strncpy(tempStr,&messageBoxText[lineStart[i]],numChar);
+		const int heightOffset = lineSpacing * (2 * i - numLines + 1) / 2;
+		const int numChar = std::min(lineEnd[i] - lineStart[i], 255);
+		memcpy(tempStr, messageBoxText + lineStart[i], numChar);
 		tempStr[numChar] = '\0';
-		IplFont::getInstance().drawString((int) (x+width/2), (int) (y+height/2)-20+heightOffset, tempStr, 1.0, true);
+		const int textWidth = font.getStringWidth(tempStr, baseScale);
+		const float scale = textWidth > 480 ? baseScale * 480 / textWidth : baseScale;
+		font.drawString(320, textCenter + heightOffset, tempStr, scale, true);
 	}
-//	IplFont::getInstance().drawString((int) (x+width/2), (int) (y+height/2)-20+heightOffset, messageBoxText, 1.0, true);
 
 	drawChildren(gfx);
 

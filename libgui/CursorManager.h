@@ -58,7 +58,6 @@ private:
 
 	Frame *currentFrame;
 	std::vector<CursorEntry> cursorList;
-	Image *pointerImage, *grabImage;
 	float cursorX, cursorY, cursorRot, imageCenterX, imageCenterY;
 	Component *foundComponent, *hoverOverComponent;
 	bool pressed, frameSwitch, clearInput, freezeAction;

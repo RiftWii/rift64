@@ -264,13 +264,13 @@ void IplFont::setColor(GXColor* fontColorPtr)
 	fontColor.a = fontColorPtr->a;
 }
 
-void IplFont::drawString(int x, int y, char *string, float scale, bool centered)
+void IplFont::drawString(int x, int y, const char *string, float scale, bool centered)
 {
 	if(centered)
 	{
 		int strWidth = 0;
 		int strHeight = (fontChars.fheight+STRHEIGHT_OFFSET) * scale;
-		char* string_work = string;
+		const char* string_work = string;
 //		while(*string_work && (x < back_framewidth))
 		while(*string_work)
 		{

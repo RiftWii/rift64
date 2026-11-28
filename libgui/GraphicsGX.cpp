@@ -389,6 +389,53 @@ void Graphics::fillRect(int x, int y, int width, int height)
 	GX_End();
 }
 
+void Graphics::drawVertex(float x, float y, GXColor color)
+{
+	GX_Position3f32(x, y, depth);
+	GX_Color4u8(color.r, color.g, color.b, color.a);
+	GX_TexCoord2f32(0.0f, 0.0f);
+}
+
+void Graphics::fillRoundedRect(float x, float y, float width, float height, float radius,
+                               GXColor top, GXColor bottom)
+{
+	if (width <= 0 || height <= 0) return;
+	radius = std::min(radius, std::min(width, height) * 0.5f);
+
+	// Paired vertices across each row keep the color constant horizontally.
+	static const float arc[][2] = {
+		{1.0000f, 0.0000f}, {0.6173f, 0.0761f}, {0.2929f, 0.2929f},
+		{0.0761f, 0.6173f}, {0.0000f, 1.0000f},
+	};
+	const int rows = sizeof(arc) / sizeof(arc[0]);
+	GX_Begin(GX_TRIANGLESTRIP, GX_VTXFMT0, rows * 4);
+	for (int row = 0; row < rows * 2; ++row)
+	{
+		const bool lower = row >= rows;
+		const int index = lower ? rows * 2 - row - 1 : row;
+		const float inset = radius * arc[index][0];
+		const float arcY = radius * arc[index][1];
+		const float offset = lower ? height - arcY : arcY;
+		const float mix = offset / height;
+		const GXColor color = {
+			u8(top.r + (bottom.r - top.r) * mix), u8(top.g + (bottom.g - top.g) * mix),
+			u8(top.b + (bottom.b - top.b) * mix), u8(top.a + (bottom.a - top.a) * mix),
+		};
+		drawVertex(x + inset, y + offset, color);
+		drawVertex(x + width - inset, y + offset, color);
+	}
+	GX_End();
+}
+
+void Graphics::fillTriangle(float x1, float y1, float x2, float y2, float x3, float y3)
+{
+	GX_Begin(GX_TRIANGLES, GX_VTXFMT0, 3);
+	drawVertex(x1, y1, appliedColor[0]);
+	drawVertex(x2, y2, appliedColor[0]);
+	drawVertex(x3, y3, appliedColor[0]);
+	GX_End();
+}
+
 void Graphics::drawImage(int textureId, int x, int y, int width, int height, float s1, float s2, float t1, float t2)
 {
 	//Init texture here or in calling code?

@@ -24,7 +24,6 @@
 #include "../libgui/Button.h"
 #include "../libgui/Gui.h"
 #include "../libgui/InputStatusBar.h"
-#include "../libgui/resources.h"
 //#include "../libgui/InputManager.h"
 #include "../libgui/FocusManager.h"
 #include "../libgui/CursorManager.h"
@@ -91,19 +90,18 @@ struct ButtonInfo
 	ButtonFunc		returnFunc;
 } FRAME_BUTTONS[NUM_MAIN_BUTTONS] =
 { //	button	buttonStyle	buttonString		x		y		width	height	Up	Dwn	Lft	Rt	clickFunc				returnFunc
-//Rift64: seven buttons, 48 high and 54 apart, inside the TV-safe area (y 24 to 456). Play/Resume stays index 5, which Func_PlayGame relabels.
-	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[0],	305.0,	 52.0,	220.0,	48.0,	 5,	 1,	-1,	-1,	Func_LoadROM,	NULL }, // Load ROM
-	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[1],	305.0,	106.0,	220.0,	48.0,	 0,	 2,	-1,	-1,	Func_CurrentROM,	NULL }, // Current ROM
-	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[2],	305.0,	160.0,	220.0,	48.0,	 1,	 3,	-1,	-1,	Func_Settings,	NULL }, // Settings
-	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[3],	305.0,	214.0,	220.0,	48.0,	 2,	 6,	-1,	-1,	Func_Credits,	NULL }, // Credits
-	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[4],	305.0,	322.0,	220.0,	48.0,	 6,	 5,	-1,	-1,	Func_ExitToLoader,	NULL }, // Exit to Loader
-	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[5],	305.0,	376.0,	220.0,	48.0,	 4,	 0,	-1,	-1,	Func_PlayGame,	NULL }, // Play/Resume Game
-	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[7],	305.0,	268.0,	220.0,	48.0,	 3,	 4,	-1,	-1,	Func_ReturnToRiftWii,	NULL }, // Return to RiftWii (Rift64; index 6, above Quit)
+	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[0],	304.0,	 85.0,	288.0,	 40.0,	 5,	 1,	-1,	-1,	Func_LoadROM,	NULL }, // Load ROM
+	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[1],	304.0,	133.0,	288.0,	 40.0,	 0,	 2,	-1,	-1,	Func_CurrentROM,	NULL }, // Current ROM
+	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[2],	304.0,	181.0,	288.0,	 40.0,	 1,	 3,	-1,	-1,	Func_Settings,	NULL }, // Settings
+	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[3],	304.0,	229.0,	288.0,	 40.0,	 2,	 6,	-1,	-1,	Func_Credits,	NULL }, // Credits
+	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[4],	304.0,	325.0,	288.0,	 40.0,	 6,	 5,	-1,	-1,	Func_ExitToLoader,	NULL }, // Exit to Loader
+	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[5],	304.0,	373.0,	288.0,	 40.0,	 4,	 0,	-1,	-1,	Func_PlayGame,	NULL }, // Play/Resume Game
+	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[7],	304.0,	277.0,	288.0,	 40.0,	 3,	 4,	-1,	-1,	Func_ReturnToRiftWii,	NULL }, // Return to RiftWii (Rift64; index 6, above Quit)
 };
 
 MainFrame::MainFrame()
 {
-	inputStatusBar = new menu::InputStatusBar(450,100);
+	inputStatusBar = new menu::InputStatusBar(52, 242);
 	add(inputStatusBar);
 
 	for (int i = 0; i < NUM_MAIN_BUTTONS; i++)
@@ -162,7 +160,6 @@ void Func_CurrentROM()
 
 void Func_Settings()
 {
-	menu::Gui::getInstance().menuLogo->setLocation(580.0, 410.0, -50.0);
 	pMenuContext->setActiveFrame(MenuContext::FRAME_SETTINGS,SettingsFrame::SUBMENU_GENERAL);
 }
 

@@ -19,7 +19,7 @@
 **/
 
 #include "TextBox.h"
-#include "GraphicsGX.h"
+#include "MenuSkin.h"
 #include "IPLFont.h"
 
 namespace menu {
@@ -32,10 +32,7 @@ TextBox::TextBox(char** label, float x, float y, float scale, bool centered)
 		  scale(scale)
 {
 	setType(TYPE_TEXTBOX);
-					//Label color
-//	GXColor color = {255, 255, 255, 255};
-	GXColor color = {56, 56, 56, 255};
-	setColor(&color);
+	labelColor = skin::Ink;
 }
 
 TextBox::~TextBox()

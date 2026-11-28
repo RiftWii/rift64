@@ -22,10 +22,8 @@
 #include "InputManager.h"
 #include "FocusManager.h"
 #include "GraphicsGX.h"
-#include "Image.h"
-#include "resources.h"
-#include "IPLFont.h"
 #include "Frame.h"
+#include "MenuSkin.h"
 #include "../main/wii64config.h"
 
 namespace menu {
@@ -47,14 +45,10 @@ Cursor::Cursor()
 		  buttonsPressed(0),
 		  activeChan(-1)
 {
-	pointerImage = new menu::Image(CursorPointTexture, 40, 56, GX_TF_RGBA8, GX_CLAMP, GX_CLAMP, GX_FALSE);
-	grabImage = new menu::Image(CursorGrabTexture, 40, 44, GX_TF_RGBA8, GX_CLAMP, GX_CLAMP, GX_FALSE);
 }
 
 Cursor::~Cursor()
 {
-	delete pointerImage;
-	delete grabImage;
 }
 
 void Cursor::updateCursor()
@@ -149,11 +143,10 @@ void Cursor::setCursorFocus(Component* component)
 
 void Cursor::drawCursor(Graphics& gfx)
 {
-	int width, height;
 	if(cursorX > 0.0f || cursorY > 0.0f)
 	{
 		gfx.enableBlending(true);
-		gfx.setTEV(GX_REPLACE);
+		gfx.setTEV(GX_PASSCLR);
 
 		gfx.setDepth(-10.0f);
 		gfx.newModelView();
@@ -163,26 +156,14 @@ void Cursor::drawCursor(Graphics& gfx)
 		gfx.loadModelView();
 		gfx.loadOrthographic();
 
-		if(pressed)
-		{
-			grabImage->activateImage(GX_TEXMAP0);
-			width = 40;
-			height = 44;
-		}
-		else
-		{
-			pointerImage->activateImage(GX_TEXMAP0);
-			width = 40;
-			height = 56;
-		}
-		gfx.drawImage(0, 0, 0, width, height, 0.0, 1.0, 0.0, 1.0);
+		const float x = imageCenterX;
+		const float y = imageCenterY;
+		gfx.setColor(skin::Ink);
+		gfx.fillTriangle(x, y, x + 3, y + 28, x + 23, y + 17);
+		gfx.setColor(pressed ? skin::BlueTop : skin::White);
+		gfx.fillTriangle(x + 2, y + 4, x + 5, y + 24, x + 19, y + 16);
 	}
 
-/*	GXColor debugColor = (GXColor) {255, 100, 100, 255};
-	IplFont::getInstance().drawInit(debugColor);
-	char buffer[50];
-	sprintf(buffer, "IR: %.2f, %.2f, %.2f",cursorX,cursorY,cursorRot);
-	IplFont::getInstance().drawString((int) 320, (int) 240, buffer, 1.0, true);*/
 }
 
 void Cursor::addComponent(Frame* parentFrame, Component* component, float x1, float x2, float y1, float y2)

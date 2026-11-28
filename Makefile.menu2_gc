@@ -28,7 +28,6 @@ OBJ		=main/rom_gc.o \
 		menu/ConfigurePaksFrame.o\
 		menu/CurrentRomFrame.o \
 		menu/SettingsFrame.o\
-		menu/MenuResources.o \
 		libgui/Button.o \
 		libgui/Component.o \
 		libgui/CursorManager.o \
@@ -36,7 +35,6 @@ OBJ		=main/rom_gc.o \
 		libgui/Frame.o \
 		libgui/GraphicsGX.o \
 		libgui/Gui.o \
-		libgui/GuiResources.o \
 		libgui/Image.o \
 		libgui/InputManager.o \
 		libgui/InputStatusBar.o \
@@ -44,7 +42,6 @@ OBJ		=main/rom_gc.o \
 		libgui/LoadingBar.o \
 		libgui/Logo.o \
 		libgui/MessageBox.o \
-		libgui/resources.o \
 		libgui/TextBox.o \
 		fileBrowser/fileBrowser-SMB.o \
 		fileBrowser/fileBrowser-DVD.o \
@@ -169,9 +166,6 @@ else
 endif
 
 all:	cube64-glN64.elf
-
-menu/MenuResources.o:	menu/MenuResources.s
-				$(CC) -x assembler-with-cpp $(CFLAGS) -c -o $@ $<
 
 gc_input/main.o:		gc_input/input.c
 				$(CC) $(CFLAGS) -c -o $@ $<

@@ -21,7 +21,6 @@
 #include "MenuContext.h"
 #include "LoadSaveFrame.h"
 #include "../libgui/Button.h"
-#include "../libgui/resources.h"
 #include "../libgui/FocusManager.h"
 #include "../libgui/CursorManager.h"
 #include "../libgui/MessageBox.h"

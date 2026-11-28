@@ -19,24 +19,18 @@
 **/
 
 #include "Button.h"
-#include "GuiResources.h"
+#include "MenuSkin.h"
 #include "GraphicsGX.h"
 #include "IPLFont.h"
-#include "Image.h"
 #include "FocusManager.h"
 #include <math.h>
 
 namespace menu {
 
-Button::Button(int style, char** label, float x, float y, float width, float height)
+Button::Button(int, char** label, float x, float y, float width, float height)
 		: active(false),
 		  selected(false),
-		  normalImage(0),
-		  focusImage(0),
-		  selectedImage(0),
-		  selectedFocusImage(0),
 		  buttonText(label),
-		  buttonStyle(style),
 		  labelMode(LABEL_CENTER),
 		  labelScissor(0),
 		  StartTime(0),
@@ -45,41 +39,11 @@ Button::Button(int style, char** label, float x, float y, float width, float hei
 		  width(width),
 		  height(height),
 		  fontSize(1.0),
+		  labelColor(skin::Ink),
 		  clickedFunc(0),
 		  returnFunc(0)
 {
-						//Focus color			Inactive color		  Active color			Selected color		  Label color
-	GXColor colors[5] = {{255, 100, 100, 255}, {255, 255, 255,  70}, {255, 255, 255, 130}, {255, 255, 255, 255}, {255, 255, 255, 255}};
-
 	setType(TYPE_BUTTON);
-	switch(buttonStyle)
-	{
-	case BUTTON_DEFAULT:
-		setNormalImage(Resources::getInstance().getImage(Resources::IMAGE_DEFAULT_BUTTON));
-		setFocusImage(Resources::getInstance().getImage(Resources::IMAGE_DEFAULT_BUTTONFOCUS));
-		setSelectedImage(Resources::getInstance().getImage(Resources::IMAGE_DEFAULT_BUTTONFOCUS));
-		break;
-	case BUTTON_STYLEA_NORMAL:
-		setNormalImage(Resources::getInstance().getImage(Resources::IMAGE_STYLEA_BUTTON));
-		setFocusImage(Resources::getInstance().getImage(Resources::IMAGE_STYLEA_BUTTONFOCUS));
-		height = 56;
-		break;
-	case BUTTON_STYLEA_SELECT:
-		setNormalImage(Resources::getInstance().getImage(Resources::IMAGE_STYLEA_BUTTONSELECTOFF));
-		setFocusImage(Resources::getInstance().getImage(Resources::IMAGE_STYLEA_BUTTONSELECTOFFFOCUS));
-		setSelectedImage(Resources::getInstance().getImage(Resources::IMAGE_STYLEA_BUTTONSELECTON));
-		setSelectedFocusImage(Resources::getInstance().getImage(Resources::IMAGE_STYLEA_BUTTONSELECTONFOCUS));
-		height = 56;
-		break;
-	}
-	if (buttonStyle != BUTTON_DEFAULT)
-	{
-		colors[0] = (GXColor) {255, 255, 255, 255};
-		colors[1] = (GXColor) {200, 200, 200, 255};
-		colors[2] = (GXColor) {255, 255, 255, 255};
-	}
-
-	setButtonColors(colors);
 }
 
 Button::~Button()
@@ -144,117 +108,44 @@ void Button::setLabelScissor(int scissor)
 	labelScissor = scissor;
 }
 
-void Button::setNormalImage(Image *image)
-{
-	normalImage = image;
-}
-
-void Button::setFocusImage(Image *image)
-{
-	focusImage = image;
-}
-
-void Button::setSelectedImage(Image *image)
-{
-	selectedImage = image;
-}
-
-void Button::setSelectedFocusImage(Image *image)
-{
-	selectedFocusImage = image;
-}
-
 #define SCROLL_PERIOD 4.0f
 
 void Button::drawComponent(Graphics& gfx)
 {
-//	printf("Button drawComponent\n");
-
-	gfx.setColor(inactiveColor);
-
-	//activate relevant texture
-	if(active)
-	{
-		//draw normalImage with/without gray mask and with alpha test on
-		//printf("Button Active\n");
-		gfx.setColor(activeColor);
-	}
-	if(getFocus())
-	{
-		//draw focus indicator (extra border for button?)
-		//printf("Button in Focus\n");
-		gfx.setColor(focusColor);
-	}
-	//draw buttonLabel?
+	if (!active && buttonText && *buttonText && !**buttonText) return;
 
 	gfx.enableBlending(true);
-//	gfx.setTEV(GX_PASSCLR);
-	gfx.setTEV(GX_MODULATE);
-
-//	gfx.setColor(focusColor);
+	gfx.setTEV(GX_PASSCLR);
 	gfx.setDepth(-10.0f);
 	gfx.newModelView();
 	gfx.loadModelView();
 	gfx.loadOrthographic();
 
-	switch (buttonStyle)
-	{
-	case BUTTON_DEFAULT:
-//	gfx.fillRect(x, y, width, height);
-		normalImage->activateImage(GX_TEXMAP0);
-		gfx.drawImage(0, x, y, width/2, height/2, 0.0, width/16.0, 0.0, height/16.0);
-		gfx.drawImage(0, x+width/2, y, width/2, height/2, width/16.0, 0.0, 0.0, height/16.0);
-		gfx.drawImage(0, x, y+height/2, width/2, height/2, 0.0, width/16.0, height/16.0, 0.0);
-		gfx.drawImage(0, x+width/2, y+height/2, width/2, height/2, width/16.0, 0.0, height/16.0, 0.0);
-//	gfx.drawImage(0, x, y, width, height, 0.0, 1.0, 0.0, 1.0);
+	const bool focused = active && getFocus();
+	skin::card(gfx, x, y, width, height, focused, selected, active);
 
-		if (selected)
-		{
-			gfx.setColor(selectedColor);
-			if(selectedImage) selectedImage->activateImage(GX_TEXMAP0);
-			gfx.drawImage(0, x, y, width/2, height/2, 0.0, width/16.0, 0.0, height/16.0);
-			gfx.drawImage(0, x+width/2, y, width/2, height/2, width/16.0, 0.0, 0.0, height/16.0);
-			gfx.drawImage(0, x, y+height/2, width/2, height/2, 0.0, width/16.0, height/16.0, 0.0);
-			gfx.drawImage(0, x+width/2, y+height/2, width/2, height/2, width/16.0, 0.0, height/16.0, 0.0);
-		}
-		break;
-	case BUTTON_STYLEA_NORMAL:
-		if (getFocus())	focusImage->activateImage(GX_TEXMAP0);
-		else			normalImage->activateImage(GX_TEXMAP0);
-		gfx.drawImage(0, x, y, width/2, height, 0.0, width/8.0, 0.0, 1.0);
-		gfx.drawImage(0, x+width/2, y, width/2, height, width/8.0, 0.0, 0.0, 1.0);
-		break;
-	case BUTTON_STYLEA_SELECT:
-		if (selected)
-		{
-			if (getFocus())	selectedFocusImage->activateImage(GX_TEXMAP0);
-			else			selectedImage->activateImage(GX_TEXMAP0);
-		}
-		else
-		{
-			if (getFocus())	focusImage->activateImage(GX_TEXMAP0);
-			else			normalImage->activateImage(GX_TEXMAP0);
-		}
-		gfx.drawImage(0, x, y, width/2, height, 0.0, width/8.0, 0.0, 1.0);
-		gfx.drawImage(0, x+width/2, y, width/2, height, width/8.0, 0.0, 0.0, 1.0);
-		break;
-	}
-
-	if (buttonText)
+	if (buttonText && *buttonText)
 	{
-		int strWidth, strHeight;
+		int strHeight;
 		unsigned long CurrentTime;
 		float scrollWidth, time_sec, scrollOffset;
 		gfx.enableScissor(x + labelScissor, y, width - 2*labelScissor, height);
-		if(active)	IplFont::getInstance().drawInit(labelColor);
-		else		IplFont::getInstance().drawInit(inactiveColor);
+		GXColor ink = labelColor;
+		if (selected) ink = skin::White;
+		else if (!active) ink = skin::MutedInk;
+		else if (focused) ink = skin::AccentInk;
+		IplFont::getInstance().drawInit(ink);
 		switch (labelMode)
 		{
 			case LABEL_CENTER:
-				IplFont::getInstance().drawString((int) (x+width/2), (int) (y+height/2), *buttonText, fontSize, true);
+			{
+				const int textWidth = IplFont::getInstance().getStringWidth(*buttonText, fontSize);
+				const float availableWidth = width - 2 * std::max(8, labelScissor);
+				const float scale = textWidth > availableWidth ? fontSize * availableWidth / textWidth : fontSize;
+				IplFont::getInstance().drawString((int)(x + width / 2), (int)(y + height / 2), *buttonText, scale, true);
 				break;
+			}
 			case LABEL_LEFT:
-				strWidth = IplFont::getInstance().getStringWidth(*buttonText, fontSize);
 				strHeight = IplFont::getInstance().getStringHeight(*buttonText, fontSize);
 				IplFont::getInstance().drawString((int) (x+labelScissor), (int) (y+(height-strHeight)/2), *buttonText, fontSize, false);
 				break;
@@ -282,7 +173,6 @@ void Button::drawComponent(Graphics& gfx)
 				}
 				else
 				{
-				strWidth = IplFont::getInstance().getStringWidth(*buttonText, fontSize);
 				strHeight = IplFont::getInstance().getStringHeight(*buttonText, fontSize);
 				IplFont::getInstance().drawString((int) (x+labelScissor), (int) (y+(height-strHeight)/2), *buttonText, fontSize, false);
 				}
@@ -335,36 +225,9 @@ Component* Button::updateFocus(int direction, int buttonsPressed)
 	return newFocus;
 }
 
-void Button::setButtonColors(GXColor *colors)
-{
-	focusColor.r = colors[0].r;
-	focusColor.g = colors[0].g;
-	focusColor.b = colors[0].b;
-	focusColor.a = colors[0].a;
-	inactiveColor.r = colors[1].r;
-	inactiveColor.g = colors[1].g;
-	inactiveColor.b = colors[1].b;
-	inactiveColor.a = colors[1].a;
-	activeColor.r = colors[2].r;
-	activeColor.g = colors[2].g;
-	activeColor.b = colors[2].b;
-	activeColor.a = colors[2].a;
-	selectedColor.r = colors[3].r;
-	selectedColor.g = colors[3].g;
-	selectedColor.b = colors[3].b;
-	selectedColor.a = colors[3].a;
-	labelColor.r = colors[4].r;
-	labelColor.g = colors[4].g;
-	labelColor.b = colors[4].b;
-	labelColor.a = colors[4].a;
-}
-
 void Button::setLabelColor(GXColor color)
 {
-	labelColor.r = color.r;
-	labelColor.g = color.g;
-	labelColor.b = color.b;
-	labelColor.a = color.a;
+	labelColor = color;
 }
 
 } //namespace menu 

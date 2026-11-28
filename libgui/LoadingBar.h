@@ -23,7 +23,6 @@
 
 #include "Frame.h"
 #include "Button.h"
-#include "Image.h"
 #include "Gui.h"
 #include "GuiTypes.h"
 
@@ -45,13 +44,10 @@ public:
 private:
 	LoadingBar();
 	~LoadingBar();
-	Image *buttonImage;
-	Image *buttonFocusImage;
 	bool loadingBarActive;
 	Frame *currentCursorFrame;
 	Frame *currentFocusFrame;
 	float percentComplete;
-	GXColor boxColor, backColor, barColor, textColor;
 
 };
 

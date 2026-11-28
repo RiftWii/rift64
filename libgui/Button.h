@@ -48,14 +48,9 @@ public:
 	void setFontSize(float size);
 	void setLabelMode(int mode);
 	void setLabelScissor(int scissor);
-	void setNormalImage(Image *image);
-	void setFocusImage(Image *image);
-	void setSelectedImage(Image *image);
-	void setSelectedFocusImage(Image *image);
 	void updateTime(float deltaTime);
 	void drawComponent(Graphics& gfx);
 	Component* updateFocus(int direction, int buttonsPressed);
-	void setButtonColors(GXColor *colors);
 	void setLabelColor(GXColor color);
 	enum LabelMode
 	{
@@ -74,15 +69,11 @@ public:
 
 private:
 	bool active, selected;
-	Image	*normalImage;
-	Image	*focusImage;
-	Image	*selectedImage;
-	Image	*selectedFocusImage;
 	char** buttonText;
-	int buttonStyle, labelMode, labelScissor;
+	int labelMode, labelScissor;
 	unsigned long StartTime;
 	float x, y, width, height, fontSize;
-	GXColor	focusColor, inactiveColor, activeColor, selectedColor, labelColor;
+	GXColor	labelColor;
 	ButtonFunc clickedFunc, returnFunc;
 
 };

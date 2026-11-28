@@ -35,7 +35,7 @@ public:
 	void addFrame(Frame* frame);
 	void removeFrame(Frame* frame);
 	void draw();
-	void drawBackground();
+	void setScreenTitle(const char* title, bool hasBack);
 	static Gui& getInstance()
 	{
 		static Gui obj;
@@ -47,7 +47,11 @@ public:
 private:
 	Gui();
 	~Gui();
+	void drawBackground();
+	void drawPrompts(bool hasBack);
 	FrameList frameList;
+	const char* screenTitle;
+	bool screenHasBack;
 	u8 fade;
 };
 

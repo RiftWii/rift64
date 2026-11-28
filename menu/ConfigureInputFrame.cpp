@@ -23,7 +23,6 @@
 #include "ConfigureInputFrame.h"
 #include "../libgui/Button.h"
 #include "../libgui/TextBox.h"
-#include "../libgui/resources.h"
 #include "../libgui/FocusManager.h"
 #include "../libgui/CursorManager.h"
 //#include "../libgui/MessageBox.h"
@@ -92,16 +91,16 @@ struct ButtonInfo
 	ButtonFunc		returnFunc;
 } FRAME_BUTTONS[NUM_FRAME_BUTTONS] =
 { //	button	buttonStyle buttonString		x		y		width	height	Up	Dwn	Lft	Rt	clickFunc				returnFunc
-	{	NULL,	BTN_A_SEL,	FRAME_STRINGS[5],	240.0,	 80.0,	135.0,	56.0,	 5,	 2,	 1,	 1,	Func_AutoSelectInput,	Func_ReturnFromConfigureInputFrame }, // Automatic Pad Assignment
-	{	NULL,	BTN_A_SEL,	FRAME_STRINGS[6],	395.0,	 80.0,	120.0,	56.0,	 9,	 6,	 0,	 0,	Func_ManualSelectInput,	Func_ReturnFromConfigureInputFrame }, // Manual Pad Assignment
-	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[11],	240.0,	150.0,	200.0,	56.0,	 0,	 3,	 6,	 6,	Func_TogglePad0Type,	Func_ReturnFromConfigureInputFrame }, // Toggle Pad 0 Type
-	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[11],	240.0,	220.0,	200.0,	56.0,	 2,	 4,	 7,	 7,	Func_TogglePad1Type,	Func_ReturnFromConfigureInputFrame }, // Toggle Pad 1 Type
-	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[11],	240.0,	290.0,	200.0,	56.0,	 3,	 5,	 8,	 8,	Func_TogglePad2Type,	Func_ReturnFromConfigureInputFrame }, // Toggle Pad 2 Type
-	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[11],	240.0,	360.0,	200.0,	56.0,	 4,	 0,	 9,	 9,	Func_TogglePad3Type,	Func_ReturnFromConfigureInputFrame }, // Toggle Pad 3 Type
-	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[12],	460.0,	150.0,	 55.0,	56.0,	 1,	 7,	 2,	 2,	Func_TogglePad0Assign,	Func_ReturnFromConfigureInputFrame }, // Toggle Pad 0 Assignment
-	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[12],	460.0,	220.0,	 55.0,	56.0,	 6,	 8,	 3,	 3,	Func_TogglePad1Assign,	Func_ReturnFromConfigureInputFrame }, // Toggle Pad 1 Assignment
-	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[12],	460.0,	290.0,	 55.0,	56.0,	 7,	 9,	 4,	 4,	Func_TogglePad2Assign,	Func_ReturnFromConfigureInputFrame }, // Toggle Pad 2 Assignment
-	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[12],	460.0,	360.0,	 55.0,	56.0,	 8,	 1,	 5,	 5,	Func_TogglePad3Assign,	Func_ReturnFromConfigureInputFrame }, // Toggle Pad 3 Assignment
+	{	NULL,	BTN_A_SEL,	FRAME_STRINGS[5],	240.0,	 85.0,	135.0,	 46.0,	 5,	 2,	 1,	 1,	Func_AutoSelectInput,	Func_ReturnFromConfigureInputFrame }, // Automatic Pad Assignment
+	{	NULL,	BTN_A_SEL,	FRAME_STRINGS[6],	395.0,	 85.0,	120.0,	 46.0,	 9,	 6,	 0,	 0,	Func_ManualSelectInput,	Func_ReturnFromConfigureInputFrame }, // Manual Pad Assignment
+	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[11],	240.0,	155.0,	200.0,	 46.0,	 0,	 3,	 6,	 6,	Func_TogglePad0Type,	Func_ReturnFromConfigureInputFrame }, // Toggle Pad 0 Type
+	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[11],	240.0,	225.0,	200.0,	 46.0,	 2,	 4,	 7,	 7,	Func_TogglePad1Type,	Func_ReturnFromConfigureInputFrame }, // Toggle Pad 1 Type
+	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[11],	240.0,	295.0,	200.0,	 46.0,	 3,	 5,	 8,	 8,	Func_TogglePad2Type,	Func_ReturnFromConfigureInputFrame }, // Toggle Pad 2 Type
+	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[11],	240.0,	365.0,	200.0,	 46.0,	 4,	 0,	 9,	 9,	Func_TogglePad3Type,	Func_ReturnFromConfigureInputFrame }, // Toggle Pad 3 Type
+	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[12],	460.0,	155.0,	 55.0,	 46.0,	 1,	 7,	 2,	 2,	Func_TogglePad0Assign,	Func_ReturnFromConfigureInputFrame }, // Toggle Pad 0 Assignment
+	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[12],	460.0,	225.0,	 55.0,	 46.0,	 6,	 8,	 3,	 3,	Func_TogglePad1Assign,	Func_ReturnFromConfigureInputFrame }, // Toggle Pad 1 Assignment
+	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[12],	460.0,	295.0,	 55.0,	 46.0,	 7,	 9,	 4,	 4,	Func_TogglePad2Assign,	Func_ReturnFromConfigureInputFrame }, // Toggle Pad 2 Assignment
+	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[12],	460.0,	365.0,	 55.0,	 46.0,	 8,	 1,	 5,	 5,	Func_TogglePad3Assign,	Func_ReturnFromConfigureInputFrame }, // Toggle Pad 3 Assignment
 
 };
 
@@ -199,7 +198,7 @@ void ConfigureInputFrame::activateSubmenu(int submenu)
 		for (int i = 0; i < 4; i++)
 		{
 			FRAME_BUTTONS[i+2].button->setActive(true);
-			FRAME_BUTTONS[i+2].buttonString = FRAME_STRINGS[padType[i]+8];
+			FRAME_BUTTONS[i+2].buttonString = FRAME_STRINGS[static_cast<signed char>(padType[i]) + 8];
 			FRAME_BUTTONS[i+6].button->setActive(true);
 			FRAME_BUTTONS[i+6].buttonString = FRAME_STRINGS[padAssign[i]+13];
 		}

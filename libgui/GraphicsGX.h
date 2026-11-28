@@ -47,6 +47,9 @@ public:
 	void setColor(GXColor* color);
 	void drawRect(int x, int y, int width, int height);
 	void fillRect(int x, int y, int width, int height);
+	void fillRoundedRect(float x, float y, float width, float height, float radius,
+	                     GXColor top, GXColor bottom);
+	void fillTriangle(float x1, float y1, float x2, float y2, float x3, float y3);
 	void drawImage(int textureId, int x, int y, int width, int height, float s1, float s2, float t1, float t2);
 	void drawLine(int x1, int y1, int x2, int y2);
 	void drawCircle(int x, int y, int radius, int numSegments);
@@ -65,6 +68,7 @@ public:
 	float getTransparency();
 
 private:
+	void drawVertex(float x, float y, GXColor color);
 	void applyCurrentColor();
 	float getCurrentTransparency(int index);
 	GXRModeObj *vmode;

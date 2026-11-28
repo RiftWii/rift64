@@ -36,15 +36,7 @@ public:
 	Component* updateFocus(int direction, int buttonsPressed);
 
 private:
-/*	Image	*normalImage;
-	Image	*focusImage;
-	Image	*selectedImage;
-	Image	*selectedFocusImage;
-	char** buttonText;
-	int buttonStyle, labelMode, labelScissor;
-	unsigned long StartTime;*/
-	float x, y;/*, width, height;
-	GXColor	focusColor, inactiveColor, activeColor, selectedColor, labelColor;*/
+	float x, y;
 
 };
 

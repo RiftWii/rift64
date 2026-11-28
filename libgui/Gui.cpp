@@ -25,7 +25,7 @@
 #include "FocusManager.h"
 #include "MessageBox.h"
 #include "LoadingBar.h"
-#include "GuiResources.h"
+#include "MenuSkin.h"
 #include <unistd.h>
 #include "../main/wii64config.h"
 
@@ -42,10 +42,11 @@ extern "C" void rift64_return_to_riftwii(void);
 namespace menu {
 
 Gui::Gui()
-	: fade(9)
+	: screenTitle("Rift64"), screenHasBack(false), fade(9)
 {
 	menuLogo = new Logo();
-	menuLogo->setLocation(570.0, 70.0, -150.0);
+	menuLogo->setLocation(162.0, 154.0, -130.0);
+	menuLogo->setSize(1.85f);
 	menuLogo->setVisible(true);
 }
 
@@ -87,10 +88,13 @@ void Gui::draw()
 	{
 		(*iteration)->drawChildren(*gfx);
 	}
-//	menuLogo->drawComponent(*gfx);
-	menuLogo->draw(*gfx);
-	if (MessageBox::getInstance().getActive()) MessageBox::getInstance().drawMessageBox(*gfx);
-	if (LoadingBar::getInstance().getActive()) LoadingBar::getInstance().drawLoadingBar(*gfx);
+	if (!screenHasBack) menuLogo->draw(*gfx);
+	MessageBox& message = MessageBox::getInstance();
+	LoadingBar& loading = LoadingBar::getInstance();
+	const bool modal = Focus::getInstance().getCurrentFrame() == &message;
+	if (!loading.getActive()) drawPrompts(screenHasBack || modal);
+	if (message.getActive()) message.drawMessageBox(*gfx);
+	if (loading.getActive()) loading.drawLoadingBar(*gfx);
 	Cursor::getInstance().drawCursor(*gfx);
 
 #ifdef RIFT64_TEST_RETURN
@@ -134,19 +138,63 @@ void Gui::draw()
 	gfx->swapBuffers();
 }
 
+void Gui::setScreenTitle(const char* title, bool hasBack)
+{
+	screenTitle = title;
+	screenHasBack = hasBack;
+}
+
 void Gui::drawBackground()
 {
-	//Draw Menu Backdrop
-	Resources::getInstance().getImage(Resources::IMAGE_MENU_BACKGROUND)->activateImage(GX_TEXMAP0);
-//	gfx->setTEV(GX_REPLACE);
-	GXColor muxCol = (GXColor){0,17,85,255};
-	GX_SetTevColor(GX_TEVREG0,muxCol);
-	GX_SetTevColorIn(GX_TEVSTAGE0,GX_CC_C0,GX_CC_ZERO,GX_CC_TEXC,GX_CC_TEXC);
-	GX_SetTevColorOp(GX_TEVSTAGE0,GX_TEV_ADD,GX_TB_ZERO,GX_CS_SCALE_1,GX_TRUE,GX_TEVPREV);
-	gfx->enableBlending(false);
-	if(screenMode)	gfx->drawImage(0, -104, 0, 848, 480, 0, 1, 0, 1);
-	else			gfx->drawImage(0, 0, 0, 640, 480, (848.0-640.0)/2/848.0, 1.0 - (848.0-640.0)/2/848.0, 0, 1);
+	const int left = screenMode ? -104 : 0;
+	const int width = screenMode ? 848 : 640;
+	GXColor background[] = {{250, 252, 254, 255}, {250, 252, 254, 255},
+	                        {221, 230, 240, 255}, {221, 230, 240, 255}};
 	gfx->setTEV(GX_PASSCLR);
+	gfx->enableBlending(false);
+	gfx->setColor(background);
+	gfx->fillRect(left, 0, width, 480);
+
+	// Keep the bands full bleed, but anchor all text to the 640-wide safe area.
+	gfx->setColor((GXColor){239, 244, 249, 255});
+	gfx->fillRect(left, 0, width, 66);
+	gfx->setColor((GXColor){226, 234, 243, 255});
+	gfx->fillRect(left, 430, width, 50);
+	gfx->enableBlending(true);
+	gfx->setColor((GXColor){163, 181, 201, 32});
+	for (int y = 72; y < 430; y += 4)
+		gfx->fillRect(left, y, width, 1);
+	gfx->setColor(skin::BlueTop);
+	gfx->fillRect(left, 66, width, 2);
+	gfx->fillRect(left, 430, width, 2);
+
+	IplFont& font = IplFont::getInstance();
+	font.drawInit(skin::Ink);
+	font.drawString(48, 30, screenTitle, 1.15f, false);
+	if (screenHasBack)
+	{
+		font.drawInit(skin::AccentInk);
+		font.drawString(562, 43, "Rift64", 0.7f, true);
+	}
+}
+
+void Gui::drawPrompts(bool hasBack)
+{
+	const int selectX = hasBack ? 425 : 512;
+	const int backX = 524;
+	gfx->setTEV(GX_PASSCLR);
+	gfx->enableBlending(true);
+	gfx->fillRoundedRect(selectX, 436, 19, 19, 9, skin::BlueTop, skin::BlueBottom);
+	if (hasBack)
+		gfx->fillRoundedRect(backX, 436, 19, 19, 9, skin::MutedInk, skin::Ink);
+
+	IplFont& font = IplFont::getInstance();
+	font.drawInit(skin::White);
+	font.drawString(selectX + 9, 445, "A", 0.64f, true);
+	if (hasBack) font.drawString(backX + 9, 445, "B", 0.64f, true);
+	font.drawInit(skin::Ink);
+	font.drawString(selectX + 25, 437, "Select", 0.76f, false);
+	if (hasBack) font.drawString(backX + 25, 437, "Back", 0.76f, false);
 }
 
 } //namespace menu 

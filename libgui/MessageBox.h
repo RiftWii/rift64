@@ -22,7 +22,6 @@
 #define MESSAGEBOX_H
 
 #include "Frame.h"
-#include "Image.h"
 #include "Gui.h"
 #include "GuiTypes.h"
 
@@ -49,12 +48,9 @@ public:
 private:
 	MessageBox();
 	~MessageBox();
-	Image *buttonImage;
-	Image *buttonFocusImage;
 	bool messageBoxActive;
 	Frame *currentCursorFrame;
 	Frame *currentFocusFrame;
-	GXColor boxColor, textColor;
 	int returnValue;
 	float messageFade;
 

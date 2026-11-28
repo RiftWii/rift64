@@ -16,7 +16,6 @@
 #include <ogc/lwp_heap.h>
 # ifdef MENU_V2
 #include "../libgui/IPLFont.h"
-#include "../menu/MenuResources.h"
 # else // MENU_V2
 #include "../gui/font.h"
 # endif //!MENU_V2
@@ -263,15 +262,18 @@ void VI_GX_showLoadIcon()
 	if (!VI.enableLoadIcon) return;
 	VI.enableLoadIcon = false;
 
-#ifndef MENU_V2
-	GXColor GXcol1 = {0,128,255,255};
-	GXColor GXcol2 = {0,64,128,255};
-	float xbar[3] = {425,425,550};
-	float ybar[2] = {75,90};
+	const GXColor top = {76, 143, 224, 255};
+	const GXColor bottom = {44, 99, 176, 255};
+	const GXColor track = {207, 219, 233, 255};
+#ifdef MENU_V2
+	const float xbar[3] = {530, 610, 610};
+	const float ybar[2] = {43, 54};
+#else
+	const float xbar[3] = {425, 425 + 125 * percent, 550};
+	const float ybar[2] = {75, 90};
+#endif
 	Mtx44 GXprojection2D;
 	Mtx GXmodelView2D;
-
-	xbar[1] = xbar[0] + (xbar[2]-xbar[0])*percent;
 
 	guMtxIdentity(GXmodelView2D);
 	GX_LoadPosMtxImm(GXmodelView2D,GX_PNMTX2);
@@ -305,81 +307,24 @@ void VI_GX_showLoadIcon()
 	GX_Begin(GX_QUADS, GX_VTXFMT1, 8);
 	// background rectangle
 	GX_Position2f32(xbar[0], ybar[0]);
-	GX_Color4u8(GXcol2.r, GXcol2.g, GXcol2.b, GXcol2.a);
+	GX_Color4u8(track.r, track.g, track.b, track.a);
 	GX_Position2f32(xbar[2], ybar[0]);
-	GX_Color4u8(GXcol2.r, GXcol2.g, GXcol2.b, GXcol2.a);
+	GX_Color4u8(track.r, track.g, track.b, track.a);
 	GX_Position2f32(xbar[2], ybar[1]);
-	GX_Color4u8(GXcol2.r, GXcol2.g, GXcol2.b, GXcol2.a);
+	GX_Color4u8(track.r, track.g, track.b, track.a);
 	GX_Position2f32(xbar[0], ybar[1]);
-	GX_Color4u8(GXcol2.r, GXcol2.g, GXcol2.b, GXcol2.a);
+	GX_Color4u8(track.r, track.g, track.b, track.a);
 	// progress rectangle
 	GX_Position2f32(xbar[0], ybar[0]);
-	GX_Color4u8(GXcol1.r, GXcol1.g, GXcol1.b, GXcol1.a);
+	GX_Color4u8(top.r, top.g, top.b, top.a);
 	GX_Position2f32(xbar[1], ybar[0]);
-	GX_Color4u8(GXcol1.r, GXcol1.g, GXcol1.b, GXcol1.a);
+	GX_Color4u8(top.r, top.g, top.b, top.a);
 	GX_Position2f32(xbar[1], ybar[1]);
-	GX_Color4u8(GXcol1.r, GXcol1.g, GXcol1.b, GXcol1.a);
+	GX_Color4u8(bottom.r, bottom.g, bottom.b, bottom.a);
 	GX_Position2f32(xbar[0], ybar[1]);
-	GX_Color4u8(GXcol1.r, GXcol1.g, GXcol1.b, GXcol1.a);
-	GX_End();
-#else //!MENU_V2
-	float x = 530;
-	float y = 30;
-	float width = 80;
-	float height = 56;
-
-	Mtx44 GXprojection2D;
-	Mtx GXmodelView2D;
-
-	GXTexObj texObj;
-//	GX_InitTexObj(&texObj, LoadingTexture, width, height, GX_TF_RGBA8, GX_CLAMP, GX_CLAMP, GX_FALSE);
-	GX_InitTexObj(&texObj, LoadingTexture, width, height, GX_TF_RGB5A3, GX_CLAMP, GX_CLAMP, GX_FALSE);
-	GX_LoadTexObj(&texObj, GX_TEXMAP0);
-
-	guMtxIdentity(GXmodelView2D);
-	GX_LoadPosMtxImm(GXmodelView2D,GX_PNMTX2);
-	guOrtho(GXprojection2D, 0, 480, 0, 640, 0, 1);
-	GX_LoadProjectionMtx(GXprojection2D, GX_ORTHOGRAPHIC); //load current 2D projection matrix
-//	GX_SetViewport((f32) 0,(f32) 0,(f32) 640,(f32) 480, 0.0f, 1.0f);
-	GX_SetViewport((f32) OGL.GXorigX,(f32) OGL.GXorigY,(f32) OGL.GXwidth,(f32) OGL.GXheight, 0.0f, 1.0f);
-	GX_SetScissor((u32) 0,(u32) 0,(u32) OGL.width,(u32) OGL.height);	//Set to the same size as the viewport.
-
-	GX_ClearVtxDesc();
-	GX_SetVtxDesc(GX_VA_PNMTXIDX, GX_PNMTX2);
-	GX_SetVtxDesc(GX_VA_POS, GX_DIRECT);
-	GX_SetVtxDesc(GX_VA_TEX0, GX_DIRECT);
-	//set vertex attribute formats here
-	GX_SetVtxAttrFmt(GX_VTXFMT1, GX_VA_POS, GX_POS_XY, GX_F32, 0);
-	GX_SetVtxAttrFmt(GX_VTXFMT1, GX_VA_TEX0, GX_TEX_ST, GX_F32, 0);
-
-	//disable textures
-	GX_SetNumChans (0);
-	GX_SetNumTexGens (1);
-	GX_SetTevOrder (GX_TEVSTAGE0, GX_TEXCOORD0, GX_TEXMAP0, GX_COLOR_NULL);
-	GX_SetTevOp (GX_TEVSTAGE0, GX_REPLACE);
-	//set blend mode
-	GX_SetBlendMode(GX_BM_BLEND, GX_BL_SRCALPHA, GX_BL_INVSRCALPHA, GX_LO_CLEAR); //Fix src alpha
-	GX_SetColorUpdate(GX_ENABLE);
-	GX_SetAlphaUpdate(GX_ENABLE);
-	GX_SetDstAlpha(GX_DISABLE, 0xFF);
-	GX_SetZMode(GX_DISABLE,GX_ALWAYS,GX_FALSE);
-	GX_SetZTexture(GX_ZT_DISABLE,GX_TF_Z8,0);
-	GX_SetZCompLoc(GX_TRUE);	// Do Z-compare before texturing.
-	//set cull mode
-	GX_SetCullMode (GX_CULL_NONE);
-
-	GX_Begin(GX_QUADS, GX_VTXFMT1, 4);
-		GX_Position2f32(x, y);
-		GX_TexCoord2f32(0,0);
-		GX_Position2f32(x+width, y);
-		GX_TexCoord2f32(1,0);
-		GX_Position2f32(x+width, y+height);
-		GX_TexCoord2f32(1,1);
-		GX_Position2f32(x, y+height);
-		GX_TexCoord2f32(0,1);
+	GX_Color4u8(bottom.r, bottom.g, bottom.b, bottom.a);
 	GX_End();
 
-#endif //MENU_V2
 }
 
 void VI_GX_updateDEBUG()
