@@ -361,14 +361,12 @@ void ConfigureButtonsFrame::drawChildren(menu::Graphics &gfx)
 								   {373, 268, 373, 325}, //B
 								   {373, 325, 435, 404}};//A
 
-		GXColor controllerColors[4] = {	{  1,  29, 169, 255}, //blue
-										{254,  32,  21, 255}, //orange/red
-										{  8, 147,  48, 255}, //green
-										{181, 128,  31, 255}};
-
 		const GXColor shell = {215, 228, 243, 255};
 		const GXColor outline = {119, 148, 182, 255};
-		const GXColor player = controllerColors[activePad];
+		const GXColor player = menu::skin::PlayerInk[activePad];
+		const GXColor blue = menu::skin::PlayerInk[0];
+		const GXColor red = menu::skin::PlayerInk[1];
+		const GXColor green = menu::skin::PlayerInk[2];
 		gfx.setTEV(GX_PASSCLR);
 		gfx.enableBlending(true);
 		// Build the mapping diagram from three grips and the control positions.
@@ -384,9 +382,9 @@ void ConfigureButtonsFrame::drawChildren(menu::Graphics &gfx)
 		gfx.fillRect(242, 231, 22, 7);
 		gfx.fillRect(249, 224, 8, 21);
 		gfx.fillRoundedRect(310, 291, 20, 20, 10, player, player);
-		gfx.fillRoundedRect(312, 232, 16, 10, 5, player, player);
-		gfx.fillRoundedRect(358, 257, 12, 12, 6, player, player);
-		gfx.fillRoundedRect(373, 265, 13, 13, 7, player, player);
+		gfx.fillRoundedRect(312, 232, 16, 10, 5, red, red);
+		gfx.fillRoundedRect(358, 257, 12, 12, 6, green, green);
+		gfx.fillRoundedRect(373, 265, 13, 13, 7, blue, blue);
 		const GXColor yellow = {181, 128, 31, 255};
 		gfx.fillRoundedRect(380, 218, 8, 8, 4, yellow, yellow);
 		gfx.fillRoundedRect(370, 228, 8, 8, 4, yellow, yellow);

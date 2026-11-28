@@ -22,6 +22,7 @@
 #include "InputStatusBar.h"
 #include "MenuSkin.h"
 #include "GraphicsGX.h"
+#include "Image.h"
 #include "IPLFont.h"
 #include <gccore.h>
 #include "../main/wii64config.h"
@@ -29,6 +30,17 @@
 extern "C" {
 #include "../gc_input/controller.h"
 #include "../main/rom.h"
+}
+
+extern "C" {
+extern unsigned char ControlEmptyTexture[];
+extern unsigned char ControlGameCubeTexture[];
+#ifdef HW_RVL
+extern unsigned char ControlWiimoteTexture[];
+extern unsigned char ControlWiimoteNunchukTexture[];
+extern unsigned char ControlClassicTexture[];
+extern unsigned char ControlWiiUProTexture[];
+#endif
 }
 
 namespace menu {
@@ -54,9 +66,16 @@ void InputStatusBar::drawComponent(Graphics& gfx)
 {
 	const int left = x;
 	const int width = 224;
-	const GXColor controllerColors[] = {
-		{14, 100, 136, 255}, {154, 53, 45, 255}, {31, 105, 68, 255}, {123, 84, 12, 255},
-	};
+	const int iconWidth = 27;
+	const int iconHeight = 36;
+	static Image emptyIcon(ControlEmptyTexture, 48, 64, GX_TF_I4, GX_CLAMP, GX_CLAMP, GX_FALSE);
+	static Image gameCubeIcon(ControlGameCubeTexture, 48, 64, GX_TF_I4, GX_CLAMP, GX_CLAMP, GX_FALSE);
+#ifdef HW_RVL
+	static Image wiimoteIcon(ControlWiimoteTexture, 48, 64, GX_TF_I4, GX_CLAMP, GX_CLAMP, GX_FALSE);
+	static Image nunchukIcon(ControlWiimoteNunchukTexture, 48, 64, GX_TF_I4, GX_CLAMP, GX_CLAMP, GX_FALSE);
+	static Image classicIcon(ControlClassicTexture, 48, 64, GX_TF_I4, GX_CLAMP, GX_CLAMP, GX_FALSE);
+	static Image wiiUProIcon(ControlWiiUProTexture, 48, 64, GX_TF_I4, GX_CLAMP, GX_CLAMP, GX_FALSE);
+#endif
 	IplFont& font = IplFont::getInstance();
 	font.drawInit(skin::AccentInk);
 	font.drawString(left, y, "CURRENT GAME", 0.65f, false);
@@ -88,28 +107,25 @@ void InputStatusBar::drawComponent(Graphics& gfx)
 		IplFont::getInstance().drawString(left, (int) textY, buffer, 0.7, false);
 	}
 	gfx.disableScissor();
-	//Update controller availability
+	gfx.setTEV(GX_PASSCLR);
+	gfx.enableBlending(true);
+	skin::panel(gfx, left, y + 128, width, 59);
+
+	// Refresh the same controller assignments used when play resumes.
 	for (int i = 0; i < 4; i++)
 	{
-		const char* typeLabel = "--";
-		GXColor statusInk = skin::MutedInk;
+		Image* icon = &emptyIcon;
+		bool connected = false;
 		switch (padType[i])
 		{
 		case PADTYPE_GAMECUBE:
 			u32 type;
 			type = SI_Probe((int)padAssign[i]);
 			controller_GC.available[(int)padAssign[i]] = (type == SI_GC_CONTROLLER || type == SI_GC_WAVEBIRD || type == SI_GC_STEERING) ? 1 : 0;
-			if (controller_GC.available[(int)padAssign[i]])
-			{
+			icon = &gameCubeIcon;
+			connected = controller_GC.available[(int)padAssign[i]];
+			if (connected)
 				assign_controller(i, &controller_GC, (int)padAssign[i]);
-
-				statusInk = controllerColors[i];
-				typeLabel = "GC";
-			}
-			else
-			{
-				typeLabel = "GC";
-			}
 			break;
 #ifdef HW_RVL
 		case PADTYPE_WII:
@@ -126,79 +142,69 @@ void InputStatusBar::drawComponent(Graphics& gfx)
 			if (controller_ExtenmoteGC.available[(int)padAssign[i]])
 			{
 				assign_controller(i, &controller_ExtenmoteGC, (int)padAssign[i]);
-
-				statusInk = controllerColors[i];
-				typeLabel = "GC";
+				connected = true;
+				icon = &gameCubeIcon;
 			}
 			else if (controller_ExtenmoteN64.available[(int)padAssign[i]])
 			{
 				assign_controller(i, &controller_ExtenmoteN64, (int)padAssign[i]);
-
-				statusInk = controllerColors[i];
-				typeLabel = "GC";
+				connected = true;
+				icon = &gameCubeIcon;
 			}
 			else if (controller_ExtenmoteSNES.available[(int)padAssign[i]])
 			{
 				assign_controller(i, &controller_ExtenmoteSNES, (int)padAssign[i]);
-
-				statusInk = controllerColors[i];
-				typeLabel = "CC";
+				connected = true;
+				icon = &classicIcon;
 			}
 			else if (controller_ExtenmoteNES.available[(int)padAssign[i]])
 			{
 				assign_controller(i, &controller_ExtenmoteNES, (int)padAssign[i]);
-
-				statusInk = controllerColors[i];
-				typeLabel = "CC";
+				connected = true;
+				icon = &classicIcon;
 			}
 			else if (controller_WiiUPro.available[(int)padAssign[i]])
 			{
 				assign_controller(i, &controller_WiiUPro, (int)padAssign[i]);
-
-				statusInk = controllerColors[i];
-				typeLabel = "Pro";
+				connected = true;
+				icon = &wiiUProIcon;
 			}
 			else if (controller_Classic.available[(int)padAssign[i]])
 			{
 				assign_controller(i, &controller_Classic, (int)padAssign[i]);
-
-				statusInk = controllerColors[i];
-				typeLabel = "CC";
+				connected = true;
+				icon = &classicIcon;
 			}
 			else if (controller_WiimoteNunchuk.available[(int)padAssign[i]])
 			{
 				assign_controller(i, &controller_WiimoteNunchuk, (int)padAssign[i]);
-
-				statusInk = controllerColors[i];
-				typeLabel = "Wii+N";
+				connected = true;
+				icon = &nunchukIcon;
 			}
 			else if (controller_Wiimote.available[(int)padAssign[i]])
 			{
 				assign_controller(i, &controller_Wiimote, (int)padAssign[i]);
-
-				statusInk = controllerColors[i];
-				typeLabel = "Wii";
+				connected = true;
+				icon = &wiimoteIcon;
 			}
 			else
 			{
-				typeLabel = "Wii";
+				icon = &wiimoteIcon;
 			}
 			break;
 #endif
 		default:
-			typeLabel = "--";
-//			sprintf (statusText, "Pad%d: None", i+1);
 			break;
 		}
-		const int center = left + 23 + 54 * i;
-		font.drawInit(statusInk);
+		const int center = left + 28 + 56 * i;
+		gfx.setTEV(GX_MODULATE);
+		gfx.setColor(connected ? skin::PlayerInk[i] : skin::MutedInk);
+		icon->activateImage(GX_TEXMAP0);
+		gfx.drawImage(0, center - iconWidth / 2, y + 129, iconWidth, iconHeight, 0, 1, 0, 1);
+
+		font.drawInit(skin::PlayerInk[i]);
 		snprintf(buffer, sizeof(buffer), "P%d", i + 1);
-		font.drawString(center, y + 140, buffer, 0.74f, true);
-		if (static_cast<signed char>(padType[i]) != PADTYPE_NONE)
-			snprintf(buffer, sizeof(buffer), "%s %d", typeLabel, padAssign[i] + 1);
-		else
-			snprintf(buffer, sizeof(buffer), "%s", typeLabel);
-		font.drawString(center, y + 160, buffer, 0.62f, true);
+		font.drawString(center, y + 174, buffer, 0.68f, true);
 	}
 }
 

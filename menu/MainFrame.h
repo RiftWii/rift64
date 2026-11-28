@@ -30,6 +30,7 @@ class MainFrame : public menu::Frame
 public:
 	MainFrame();
 	~MainFrame();
+	void refreshMenu();
 
 private:
 	menu::InputStatusBar *inputStatusBar;

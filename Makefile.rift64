@@ -59,6 +59,7 @@ OBJ		=main/rom_gc.o \
 		libgui/Gui.o \
 		libgui/Image.o \
 		libgui/InputManager.o \
+		menu/ControllerTextures.o \
 		libgui/InputStatusBar.o \
 		libgui/IPLFont.o \
 		libgui/LoadingBar.o \
@@ -309,5 +310,8 @@ install:
 	cp -rv plugins "$(SHARE)"
 	cp -rv doc "$(SHARE)"
 	
+menu/ControllerTextures.o: menu/ControllerTextures.s $(wildcard menu/resources/cntrl*.tx)
+	$(CC) -x assembler-with-cpp $(CFLAGS) -c -o $@ $<
+
 clean:
 	find . -name '*.o' -print0 | xargs -0r rm -f

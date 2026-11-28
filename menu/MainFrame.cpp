@@ -73,31 +73,36 @@ char FRAME_STRINGS[8][20] =
 	  "Return to RiftWii"};
 
 
+namespace {
+enum MainButton
+{
+	LOAD_ROM, CURRENT_ROM, SETTINGS, CREDITS, QUIT, PLAY_GAME, RETURN_TO_RIFTWII
+};
+
 struct ButtonInfo
 {
-	menu::Button	*button;
-	int				buttonStyle;
-	char*			buttonString;
-	float			x;
-	float			y;
-	float			width;
-	float			height;
-	int				focusUp;
-	int				focusDown;
-	int				focusLeft;
-	int				focusRight;
-	ButtonFunc		clickedFunc;
-	ButtonFunc		returnFunc;
+	menu::Button* button;
+	char* label;
+	ButtonFunc clickedFunc;
 } FRAME_BUTTONS[NUM_MAIN_BUTTONS] =
-{ //	button	buttonStyle	buttonString		x		y		width	height	Up	Dwn	Lft	Rt	clickFunc				returnFunc
-	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[0],	304.0,	 85.0,	288.0,	 40.0,	 5,	 1,	-1,	-1,	Func_LoadROM,	NULL }, // Load ROM
-	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[1],	304.0,	133.0,	288.0,	 40.0,	 0,	 2,	-1,	-1,	Func_CurrentROM,	NULL }, // Current ROM
-	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[2],	304.0,	181.0,	288.0,	 40.0,	 1,	 3,	-1,	-1,	Func_Settings,	NULL }, // Settings
-	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[3],	304.0,	229.0,	288.0,	 40.0,	 2,	 6,	-1,	-1,	Func_Credits,	NULL }, // Credits
-	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[4],	304.0,	325.0,	288.0,	 40.0,	 6,	 5,	-1,	-1,	Func_ExitToLoader,	NULL }, // Exit to Loader
-	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[5],	304.0,	373.0,	288.0,	 40.0,	 4,	 0,	-1,	-1,	Func_PlayGame,	NULL }, // Play/Resume Game
-	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[7],	304.0,	277.0,	288.0,	 40.0,	 3,	 4,	-1,	-1,	Func_ReturnToRiftWii,	NULL }, // Return to RiftWii (Rift64; index 6, above Quit)
+{
+	{ NULL, FRAME_STRINGS[0], Func_LoadROM },
+	{ NULL, FRAME_STRINGS[1], Func_CurrentROM },
+	{ NULL, FRAME_STRINGS[2], Func_Settings },
+	{ NULL, FRAME_STRINGS[3], Func_Credits },
+	{ NULL, FRAME_STRINGS[4], Func_ExitToLoader },
+	{ NULL, FRAME_STRINGS[5], Func_PlayGame },
+	{ NULL, FRAME_STRINGS[7], Func_ReturnToRiftWii },
 };
+
+const float buttonX = 304.0f;
+const float firstRowY = 85.0f;
+const float rowSpacing = 48.0f;
+const float buttonWidth = 288.0f;
+const float buttonHeight = 40.0f;
+}
+
+extern BOOL hasLoadedROM;
 
 MainFrame::MainFrame()
 {
@@ -105,27 +110,42 @@ MainFrame::MainFrame()
 	add(inputStatusBar);
 
 	for (int i = 0; i < NUM_MAIN_BUTTONS; i++)
-		FRAME_BUTTONS[i].button = new menu::Button(FRAME_BUTTONS[i].buttonStyle, &FRAME_BUTTONS[i].buttonString, 
-										FRAME_BUTTONS[i].x, FRAME_BUTTONS[i].y, 
-										FRAME_BUTTONS[i].width, FRAME_BUTTONS[i].height);
-
-	for (int i = 0; i < NUM_MAIN_BUTTONS; i++)
 	{
-		if (FRAME_BUTTONS[i].focusUp != -1) FRAME_BUTTONS[i].button->setNextFocus(menu::Focus::DIRECTION_UP, FRAME_BUTTONS[FRAME_BUTTONS[i].focusUp].button);
-		if (FRAME_BUTTONS[i].focusDown != -1) FRAME_BUTTONS[i].button->setNextFocus(menu::Focus::DIRECTION_DOWN, FRAME_BUTTONS[FRAME_BUTTONS[i].focusDown].button);
-		if (FRAME_BUTTONS[i].focusLeft != -1) FRAME_BUTTONS[i].button->setNextFocus(menu::Focus::DIRECTION_LEFT, FRAME_BUTTONS[FRAME_BUTTONS[i].focusLeft].button);
-		if (FRAME_BUTTONS[i].focusRight != -1) FRAME_BUTTONS[i].button->setNextFocus(menu::Focus::DIRECTION_RIGHT, FRAME_BUTTONS[FRAME_BUTTONS[i].focusRight].button);
-		FRAME_BUTTONS[i].button->setActive(true);
-		if (FRAME_BUTTONS[i].clickedFunc) FRAME_BUTTONS[i].button->setClicked(FRAME_BUTTONS[i].clickedFunc);
-		if (FRAME_BUTTONS[i].returnFunc) FRAME_BUTTONS[i].button->setReturn(FRAME_BUTTONS[i].returnFunc);
-		add(FRAME_BUTTONS[i].button);
-		menu::Cursor::getInstance().addComponent(this, FRAME_BUTTONS[i].button, FRAME_BUTTONS[i].x, 
-												FRAME_BUTTONS[i].x+FRAME_BUTTONS[i].width, FRAME_BUTTONS[i].y, 
-												FRAME_BUTTONS[i].y+FRAME_BUTTONS[i].height);
+		ButtonInfo& item = FRAME_BUTTONS[i];
+		item.button = new menu::Button(BTN_A_NRM, &item.label,
+		                               buttonX, firstRowY, buttonWidth, buttonHeight);
+		item.button->setActive(true);
+		item.button->setClicked(item.clickedFunc);
+		add(item.button);
 	}
-	setDefaultFocus(FRAME_BUTTONS[0].button);
 	setEnabled(true);
+}
 
+void MainFrame::refreshMenu()
+{
+	// Keep the Play/Resume entry at index 5. This order also drives focus and pointer hit boxes.
+	const MainButton order[] = { PLAY_GAME, LOAD_ROM, CURRENT_ROM, SETTINGS, CREDITS, RETURN_TO_RIFTWII, QUIT };
+	const int first = hasLoadedROM ? 0 : 1;
+	menu::Cursor& cursor = menu::Cursor::getInstance();
+	menu::Button* play = FRAME_BUTTONS[PLAY_GAME].button;
+	play->setVisible(hasLoadedROM);
+	play->setActive(hasLoadedROM);
+	cursor.removeComponent(this, play);
+
+	for (int i = first; i < NUM_MAIN_BUTTONS; ++i)
+	{
+		menu::Button* button = FRAME_BUTTONS[order[i]].button;
+		const int previous = i == first ? NUM_MAIN_BUTTONS - 1 : i - 1;
+		const int next = i == NUM_MAIN_BUTTONS - 1 ? first : i + 1;
+		const float y = firstRowY + (i - first) * rowSpacing;
+
+		button->setPosition(buttonX, y);
+		button->setNextFocus(menu::Focus::DIRECTION_UP, FRAME_BUTTONS[order[previous]].button);
+		button->setNextFocus(menu::Focus::DIRECTION_DOWN, FRAME_BUTTONS[order[next]].button);
+		cursor.removeComponent(this, button);
+		cursor.addComponent(this, button, buttonX, buttonX + buttonWidth, y, y + buttonHeight);
+	}
+	setDefaultFocus(FRAME_BUTTONS[order[first]].button);
 }
 
 MainFrame::~MainFrame()
@@ -144,8 +164,6 @@ void Func_LoadROM()
 {
 	pMenuContext->setActiveFrame(MenuContext::FRAME_LOADROM);
 }
-
-extern BOOL hasLoadedROM;
 
 void Func_CurrentROM()
 {
@@ -335,7 +353,7 @@ void Func_PlayGame()
 
 	continueRemovalThread();
 	resume_netinit_thread();
-	FRAME_BUTTONS[5].buttonString = FRAME_STRINGS[6];
+	FRAME_BUTTONS[PLAY_GAME].label = FRAME_STRINGS[6];
 	menu::Cursor::getInstance().clearCursorFocus();
 	menu::Focus::getInstance().clearPrimaryFocus();
 	// Rift64: a game RiftWii started goes back to RiftWii when the player
@@ -345,6 +363,5 @@ void Func_PlayGame()
 
 void Func_SetPlayGame()
 {
-	FRAME_BUTTONS[5].buttonString = FRAME_STRINGS[5];
-	pMenuContext->getFrame(MenuContext::FRAME_MAIN)->setDefaultFocus(FRAME_BUTTONS[5].button);
+	FRAME_BUTTONS[PLAY_GAME].label = FRAME_STRINGS[5];
 }

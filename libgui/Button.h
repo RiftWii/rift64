@@ -37,6 +37,7 @@ class Button : public Component
 public:
 	Button(int style, char** label, float x, float y, float width, float height);
 	~Button();
+	void setPosition(float x, float y);
 	void setActive(bool active);
 	bool getActive();
 	void setSelected(bool selected);

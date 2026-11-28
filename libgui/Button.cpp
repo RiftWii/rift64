@@ -50,6 +50,12 @@ Button::~Button()
 {
 }
 
+void Button::setPosition(float x, float y)
+{
+	this->x = x;
+	this->y = y;
+}
+
 void Button::setActive(bool activeBool)
 {
 	active = activeBool;

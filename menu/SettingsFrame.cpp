@@ -188,7 +188,7 @@ struct ButtonInfo
 	{	NULL,	BTN_A_SEL,	FRAME_STRINGS[15],	441.0,	252.0,	160.0,	 43.0,	10,	15,	11,	11,	Func_CpuDynarec,		Func_ReturnFromSettingsFrame }, // CPU Emulator: Recompiler
 	{	NULL,	BTN_A_SEL,	FRAME_STRINGS[16],	295.0,	312.0,	 55.0,	 43.0,	11,	16,	15,	14,	Func_ClockDivider1,		Func_ReturnFromSettingsFrame }, // CPU Clock Divider: 1
 	{	NULL,	BTN_A_SEL,	FRAME_STRINGS[17],	360.0,	312.0,	 55.0,	 43.0,	11,	17,	13,	15,	Func_ClockDivider2,		Func_ReturnFromSettingsFrame }, // CPU Clock Divider: 2
-	{	NULL,	BTN_A_SEL,	FRAME_STRINGS[18],	425.0,	312.0,	 55.0,	 43.0,	11,	17,	14,	13,	Func_ClockDivider3,		Func_ReturnFromSettingsFrame }, // CPU Clock Divider: 3
+	{	NULL,	BTN_A_SEL,	FRAME_STRINGS[18],	425.0,	312.0,	 55.0,	 43.0,	12,	17,	14,	13,	Func_ClockDivider3,		Func_ReturnFromSettingsFrame }, // CPU Clock Divider: 3
 	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[10],	295.0,	372.0,	 55.0,	 43.0,	13,	 0,	17,	17,	Func_SaveSettingsSD,	Func_ReturnFromSettingsFrame }, // Save Settings: SD
 	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[11],	360.0,	372.0,	 70.0,	 43.0,	14,	 0,	16,	16,	Func_SaveSettingsFAT,	Func_ReturnFromSettingsFrame }, // Save Settings: FAT
 	//Buttons for Video Tab (starts at button[18])
@@ -205,8 +205,8 @@ struct ButtonInfo
 	{	NULL,	BTN_A_SEL,	FRAME_STRINGS[25],	420.0,	372.0,	 75.0,	 43.0,	26,	 1,	27,	27,	Func_FbTexturesOff,		Func_ReturnFromSettingsFrame }, // FB Textures: Off
 	//Buttons for Input Tab (starts at button[29])
 	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[29],	180.0,	132.0,	280.0,	 43.0,	 2,	30,	-1,	-1,	Func_ConfigureInput,	Func_ReturnFromSettingsFrame }, // Configure Mappings
-	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[30],	180.0,	192.0,	280.0,	 43.0,	29,	31,	-1,	-1,	Func_ConfigurePaks,		Func_ReturnFromSettingsFrame }, // Configure Paks
-	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[31],	180.0,	252.0,	280.0,	 43.0,	30,	32,	-1,	-1,	Func_ConfigureButtons,	Func_ReturnFromSettingsFrame }, // Configure Buttons
+	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[31],	180.0,	192.0,	280.0,	 43.0,	29,	31,	-1,	-1,	Func_ConfigureButtons,	Func_ReturnFromSettingsFrame }, // Configure Buttons
+	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[30],	180.0,	252.0,	280.0,	 43.0,	30,	32,	-1,	-1,	Func_ConfigurePaks,		Func_ReturnFromSettingsFrame }, // Configure Paks
 	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[10],	295.0,	312.0,	 55.0,	 43.0,	31,	34,	33,	33,	Func_SaveButtonsSD,		Func_ReturnFromSettingsFrame }, // Save Configuration: SD
 	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[11],	360.0,	312.0,	 70.0,	 43.0,	31,	34,	32,	32,	Func_SaveButtonsFAT,	Func_ReturnFromSettingsFrame }, // Save Configuration: FAT
 	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[34],	295.0,	372.0,	135.0,	 43.0,	32,	 2,	-1,	-1,	Func_ToggleButtonLoad,	Func_ReturnFromSettingsFrame }, // Toggle Button Load Slot

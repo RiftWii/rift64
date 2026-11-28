@@ -97,6 +97,7 @@ void MenuContext::setActiveFrame(int frameIndex)
 	const char* title = "Rift64";
 	switch(frameIndex) {
 	case FRAME_MAIN:
+		mainFrame->refreshMenu();
 		currentActiveFrame = mainFrame;
 		break;
 	case FRAME_LOADROM:

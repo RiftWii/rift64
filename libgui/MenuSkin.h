@@ -16,6 +16,9 @@ const GXColor BlueTop = {76, 143, 224, 255};
 const GXColor BlueBottom = {44, 99, 176, 255};
 const GXColor White = {255, 255, 255, 255};
 const GXColor Edge = {171, 184, 201, 255};
+const GXColor PlayerInk[] = {
+	{23, 87, 161, 255}, {171, 49, 52, 255}, {27, 111, 67, 255}, {131, 87, 13, 255},
+};
 
 inline void card(Graphics& gfx, float x, float y, float width, float height,
                  bool focused, bool selected, bool active)
