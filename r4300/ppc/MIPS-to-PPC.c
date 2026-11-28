@@ -5159,7 +5159,8 @@ static int D(MIPS_instr mips){
 #endif
 }
 
-static const float two16 = 0x1p16;
+/* Rift64: loaded through r13 (SDAREL), so it lives in small data. */
+static float two16 __attribute__((section(".sdata"))) = 0x1p16;
 
 static int CVT_FP_W(MIPS_instr mips, int dbl){
 	PowerPC_instr ppc;

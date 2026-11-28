@@ -28,6 +28,7 @@
  *
 **/
 
+#include "../rift64_compat.h" /* Rift64: libogc2 */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>

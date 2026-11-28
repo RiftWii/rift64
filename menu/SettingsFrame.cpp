@@ -18,6 +18,7 @@
  *
 **/
 
+#include "../rift64_compat.h" /* Rift64: libogc2 */
 #include "MenuContext.h"
 #include "SettingsFrame.h"
 #include "ConfigurePaksFrame.h"

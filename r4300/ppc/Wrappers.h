@@ -31,8 +31,11 @@
 
 #define DYNAOFF_LR     12
 
+/* Rift64: "i" instead of "U": GCC 16 can move the address into a
+ * register after optimising, which "U" rejects. The symbols still have
+ * to be in the small-data area: each one is pinned with a section attribute. */
 #define SDAREL(symbol) ({ short offset; \
-	__asm__("li %0,%1@sdarel" : "=r" (offset) : "U" (&symbol)); \
+	__asm__("li %0,%1@sdarel" : "=r" (offset) : "i" (&symbol)); \
 	offset; })
 
 extern long long int reg[34] __attribute__((section(".sbss")));
@@ -40,7 +43,7 @@ extern unsigned long reg_cop0[32] __attribute__((section(".sbss")));
 extern float*  reg_cop1_simple[32] __attribute__((section(".sbss")));
 extern double* reg_cop1_double[32] __attribute__((section(".sbss")));
 
-extern int noCheckInterrupt;
+extern int noCheckInterrupt __attribute__((section(".sbss"))); /* Rift64: r13-relative, as above */
 
 typedef enum { MEM_LW,   MEM_LH,   MEM_LB,   MEM_LD,
                MEM_ULW,                      MEM_ULD,

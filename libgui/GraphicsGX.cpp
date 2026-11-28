@@ -18,6 +18,7 @@
  *
 **/
 
+#include "../rift64_compat.h" /* Rift64: libogc2 */
 #include <math.h>
 #include "GraphicsGX.h"
 #include "../main/wii64config.h"

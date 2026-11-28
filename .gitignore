@@ -1,0 +1,5 @@
+# Rift64 build output
+*.o
+*.elf
+*.elf.map
+*.dol

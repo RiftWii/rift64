@@ -23,6 +23,7 @@
 **/
 
 
+#include "../rift64_compat.h" /* Rift64: libogc2 */
 #include <string.h>
 #include <math.h>
 #include <wiiuse/wpad.h>
@@ -267,7 +268,7 @@ static int GetKeysWUP(int Control, BUTTONS * Keys, controller_config_t* config)
 
 	WPAD_ReadPending(Control, NULL);
 
-	unsigned int b = getButtonsWUP(&wpad->exp.wup);
+	unsigned int b = getButtonsWUP(&RIFT64_EXP(wpad, wup));
 	inline int isHeld(button_tp button){
 		return (b & button->mask) == button->mask;
 	}
@@ -291,11 +292,11 @@ static int GetKeysWUP(int Control, BUTTONS * Keys, controller_config_t* config)
 	c->U_CBUTTON    = isHeld(config->CU);
 
 	if(config->analog->mask == LSTICK_AS_ANALOG){
-		c->X_AXIS = getStickValue(&wpad->exp.wup.ljs, STICK_X, 80);
-		c->Y_AXIS = getStickValue(&wpad->exp.wup.ljs, STICK_Y, 80);
+		c->X_AXIS = getStickValue(&RIFT64_EXP(wpad, wup).ljs, STICK_X, 80);
+		c->Y_AXIS = getStickValue(&RIFT64_EXP(wpad, wup).ljs, STICK_Y, 80);
 	} else if(config->analog->mask == RSTICK_AS_ANALOG){
-		c->X_AXIS = getStickValue(&wpad->exp.wup.rjs, STICK_X, 80);
-		c->Y_AXIS = getStickValue(&wpad->exp.wup.rjs, STICK_Y, 80);
+		c->X_AXIS = getStickValue(&RIFT64_EXP(wpad, wup).rjs, STICK_X, 80);
+		c->Y_AXIS = getStickValue(&RIFT64_EXP(wpad, wup).rjs, STICK_Y, 80);
 	} else if(config->analog->mask == BUTTON_AS_ANALOG){
 		if(b & WIIU_PRO_CTRL_BUTTON_RIGHT)
 			c->X_AXIS = +80;

@@ -18,6 +18,7 @@
  *
 **/
 
+#include "../rift64_compat.h" /* Rift64: libogc2 */
 #include "InputStatusBar.h"
 #include "GuiResources.h"
 #include "GraphicsGX.h"

@@ -27,6 +27,7 @@
  *
 **/
 
+#include "../rift64_compat.h" /* Rift64: libogc2 */
 #include "../config.h"
 #include "../main/ROM-Cache.h"
 #include "r4300.h"
@@ -51,19 +52,25 @@ unsigned long i, dynacore = 0, interpcore = 0;
 int no_audio_delay = 0;
 int no_compiled_jump = 0;
 unsigned long count_per_op = 2;
-int stop, llbit;
+/* Rift64: the recompiler reaches these through r13 (SDAREL), so they are pinned to small data. */
+int stop;
+int llbit __attribute__((section(".sbss")));
 long long int reg[34] __attribute__((section(".sbss")));
 long long int local_rs, local_rt;
 unsigned long reg_cop0[32] __attribute__((section(".sbss")));
-long local_rs32, local_rt32;
+long local_rs32 __attribute__((section(".sbss")));
+long local_rt32;
 unsigned long jump_target;
 float *reg_cop1_simple[32] __attribute__((section(".sbss")));
 double *reg_cop1_double[32] __attribute__((section(".sbss")));
 long long int reg_cop1_fgr_64[32] __attribute__((section(".sbss")));
-unsigned long FCR0, FCR31;
+unsigned long FCR0;
+unsigned long FCR31 __attribute__((section(".sbss")));
 tlb tlb_e[32];
-unsigned long delay_slot, skip_jump = 0, dyna_interp = 0, last_addr;
-unsigned long next_interupt, CIC_Chip;
+unsigned long delay_slot, skip_jump = 0, dyna_interp = 0;
+unsigned long last_addr __attribute__((section(".sbss")));
+unsigned long next_interupt __attribute__((section(".sbss")));
+unsigned long CIC_Chip;
 precomp_instr *PC;
 //char invalid_code[0x100000];
 

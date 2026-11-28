@@ -39,7 +39,7 @@ typedef struct _meta_node {
 	unsigned int  size;
 } CacheMetaNode;
 
-unsigned int nextLRU = 0;
+unsigned int nextLRU __attribute__((section(".sbss"))) = 0; /* Rift64: reached through r13 (SDAREL) */
 
 static heap_cntrl* cache = NULL, * meta_cache = NULL;
 static int cacheSize = 0;

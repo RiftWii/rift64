@@ -23,10 +23,16 @@
 **/
 
 
+#include "../rift64_compat.h" /* Rift64: libogc2 */
 #include <string.h>
 #include <math.h>
 #include <wiiuse/wpad.h>
 #include "controller.h"
+
+#ifdef RIFT64_NO_EXTENMOTE
+/* Rift64 on libogc2: the zeroed data of controllers that never connect. */
+struct rift64_no_expansion rift64_no_expansion;
+#endif
 
 enum { STICK_X, STICK_Y };
 static float getStickValue(joystick_t* j, int axis, float maxAbsValue){
@@ -233,7 +239,7 @@ static int GetKeysNES(int Control, BUTTONS * Keys, controller_config_t* config)
 
 	WPAD_ReadPending(Control, NULL);
 
-	unsigned int b = getButtonsNES(&wpad->exp.nes);
+	unsigned int b = getButtonsNES(&RIFT64_EXP(wpad, nes));
 	inline int isHeld(button_tp button){
 		return (b & button->mask) == button->mask;
 	}
@@ -298,7 +304,7 @@ static int GetKeysSNES(int Control, BUTTONS * Keys, controller_config_t* config)
 
 	WPAD_ReadPending(Control, NULL);
 
-	unsigned int b = getButtonsSNES(&wpad->exp.snes);
+	unsigned int b = getButtonsSNES(&RIFT64_EXP(wpad, snes));
 	inline int isHeld(button_tp button){
 		return (b & button->mask) == button->mask;
 	}
@@ -373,7 +379,7 @@ static int GetKeysN64(int Control, BUTTONS * Keys, controller_config_t* config)
 
 	WPAD_ReadPending(Control, NULL);
 
-	unsigned int b = getButtonsN64(&wpad->exp.n64);
+	unsigned int b = getButtonsN64(&RIFT64_EXP(wpad, n64));
 	inline int isHeld(button_tp button){
 		return (b & button->mask) == button->mask;
 	}
@@ -397,8 +403,8 @@ static int GetKeysN64(int Control, BUTTONS * Keys, controller_config_t* config)
 	c->U_CBUTTON    = isHeld(config->CU);
 
 	if(config->analog->mask == STICK_AS_ANALOG){
-		c->X_AXIS = wpad->exp.n64.js.pos.x - wpad->exp.n64.js.center.x;
-		c->Y_AXIS = wpad->exp.n64.js.pos.y - wpad->exp.n64.js.center.y;
+		c->X_AXIS = RIFT64_EXP(wpad, n64).js.pos.x - RIFT64_EXP(wpad, n64).js.center.x;
+		c->Y_AXIS = RIFT64_EXP(wpad, n64).js.pos.y - RIFT64_EXP(wpad, n64).js.center.y;
 	} else if(config->analog->mask == CBUTTON_AS_ANALOG){
 		if(b & EXTENMOTE_N64_BUTTON_C_RIGHT)
 			c->X_AXIS = +80;
@@ -473,7 +479,7 @@ static int GetKeysGC(int Control, BUTTONS * Keys, controller_config_t* config)
 
 	WPAD_ReadPending(Control, NULL);
 
-	unsigned int b = getButtonsGC(&wpad->exp.gc);
+	unsigned int b = getButtonsGC(&RIFT64_EXP(wpad, gc));
 	inline int isHeld(button_tp button){
 		return (b & button->mask) == button->mask;
 	}
@@ -497,11 +503,11 @@ static int GetKeysGC(int Control, BUTTONS * Keys, controller_config_t* config)
 	c->U_CBUTTON    = isHeld(config->CU);
 
 	if(config->analog->mask == STICK_AS_ANALOG){
-		c->X_AXIS = getStickValue(&wpad->exp.gc.ljs, STICK_X, 80);
-		c->Y_AXIS = getStickValue(&wpad->exp.gc.ljs, STICK_Y, 80);
+		c->X_AXIS = getStickValue(&RIFT64_EXP(wpad, gc).ljs, STICK_X, 80);
+		c->Y_AXIS = getStickValue(&RIFT64_EXP(wpad, gc).ljs, STICK_Y, 80);
 	} else if(config->analog->mask == SUBSTICK_AS_ANALOG){
-		c->X_AXIS = getStickValue(&wpad->exp.gc.rjs, STICK_X, 80);
-		c->Y_AXIS = getStickValue(&wpad->exp.gc.rjs, STICK_Y, 80);
+		c->X_AXIS = getStickValue(&RIFT64_EXP(wpad, gc).rjs, STICK_X, 80);
+		c->Y_AXIS = getStickValue(&RIFT64_EXP(wpad, gc).rjs, STICK_Y, 80);
 	} else if(config->analog->mask == BUTTON_AS_ANALOG){
 		if(b & EXTENMOTE_GC_BUTTON_RIGHT)
 			c->X_AXIS = +80;

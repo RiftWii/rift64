@@ -23,6 +23,7 @@
 **/
 
 
+#include "../rift64_compat.h" /* Rift64: libogc2 */
 #include <string.h>
 #include <ogc/si.h>
 #include <ogc/pad.h>

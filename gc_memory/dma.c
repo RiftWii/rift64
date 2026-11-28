@@ -27,6 +27,7 @@
  *
 **/
 
+#include "../rift64_compat.h" /* Rift64: libogc2 */
 #ifdef USE_GUI
 #include "../gui/GUI.h"
 //#define PRINT GUI_print

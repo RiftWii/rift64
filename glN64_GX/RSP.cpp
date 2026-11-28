@@ -24,6 +24,9 @@
 #endif
 #include <math.h>
 #include "glN64.h"
+#ifndef min /* Rift64: libogc2's headers leave it out */
+#define min(a,b) ((a) < (b) ? (a) : (b))
+#endif
 #include "OpenGL.h"
 #include "Debug.h"
 #include "RSP.h"

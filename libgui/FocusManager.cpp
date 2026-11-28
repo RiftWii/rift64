@@ -18,6 +18,7 @@
  *
 **/
 
+#include "../rift64_compat.h" /* Rift64: libogc2 */
 #include "FocusManager.h"
 #include "InputManager.h"
 #include "Frame.h"
@@ -141,6 +142,7 @@ void Focus::updateFocus()
 				if (currentButtonsDownWii & (WPAD_BUTTON_A | WPAD_CLASSIC_BUTTON_A)) buttonsDown |= ACTION_SELECT;
 				if (currentButtonsDownWii & (WPAD_BUTTON_B | WPAD_CLASSIC_BUTTON_B)) buttonsDown |= ACTION_BACK;
 				break;
+#ifndef RIFT64_NO_EXTENMOTE  /* Rift64 on libogc2: no Extenmote pads */
 			case WPAD_EXP_NES:
 			case WPAD_EXP_SNES:
 			case WPAD_EXP_N64:
@@ -183,6 +185,7 @@ void Focus::updateFocus()
 				if (currentButtonsDownWii & (WPAD_BUTTON_A | WPAD_GC_BUTTON_A)) buttonsDown |= ACTION_SELECT;
 				if (currentButtonsDownWii & (WPAD_BUTTON_B | WPAD_GC_BUTTON_B)) buttonsDown |= ACTION_BACK;
 				break;
+#endif
 			default:
 				if (!wpad[i].ir.raw_valid && wpad[i].exp.type == WPAD_EXP_NONE)
 				{

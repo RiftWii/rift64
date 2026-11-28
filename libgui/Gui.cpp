@@ -113,7 +113,7 @@ void Gui::draw()
 			VIDEO_Flush();
 		 	VIDEO_WaitForFlush();
 			if(shutdown==1)	//Power off System
-				SYS_ResetSystem(SYS_POWEROFF);
+				SYS_ResetSystem(SYS_POWEROFF, 0, 0);
 			else			//Return to Loader
 				_exit(EXIT_SUCCESS);
 		}
