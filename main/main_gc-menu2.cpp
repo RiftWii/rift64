@@ -221,6 +221,18 @@ void (*fBGetFrameBufferInfo)(void *p) = NULL;
 u16 readWPAD(void);
 
 int main(int argc, char* argv[]){
+#ifdef RIFT64_TEST_ARGS
+	// Test build only (make RIFT64_TEST_ARGS=1): the arguments RiftWii's
+	// riftwii-emulator.ini sends, for Dolphin, which starts a DOL without any.
+	static char testArg0[] = "sd:/apps/rift64/boot.dol";
+	static char testArg1[] = "rompath=sd:/rift64/roms/Super Mario 64.z64";
+	static char testArg2[] = "SkipMenu=1";
+	static char* testArgv[] = {testArg0, testArg1, testArg2, NULL};
+	if(argc <= 1) {
+		argc = 3;
+		argv = testArgv;
+	}
+#endif
 	/* INITIALIZE */
 #ifdef DEBUGON
 	//DEBUG_Init(GDBSTUB_DEVICE_TCP,GDBSTUB_DEF_TCPPORT); //Default port is 2828
@@ -299,55 +311,55 @@ int main(int argc, char* argv[]){
 		saveStateDevice = SAVESTATEDEVICE_FAT;
 		configFile_file = &saveDir_libfat;
 		if(configFile_init(configFile_file)) {                //only if device initialized ok
-			FILE* f = fopen( "fat:/not64/settings.cfg", "r" );  //attempt to open file
+			FILE* f = fopen( "fat:/rift64/settings.cfg", "r" );  //attempt to open file
 			if(f) {        //open ok, read it
 				readConfig(f);
 				fclose(f);
 			}
 			readArgs(argc, argv);
 
-			f = fopen( "fat:/not64/controlG.cfg", "r" );  //attempt to open file
+			f = fopen( "fat:/rift64/controlG.cfg", "r" );  //attempt to open file
 			if(f) {
 				load_configurations(f, &controller_GC);					//write out GC controller mappings
 				fclose(f);
 			}
 #ifdef HW_RVL
-			f = fopen( "fat:/not64/controlD.cfg", "r" );  //attempt to open file
+			f = fopen( "fat:/rift64/controlD.cfg", "r" );  //attempt to open file
 			if(f) {
 				load_configurations(f, &controller_ExtenmoteGC);		//write out GC controller mappings
 				fclose(f);
 			}
-			f = fopen( "fat:/not64/controlU.cfg", "r" );  //attempt to open file
+			f = fopen( "fat:/rift64/controlU.cfg", "r" );  //attempt to open file
 			if(f) {
 				load_configurations(f, &controller_ExtenmoteN64);		//write out N64 controller mappings
 				fclose(f);
 			}
-			f = fopen( "fat:/not64/controlS.cfg", "r" );  //attempt to open file
+			f = fopen( "fat:/rift64/controlS.cfg", "r" );  //attempt to open file
 			if(f) {
 				load_configurations(f, &controller_ExtenmoteSNES);		//write out SNES controller mappings
 				fclose(f);
 			}
-			f = fopen( "fat:/not64/controlF.cfg", "r" );  //attempt to open file
+			f = fopen( "fat:/rift64/controlF.cfg", "r" );  //attempt to open file
 			if(f) {
 				load_configurations(f, &controller_ExtenmoteNES);		//write out NES controller mappings
 				fclose(f);
 			}
-			f = fopen( "fat:/not64/controlP.cfg", "r" );  //attempt to open file
+			f = fopen( "fat:/rift64/controlP.cfg", "r" );  //attempt to open file
 			if(f) {
 				load_configurations(f, &controller_WiiUPro);			//write out WiiU Pro controller mappings
 				fclose(f);
 			}
-			f = fopen( "fat:/not64/controlC.cfg", "r" );  //attempt to open file
+			f = fopen( "fat:/rift64/controlC.cfg", "r" );  //attempt to open file
 			if(f) {
 				load_configurations(f, &controller_Classic);			//write out Classic controller mappings
 				fclose(f);
 			}
-			f = fopen( "fat:/not64/controlN.cfg", "r" );  //attempt to open file
+			f = fopen( "fat:/rift64/controlN.cfg", "r" );  //attempt to open file
 			if(f) {
 				load_configurations(f, &controller_WiimoteNunchuk);	//write out WM+NC controller mappings
 				fclose(f);
 			}
-			f = fopen( "fat:/not64/controlW.cfg", "r" );  //attempt to open file
+			f = fopen( "fat:/rift64/controlW.cfg", "r" );  //attempt to open file
 			if(f) {
 				load_configurations(f, &controller_Wiimote);			//write out Wiimote controller mappings
 				fclose(f);
@@ -363,55 +375,55 @@ int main(int argc, char* argv[]){
 		saveStateDevice = SAVESTATEDEVICE_SD;
 		configFile_file = &saveDir_libfat_Default;
 		if(configFile_init(configFile_file)) {                //only if device initialized ok
-			FILE* f = fopen( "sd:/not64/settings.cfg", "r" );  //attempt to open file
+			FILE* f = fopen( "sd:/rift64/settings.cfg", "r" );  //attempt to open file
 			if(f) {        //open ok, read it
 				readConfig(f);
 				fclose(f);
 			}
 			readArgs(argc, argv);
 
-			f = fopen( "sd:/not64/controlG.cfg", "r" );  //attempt to open file
+			f = fopen( "sd:/rift64/controlG.cfg", "r" );  //attempt to open file
 			if(f) {
 				load_configurations(f, &controller_GC);					//write out GC controller mappings
 				fclose(f);
 			}
 #ifdef HW_RVL
-			f = fopen( "sd:/not64/controlD.cfg", "r" );  //attempt to open file
+			f = fopen( "sd:/rift64/controlD.cfg", "r" );  //attempt to open file
 			if(f) {
 				load_configurations(f, &controller_ExtenmoteGC);		//write out GC controller mappings
 				fclose(f);
 			}
-			f = fopen( "sd:/not64/controlU.cfg", "r" );  //attempt to open file
+			f = fopen( "sd:/rift64/controlU.cfg", "r" );  //attempt to open file
 			if(f) {
 				load_configurations(f, &controller_ExtenmoteN64);		//write out N64 controller mappings
 				fclose(f);
 			}
-			f = fopen( "sd:/not64/controlS.cfg", "r" );  //attempt to open file
+			f = fopen( "sd:/rift64/controlS.cfg", "r" );  //attempt to open file
 			if(f) {
 				load_configurations(f, &controller_ExtenmoteSNES);		//write out SNES controller mappings
 				fclose(f);
 			}
-			f = fopen( "sd:/not64/controlF.cfg", "r" );  //attempt to open file
+			f = fopen( "sd:/rift64/controlF.cfg", "r" );  //attempt to open file
 			if(f) {
 				load_configurations(f, &controller_ExtenmoteNES);		//write out NES controller mappings
 				fclose(f);
 			}
-			f = fopen( "sd:/not64/controlP.cfg", "r" );  //attempt to open file
+			f = fopen( "sd:/rift64/controlP.cfg", "r" );  //attempt to open file
 			if(f) {
 				load_configurations(f, &controller_WiiUPro);			//write out WiiU Pro controller mappings
 				fclose(f);
 			}
-			f = fopen( "sd:/not64/controlC.cfg", "r" );  //attempt to open file
+			f = fopen( "sd:/rift64/controlC.cfg", "r" );  //attempt to open file
 			if(f) {
 				load_configurations(f, &controller_Classic);			//write out Classic controller mappings
 				fclose(f);
 			}
-			f = fopen( "sd:/not64/controlN.cfg", "r" );  //attempt to open file
+			f = fopen( "sd:/rift64/controlN.cfg", "r" );  //attempt to open file
 			if(f) {
 				load_configurations(f, &controller_WiimoteNunchuk);	//write out WM+NC controller mappings
 				fclose(f);
 			}
-			f = fopen( "sd:/not64/controlW.cfg", "r" );  //attempt to open file
+			f = fopen( "sd:/rift64/controlW.cfg", "r" );  //attempt to open file
 			if(f) {
 				load_configurations(f, &controller_Wiimote);			//write out Wiimote controller mappings
 				fclose(f);
@@ -754,15 +766,24 @@ void video_mode_init(GXRModeObj *videomode,unsigned int *fb1, unsigned int *fb2)
 	xfb[1] = fb2;
 }
 
+// Rift64: a string option also takes an unquoted value (RiftWii passes
+// rompath=sd:/rift64/roms/Game.z64 without quotes).
+static bool isStringOption(const char* key){
+	for(unsigned int i=0; i<sizeof(OPTIONS)/sizeof(OPTIONS[0]); i++)
+		if(!strcmp(OPTIONS[i].key, key)) return OPTIONS[i].max == CONFIG_STRING_TYPE;
+	return false;
+}
+
 void setOption(char* key, char* valuePointer){
-	bool isString = valuePointer[0] == '"';
+	bool isQuoted = valuePointer[0] == '"';
+	bool isString = isQuoted || isStringOption(key);
 	char value = 0;
 	
-	if(isString) {
+	if(isQuoted) {
 		char* p = valuePointer++;
-		while(*++p != '"');
+		while(*++p && *p != '"');
 		*p = 0;
-	} else
+	} else if(!isString)
 		value = atoi(valuePointer);
 	
 	for(unsigned int i=0; i<sizeof(OPTIONS)/sizeof(OPTIONS[0]); i++){

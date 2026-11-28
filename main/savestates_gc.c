@@ -47,7 +47,7 @@
 #include "../fileBrowser/fileBrowser-libfat.h"
 #include "wii64config.h"
 
-char* statespath = "/not64/saves/";
+char* statespath = "/rift64/saves/";
 
 extern unsigned long interp_addr;
 extern int *autoinc_save_slot;

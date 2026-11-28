@@ -1,10 +1,10 @@
 /**
- * Wii64 - Logo.h
+ * Rift64 - Logo.h
  * Copyright (C) 2009 sepp256
+ * Copyright (C) 2026 RiftWii contributors
  *
- * Wii64 homepage: http://www.emulatemii.com
- * email address: sepp256@gmail.com
- *
+ * The menu's 3D logo: Rift64's "R" (it replaces Wii64's letter models,
+ * whose name and logo Rift64 doesn't use).
  *
  * This program is free software; you can redistribute it and/
  * or modify it under the terms of the GNU General Public Li-
@@ -21,7 +21,6 @@
 #ifndef LOGO_H
 #define LOGO_H
 
-//#include "GuiTypes.h"
 #include "Component.h"
 
 namespace menu {
@@ -38,20 +37,16 @@ public:
 	void drawComponent(Graphics& gfx);
 	enum LogoMode
 	{
-		LOGO_N=0,
-		LOGO_M,
-		LOGO_W
+		LOGO_R=0
 	};
 
 private:
-	void drawQuad(u8 v0, u8 v1, u8 v2, u8 v3, u8 c);
-	void drawLine(u8 v0, u8 v1, u8 c);
 	int logoMode;
 	float x, y, z, size;
 	float rotateAuto, rotateX, rotateY;
 
 };
 
-} //namespace menu 
+} //namespace menu
 
 #endif

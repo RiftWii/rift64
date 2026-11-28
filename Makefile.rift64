@@ -23,6 +23,11 @@ RIFT64_INCLUDE = -DRIFT64
 ifdef RIFT64_TEST_RETURN
 RIFT64_INCLUDE += -DRIFT64_TEST_RETURN
 endif
+# RIFT64_EXTRA_OBJ: objects linked ahead of the libraries, for debugging
+# only (such as a libogc2 file changed to run in an older Dolphin).
+ifdef RIFT64_TEST_ARGS
+RIFT64_INCLUDE += -DRIFT64_TEST_ARGS
+endif
 CXXFLAGS += $(RIFT64_INCLUDE) -Wno-narrowing
 
 OBJ		=main/rom_gc.o \
@@ -187,7 +192,7 @@ else
 	export LD	:=	$(CXX)
 endif
 
-all:	wii64-glN64.elf
+all:	rift64.elf
 
 %.o:	%.c
 	$(CC) $(CFLAGS) $(CONLYFLAGS) -c -o $@ $<
@@ -295,9 +300,9 @@ glN64_GX/F3DWRUS.o:		glN64_GX/F3DWRUS.cpp
 glN64_GX/F3DCBFD.o:		glN64_GX/F3DCBFD.cpp
 				$(CXX) $(CFLAGS) -D__LINUX__ -D__GX__ -c -o $@ $<
 
-wii64-glN64.elf:	$(OBJ) $(OBJ_INPUT) $(OBJ_GLN64_GX) $(OBJ_AUDIO) $(OBJ_RSPHLE) $(OBJ_PPC)
-		$(LD) $^ $(LDFLAGS) $(LIB) -o $@
-		elf2dol wii64-glN64.elf wii64-glN64.dol
+rift64.elf:	$(OBJ) $(OBJ_INPUT) $(OBJ_GLN64_GX) $(OBJ_AUDIO) $(OBJ_RSPHLE) $(OBJ_PPC)
+		$(LD) $^ $(RIFT64_EXTRA_OBJ) $(LDFLAGS) $(LIB) -o $@
+		elf2dol rift64.elf rift64.dol
 
 install:
 	cp mupen64 "$(PREFIX)bin"

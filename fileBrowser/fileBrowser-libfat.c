@@ -77,7 +77,7 @@ fileBrowser_file topLevel_libfat_Auto =
 	 };
 
 fileBrowser_file topLevel_libfat_Default =
-	{ "sd:/not64/roms", // file name
+	{ "sd:/rift64/roms", // file name
 	  0, // sector
 	  0, // offset
 	  0, // size
@@ -85,7 +85,7 @@ fileBrowser_file topLevel_libfat_Default =
 	 };
 	 
 fileBrowser_file topLevel_libfat =
-	{ "fat:/not64/roms", // file name
+	{ "fat:/rift64/roms", // file name
 	  0, // sector
 	  0, // offset
 	  0, // size
@@ -93,7 +93,7 @@ fileBrowser_file topLevel_libfat =
 	 };
 
 fileBrowser_file saveDir_libfat_Default =
-	{ "sd:/not64/saves",
+	{ "sd:/rift64/saves",
 	  0,
 	  0,
 	  0,
@@ -101,7 +101,7 @@ fileBrowser_file saveDir_libfat_Default =
 	 };
 	 
 fileBrowser_file saveDir_libfat =
-	{ "fat:/not64/saves",
+	{ "fat:/rift64/saves",
 	  0,
 	  0,
 	  0,
@@ -281,7 +281,7 @@ int fileBrowser_libfat_init(fileBrowser_file* f){
     else
       res = 1;
     if(res)
-      mkdir("sd:/not64", 0755);
+      mkdir("sd:/rift64", 0755);
   }
   else if(!strncmp(f->name, "fat", 3)) {
     if(!fatMounted) {
@@ -308,7 +308,7 @@ int fileBrowser_libfat_init(fileBrowser_file* f){
     else
       res = 1;
     if(res)
-      mkdir("fat:/not64", 0755);
+      mkdir("fat:/rift64", 0755);
   }
 #else
   if(!strncmp(f->name, "sd", 2)) {
@@ -333,7 +333,7 @@ int fileBrowser_libfat_init(fileBrowser_file* f){
     else
       res = 1;
     if(res)
-      mkdir("sd:/not64", 0755);
+      mkdir("sd:/rift64", 0755);
   }
   else if(!strncmp(f->name, "fat", 3)) {
     if(!fatMounted) {
@@ -357,7 +357,7 @@ int fileBrowser_libfat_init(fileBrowser_file* f){
     else
       res = 1;
     if(res)
-      mkdir("fat:/not64", 0755);
+      mkdir("fat:/rift64", 0755);
   }
 #endif
   if(res)

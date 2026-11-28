@@ -169,8 +169,9 @@ void Func_Settings()
 void Func_Credits()
 {
 	char CreditsInfo[512] = "";
-	strcat(CreditsInfo,"Not64 Build: " __DATE__ " " __TIME__ "\n");
-	strcat(CreditsInfo,"Modified by Extrems' Corner.org\n");
+	strcat(CreditsInfo,"Rift64 build: " __DATE__ " " __TIME__ "\n");
+	strcat(CreditsInfo,"By RiftWii contributors, based on not64\n");
+	strcat(CreditsInfo,"by Extrems' Corner.org and Wii64.\n");
 	strcat(CreditsInfo,"\n");
 	strcat(CreditsInfo,"Wii64 Team:\n");
 	strcat(CreditsInfo,"tehpola - core\n");

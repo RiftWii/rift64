@@ -121,6 +121,8 @@ extern void fileBrowserFrame_AutoLoadFile(char* path);
 void Func_LoadFromAuto()
 {
 	if (!strlen(&romPath[0])) return;
+	// Rift64: the path is copied into a file entry's name (128 bytes).
+	if (strlen(&romPath[0]) >= sizeof(topLevel_libfat_Auto.name)) return;
 #ifdef HW_RVL
 	if (!strncmp(&romPath[0], "usb", 3) && (romPath[3] == ':' || (isdigit(romPath[3]) && romPath[4] == ':')))
 		strncpy(&romPath[0], "fat", 3);

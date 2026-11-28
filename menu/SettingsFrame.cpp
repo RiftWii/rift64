@@ -723,7 +723,7 @@ void Func_SaveSettingsSD()
 	int (*configFile_init)(fileBrowser_file*) = fileBrowser_libfat_init;
 	configFile_file = &saveDir_libfat_Default;
 	if(configFile_init(configFile_file)) {                //only if device initialized ok
-		FILE* f = fopen( "sd:/not64/settings.cfg", "wb" );  //attempt to open file
+		FILE* f = fopen( "sd:/rift64/settings.cfg", "wb" );  //attempt to open file
 		if(f) {
 			writeConfig(f);                                   //write out the config
 			fclose(f);
@@ -740,7 +740,7 @@ void Func_SaveSettingsFAT()
 	int (*configFile_init)(fileBrowser_file*) = fileBrowser_libfat_init;
 	configFile_file = &saveDir_libfat;
 	if(configFile_init(configFile_file)) {                //only if device initialized ok
-		FILE* f = fopen( "fat:/not64/settings.cfg", "wb" ); //attempt to open file
+		FILE* f = fopen( "fat:/rift64/settings.cfg", "wb" ); //attempt to open file
 		if(f) {
 			writeConfig(f);                                   //write out the config
 			fclose(f);
@@ -879,56 +879,56 @@ void Func_SaveButtonsSD()
 	int num_written = 0;
 	configFile_file = &saveDir_libfat_Default;
 	if(configFile_init(configFile_file)) {                //only if device initialized ok
-		FILE* f = fopen( "sd:/not64/controlG.cfg", "wb" );  //attempt to open file
+		FILE* f = fopen( "sd:/rift64/controlG.cfg", "wb" );  //attempt to open file
 		if(f) {
 			save_configurations(f, &controller_GC);					//write out GC controller mappings
 			fclose(f);
 			num_written++;
 		}
 #ifdef HW_RVL
-		f = fopen( "sd:/not64/controlD.cfg", "wb" );  //attempt to open file
+		f = fopen( "sd:/rift64/controlD.cfg", "wb" );  //attempt to open file
 		if(f) {
 			save_configurations(f, &controller_ExtenmoteGC);		//write out GC controller mappings
 			fclose(f);
 			num_written++;
 		}
-		f = fopen( "sd:/not64/controlU.cfg", "wb" );  //attempt to open file
+		f = fopen( "sd:/rift64/controlU.cfg", "wb" );  //attempt to open file
 		if(f) {
 			save_configurations(f, &controller_ExtenmoteN64);		//write out N64 controller mappings
 			fclose(f);
 			num_written++;
 		}
-		f = fopen( "sd:/not64/controlS.cfg", "wb" );  //attempt to open file
+		f = fopen( "sd:/rift64/controlS.cfg", "wb" );  //attempt to open file
 		if(f) {
 			save_configurations(f, &controller_ExtenmoteSNES);		//write out SNES controller mappings
 			fclose(f);
 			num_written++;
 		}
-		f = fopen( "sd:/not64/controlF.cfg", "wb" );  //attempt to open file
+		f = fopen( "sd:/rift64/controlF.cfg", "wb" );  //attempt to open file
 		if(f) {
 			save_configurations(f, &controller_ExtenmoteNES);		//write out NES controller mappings
 			fclose(f);
 			num_written++;
 		}
-		f = fopen( "sd:/not64/controlP.cfg", "wb" );  //attempt to open file
+		f = fopen( "sd:/rift64/controlP.cfg", "wb" );  //attempt to open file
 		if(f) {
 			save_configurations(f, &controller_WiiUPro);			//write out WiiU Pro controller mappings
 			fclose(f);
 			num_written++;
 		}
-		f = fopen( "sd:/not64/controlC.cfg", "wb" );  //attempt to open file
+		f = fopen( "sd:/rift64/controlC.cfg", "wb" );  //attempt to open file
 		if(f) {
 			save_configurations(f, &controller_Classic);			//write out Classic controller mappings
 			fclose(f);
 			num_written++;
 		}
-		f = fopen( "sd:/not64/controlN.cfg", "wb" );  //attempt to open file
+		f = fopen( "sd:/rift64/controlN.cfg", "wb" );  //attempt to open file
 		if(f) {
 			save_configurations(f, &controller_WiimoteNunchuk);	//write out WM+NC controller mappings
 			fclose(f);
 			num_written++;
 		}
-		f = fopen( "sd:/not64/controlW.cfg", "wb" );  //attempt to open file
+		f = fopen( "sd:/rift64/controlW.cfg", "wb" );  //attempt to open file
 		if(f) {
 			save_configurations(f, &controller_Wiimote);			//write out Wiimote controller mappings
 			fclose(f);
@@ -949,56 +949,56 @@ void Func_SaveButtonsFAT()
 	int num_written = 0;
 	configFile_file = &saveDir_libfat;
 	if(configFile_init(configFile_file)) {                //only if device initialized ok
-		FILE* f = fopen( "fat:/not64/controlG.cfg", "wb" );  //attempt to open file
+		FILE* f = fopen( "fat:/rift64/controlG.cfg", "wb" );  //attempt to open file
 		if(f) {
 			save_configurations(f, &controller_GC);					//write out GC controller mappings
 			fclose(f);
 			num_written++;
 		}
 #ifdef HW_RVL
-		f = fopen( "fat:/not64/controlD.cfg", "wb" );  //attempt to open file
+		f = fopen( "fat:/rift64/controlD.cfg", "wb" );  //attempt to open file
 		if(f) {
 			save_configurations(f, &controller_ExtenmoteGC);		//write out GC controller mappings
 			fclose(f);
 			num_written++;
 		}
-		f = fopen( "fat:/not64/controlU.cfg", "wb" );  //attempt to open file
+		f = fopen( "fat:/rift64/controlU.cfg", "wb" );  //attempt to open file
 		if(f) {
 			save_configurations(f, &controller_ExtenmoteN64);		//write out N64 controller mappings
 			fclose(f);
 			num_written++;
 		}
-		f = fopen( "fat:/not64/controlS.cfg", "wb" );  //attempt to open file
+		f = fopen( "fat:/rift64/controlS.cfg", "wb" );  //attempt to open file
 		if(f) {
 			save_configurations(f, &controller_ExtenmoteSNES);		//write out SNES controller mappings
 			fclose(f);
 			num_written++;
 		}
-		f = fopen( "fat:/not64/controlF.cfg", "wb" );  //attempt to open file
+		f = fopen( "fat:/rift64/controlF.cfg", "wb" );  //attempt to open file
 		if(f) {
 			save_configurations(f, &controller_ExtenmoteNES);		//write out NES controller mappings
 			fclose(f);
 			num_written++;
 		}
-		f = fopen( "fat:/not64/controlP.cfg", "wb" );  //attempt to open file
+		f = fopen( "fat:/rift64/controlP.cfg", "wb" );  //attempt to open file
 		if(f) {
 			save_configurations(f, &controller_WiiUPro);			//write out WiiU Pro controller mappings
 			fclose(f);
 			num_written++;
 		}
-		f = fopen( "fat:/not64/controlC.cfg", "wb" );  //attempt to open file
+		f = fopen( "fat:/rift64/controlC.cfg", "wb" );  //attempt to open file
 		if(f) {
 			save_configurations(f, &controller_Classic);			//write out Classic controller mappings
 			fclose(f);
 			num_written++;
 		}
-		f = fopen( "fat:/not64/controlN.cfg", "wb" );  //attempt to open file
+		f = fopen( "fat:/rift64/controlN.cfg", "wb" );  //attempt to open file
 		if(f) {
 			save_configurations(f, &controller_WiimoteNunchuk);	//write out WM+NC controller mappings
 			fclose(f);
 			num_written++;
 		}
-		f = fopen( "fat:/not64/controlW.cfg", "wb" );  //attempt to open file
+		f = fopen( "fat:/rift64/controlW.cfg", "wb" );  //attempt to open file
 		if(f) {
 			save_configurations(f, &controller_Wiimote);			//write out Wiimote controller mappings
 			fclose(f);
