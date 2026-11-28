@@ -599,21 +599,6 @@ static void Matrix(u32 w0, u32 w1)
 	F3DEX2_Mtx(w0 ^ G_MTX_LOAD, w1);
 }
 
-static void DisplayList(u32 w0, u32 w1)
-{
-	// The input-buffer hint skips 8-byte commands at the target. Material
-	// culling is an optimization, so replay the material with normal GX caching.
-	const u32 hint = w0 & 0xf8;
-	const u32 address = (w1 & 0xffffff) + hint;
-	if (address > 0xffffff)
-		return;
-	const u32 target = (w1 & 0xff000000) | address;
-	if (w0 & 0x10000)
-		gSPBranchList(target);
-	else
-		gSPDisplayList(target);
-}
-
 bool ModernF3D_IsTriangle(u32 opcode)
 {
 	return GBI.current && GBI.current->type == F3DEX3 &&
@@ -638,7 +623,8 @@ void ModernF3D_Init(u32 type, u8 flags)
 	if (!dex3)
 		return;
 
-	GBI.cmd[G_DL] = DisplayList;
+	// F3DEX3's G_DL hint changes the RSP DMA batch size. Keep F3DEX2's
+	// handler, which starts execution at the original target address.
 	GBI.cmd[G_MOVEWORD] = MoveWord;
 	GBI.cmd[0x08] = (flags & ModernBetaB) ? Snake : StripOrFan;
 	if (!(flags & ModernBetaB))

@@ -20,6 +20,7 @@ u32 RDRAMSize = sizeof(ram);
 u32 G_VTX = 1, G_BRANCH_Z = 4, G_TRI1 = 5, G_TRI2 = 6, G_QUAD = 7;
 u32 G_DL = 0xde, G_MOVEWORD = 0xdb, G_MOVEMEM = 0xdc, G_MTX = 0xda, G_MTX_LOAD = 2;
 static std::vector<u32> triangles;
+static bool listPushed;
 
 static void StoreByte(u32 address, u8 value) { ram[address ^ 3] = value; }
 
@@ -40,12 +41,20 @@ static u32 FetchWord(u32 address)
 // Replace the shared rendering and command endpoints for a headless dispatch test.
 static void HalfWord(u32, u32 value) { gDP.half_1 = value; }
 static void Geometry(u32 w0, u32 w1) { gSP.geometryMode = (gSP.geometryMode & (w0 & 0xffffff)) | w1; }
+static void StandardListCommand(u32 w0, u32 target)
+{
+	if (w0 & 0x10000)
+		gSPBranchList(target);
+	else
+		gSPDisplayList(target);
+}
 void F3DEX2_MoveWord(u32 w0, u32 w1);
 void F3DEX2_Init()
 {
 	GBI.cmd[0xe1] = HalfWord;
 	GBI.cmd[0xd9] = Geometry;
 	GBI.cmd[0xdb] = F3DEX2_MoveWord;
+	GBI.cmd[G_DL] = StandardListCommand;
 }
 void F3DEX2_Mtx(u32, u32) {}
 void F3DEX2_MoveMem(u32, u32) {}
@@ -59,7 +68,11 @@ void F3DEX2_MoveWord(u32 w0, u32 w1)
 	else if (((w0 >> 16) & 255) == G_MW_NUMLIGHT)
 		gSP.numLights = w1 / 24;
 }
-void gSPDisplayList(u32 target) { gSPBranchList(target); }
+void gSPDisplayList(u32 target)
+{
+	gSPBranchList(target);
+	listPushed = true;
+}
 void gSPBranchList(u32 target) { RSP.PC[RSP.PCi] = RSP_SegmentToPhysical(target); }
 void gSPSegment(s32 index, s32 address) { gSP.segment[index] = address; }
 void gSPPerspNormalize(u16) {}
@@ -144,6 +157,16 @@ int main()
 	assert(gSP.fog.multiplier == 128 && gSP.fog.offset == -128);
 	assert(FetchWord(0x260) == 0xaabbaabb && FetchWord(0x26c) == 0xaabbaabb);
 	assert(triangles.size() == 2 && triangles[0] == 0x0102 && triangles[1] == 0x030100);
+
+	// A nonzero DMA hint changes the RSP fetch size, leaving the target at 0x240.
+	const u32 hintedCall[] = {0xde000098, 0x01000040};
+	Run(hintedCall, 2, 0x240);
+	assert(listPushed);
+
+	listPushed = false;
+	const u32 hintedBranch[] = {0xde010098, 0x01000040};
+	Run(hintedBranch, 2, 0x240);
+	assert(!listPushed);
 
 	const u32 branch[] = {0xe1000000, 0x40, 0x04000000, 2};
 	Run(branch, sizeof(branch) / sizeof(*branch), 0x40);
