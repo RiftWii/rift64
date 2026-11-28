@@ -30,6 +30,7 @@ struct SPVertex
 	f32		r, g, b, a;
 	f32		s, t;
 	s16		flag;
+	bool occluded;
 };
 
 typedef SPVertex SPTriangle[3];
@@ -62,7 +63,17 @@ struct gSPInfo
 	{
 		f32	r, g, b;
 		f32	x, y, z;
-	} lights[8];
+		f32 position[3], attenuation[3];
+		u8 specularSize;
+	} lights[10];
+
+	struct
+	{
+		f32 camera[3], lookAt[2][3];
+		s16 plane[12];
+		u16 effects[12];
+		bool lookAtLoaded[2], planeLoaded;
+	} modern;
 
 	struct
 	{
@@ -122,6 +133,9 @@ void gSPDMADisplayList( u32 dl, u32 n );
 void gSPBranchList( u32 dl );
 void gSPBranchLessZ( u32 branchdl, u32 vtx, f32 zval );
 void gSPSprite2DBase( u32 base );
+void gSPTriangle( s32 v0, s32 v1, s32 v2 );
+void gSPFlushTriangles();
+void gSPProcessVertex( u32 v );
 void gSP1Triangle( s32 v0, s32 v1, s32 v2 );
 void gSP2Triangles( s32 v00, s32 v01, s32 v02,
 				    s32 v10, s32 v11, s32 v12 );

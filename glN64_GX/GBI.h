@@ -24,7 +24,9 @@
 #define F3DDKR		9
 #define F3DWRUS	    10
 #define F3DCBFD		11
-#define NONE		12
+#define F3DZEX		12
+#define F3DEX3		13
+#define NONE		14
 
 #ifdef MAINDEF
 const char *MicrocodeTypes[] =
@@ -41,13 +43,15 @@ const char *MicrocodeTypes[] =
 	"DKR/JFG",
 	"Waverace US",
 	"CBFD",
+	"F3DZEX",
+	"F3DEX3",
 	"None"
 };
 #else
 extern const char *MicrocodeTypes[];
 #endif
 
-static const int numMicrocodeTypes = 12;
+static const int numMicrocodeTypes = NONE;
 
 
 // Fixed point conversion factors
@@ -71,6 +75,7 @@ static const int numMicrocodeTypes = 12;
 #define _FIXED2FLOAT( v, b ) \
 	((f32)v * FIXED2FLOATRECIP##b)
 
+#ifdef __GX__
 static inline f32 GXcastu8f32( u8 val )
 {
 	f32 rval;
@@ -98,6 +103,11 @@ static inline u16 GXcastf32u16( f32 val )
 	__asm__("psq_st%U0%X0 %1,%0,1,3" : "=m"(rval) : "f"(val) : "memory");
 	return rval;
 }
+
+#else
+static inline f32 GXcastu8f32( u8 val ) { return _FIXED2FLOAT(val, 8); }
+static inline f32 GXcastu16f32( u16 val ) { return _FIXED2FLOAT(val, 16); }
+#endif
 
 // Useful macros for decoding GBI command's parameters
 #define _SHIFTL( v, s, w )	\
@@ -809,6 +819,7 @@ struct MicrocodeInfo
 	u16 dataSize;
 	u32 type;
 	u32 NoN;
+	u8 modernFlags;
 	u32 crc;
 	u32 *text;
 

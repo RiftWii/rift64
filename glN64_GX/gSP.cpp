@@ -29,6 +29,7 @@
 #include <string.h>
 #include "convert.h"
 #include "S2DEX.h"
+#include "ModernF3D.h"
 #include "VI.h"
 #include "DepthBuffer.h"
 #ifndef __LINUX__
@@ -48,14 +49,14 @@ extern u32 uc_crc, uc_dcrc;
 extern char uc_str[256];
 #endif
 
-#define gSPFlushTriangles() \
-	if ((OGL.numTriangles > 0) && \
-		(RSP.nextCmd != G_TRI1) && \
-		(RSP.nextCmd != G_TRI2) && \
-		(RSP.nextCmd != G_TRI4) && \
-		(RSP.nextCmd != G_QUAD) && \
-		(RSP.nextCmd != G_DMA_TRI)) \
-		OGL_DrawTriangles()
+void gSPFlushTriangles()
+{
+	if (OGL.numTriangles > 0 &&
+	    RSP.nextCmd != G_TRI1 && RSP.nextCmd != G_TRI2 &&
+	    RSP.nextCmd != G_TRI4 && RSP.nextCmd != G_QUAD &&
+	    RSP.nextCmd != G_DMA_TRI && !ModernF3D_IsTriangle(RSP.nextCmd))
+		OGL_DrawTriangles();
+}
 
 gSPInfo gSP;
 
@@ -148,7 +149,14 @@ void gSPProcessVertex( u32 v )
 	if (gSP.changed & CHANGED_MATRIX)
 		gSPCombineMatrices();
 
-	TransformVertex( &gSP.vertices[v].x, gSP.matrix.combined );
+	SPVertex& vertex = gSP.vertices[v];
+	vertex.occluded = false;
+	if (GBI.current && (GBI.current->type == F3DEX3 || GBI.current->type == F3DZEX))
+	{
+		ModernF3D_ProcessVertex(vertex);
+		return;
+	}
+	TransformVertex( &vertex.x, gSP.matrix.combined );
 
 #ifdef __GX__
 	OGL.GXnumVtxMP++;
@@ -973,8 +981,12 @@ void gSPInterpolateVertex( SPVertex *dest, f32 percent, SPVertex *first, SPVerte
 
 void gSPTriangle( s32 v0, s32 v1, s32 v2 )
 {
-	if ((v0 < 80) && (v1 < 80) && (v2 < 80))
+	if ((u32)v0 < 80 && (u32)v1 < 80 && (u32)v2 < 80)
+	{
+		if (gSP.vertices[v0].occluded && gSP.vertices[v1].occluded && gSP.vertices[v2].occluded)
+			return;
 		OGL_AddTriangle( gSP.vertices, v0, v1, v2 );
+	}
 #ifdef DEBUG
 	else
 		DebugMsg( DEBUG_HIGH | DEBUG_ERROR | DEBUG_TRIANGLE, "// Vertex index out of range\n" );
@@ -1291,7 +1303,7 @@ void gSPModifyVertex( u32 vtx, u32 where, u32 val )
 
 void gSPNumLights( s32 n )
 {
-	if (n <= 8)
+	if (n >= 0 && n <= 9)
 		gSP.numLights = n;
 #ifdef DEBUG
 	else
@@ -1308,7 +1320,7 @@ void gSPLightColor( u32 lightNum, u32 packedColor )
 {
 	lightNum--;
 
-	if (lightNum < 8)
+	if (lightNum < 10)
 	{
 		gSP.lights[lightNum].r = GXcastu8f32( _SHIFTR( packedColor, 24, 8 ) );
 		gSP.lights[lightNum].g = GXcastu8f32( _SHIFTR( packedColor, 16, 8 ) );

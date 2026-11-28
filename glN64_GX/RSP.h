@@ -12,6 +12,7 @@
 #ifndef RSP_H
 #define RSP_H
 
+#if defined(RSPTHREAD) || defined(__GX__)
 #ifndef __LINUX__
 # include <windows.h>
 #else
@@ -20,6 +21,7 @@
 # include "SDL.h"
 # include "SDL_thread.h"
 # endif // !__GX__
+#endif
 #endif
 #include "N64.h"
 #include "GBI.h"

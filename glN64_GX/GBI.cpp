@@ -23,6 +23,7 @@
 #include "F3D.h"
 #include "F3DEX.h"
 #include "F3DEX2.h"
+#include "ModernF3D.h"
 #include "L3D.h"
 #include "L3DEX.h"
 #include "L3DEX2.h"
@@ -380,12 +381,10 @@ static int UcodeBannerType(char* banner, u32& noNearClip)
 	*nameEnd = '\0';
 	const bool isNoN = strstr(name, ".NoN") != NULL || strstr(name, ".Rej") != NULL;
 	int type = NONE;
-	if (IsUcodeName(name, "F3DEX2") || IsUcodeName(name, "F3DZEX") ||
-	    IsUcodeName(name, "F3DZEX2"))
-	{
-		// Zelda HLE needs its own handlers for some commands. Use the shared F3DEX2 opcodes.
+	if (IsUcodeName(name, "F3DZEX") || IsUcodeName(name, "F3DZEX2"))
+		type = F3DZEX;
+	else if (IsUcodeName(name, "F3DEX2"))
 		type = F3DEX2;
-	}
 	else if (IsUcodeName(name, "F3D") || IsUcodeName(name, "F3DEX") ||
 	         IsUcodeName(name, "F3DLX") || IsUcodeName(name, "F3DLP"))
 	{
@@ -429,6 +428,7 @@ MicrocodeInfo *GBI_DetectMicrocode( u32 uc_start, u32 uc_dstart, u16 uc_dsize )
 	current->dataAddress = uc_dstart;
 	current->dataSize = uc_dsize;
 	current->NoN = FALSE;
+	current->modernFlags = 0;
 	current->type = F3D;
 
 	const u32 specialCount = sizeof(specialMicrocodes) / sizeof(specialMicrocodes[0]);
@@ -452,6 +452,12 @@ MicrocodeInfo *GBI_DetectMicrocode( u32 uc_start, u32 uc_dstart, u16 uc_dsize )
 	memcpy(uc_data, &RDRAM[uc_dstart & 0x1FFFFFFF], dataSize);
 #endif
 	strcpy(uc_str, "Not Found");
+	if (DetectF3DEX3(uc_data, dataSize, current->modernFlags))
+	{
+		current->type = F3DEX3;
+		current->NoN = TRUE;
+		return current;
+	}
 	for (u32 i = 0; i + 4 <= dataSize; ++i)
 	{
 		if (memcmp(uc_data + i, "RSP ", 4) != 0)
@@ -472,6 +478,8 @@ MicrocodeInfo *GBI_DetectMicrocode( u32 uc_start, u32 uc_dstart, u16 uc_dsize )
 		if (type != NONE)
 		{
 			current->type = type;
+			if (type == F3DZEX)
+				current->modernFlags = ModernBranchW;
 			return current;
 		}
 
@@ -520,7 +528,8 @@ void GBI_MakeCurrent( MicrocodeInfo *current )
 		GBI.top = current;
 	}
 
-	if (!GBI.current || (GBI.current->type != current->type))
+	if (!GBI.current || (GBI.current->type != current->type) ||
+	    (GBI.current->modernFlags != current->modernFlags))
 	{
 		for (int i = 0; i <= 0xFF; i++)
 			GBI.cmd[i] = GBI_Unknown;
@@ -532,6 +541,8 @@ void GBI_MakeCurrent( MicrocodeInfo *current )
 			case F3D:		F3D_Init();		break;
 			case F3DEX:		F3DEX_Init();	break;
 			case F3DEX2:	F3DEX2_Init();	break;
+			case F3DZEX:
+			case F3DEX3:	ModernF3D_Init(current->type, current->modernFlags); break;
 			case L3D:		L3D_Init();		break;
 			case L3DEX:		L3DEX_Init();	break;
 			case L3DEX2:	L3DEX2_Init();	break;

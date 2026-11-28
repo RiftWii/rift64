@@ -162,6 +162,7 @@ OBJ_GLN64_GX	=glN64_GX/glN64.o \
 		glN64_GX/F3D.o \
 		glN64_GX/F3DEX.o \
 		glN64_GX/F3DEX2.o \
+		glN64_GX/ModernF3D.o \
 		glN64_GX/L3D.o \
 		glN64_GX/L3DEX.o \
 		glN64_GX/L3DEX2.o \
@@ -269,6 +270,9 @@ glN64_GX/F3DEX.o:		glN64_GX/F3DEX.cpp
 
 glN64_GX/F3DEX2.o:			glN64_GX/F3DEX2.cpp
 				$(CXX) $(CFLAGS) -D__LINUX__ -D__GX__ -c -o $@ $<
+
+glN64_GX/ModernF3D.o: glN64_GX/ModernF3D.cpp
+	$(CXX) $(CFLAGS) -D__LINUX__ -D__GX__ -c -o $@ $<
 
 glN64_GX/L3D.o:			glN64_GX/L3D.cpp
 				$(CXX) $(CFLAGS) -D__LINUX__ -D__GX__ -c -o $@ $<
