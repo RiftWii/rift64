@@ -28,6 +28,8 @@
  *
 **/
 
+#include "rift64_gamedb.h"
+#include "../r4300/r4300.h"
 #include "../rift64_compat.h" /* Rift64: libogc2 */
 #include <stdio.h>
 #include <stdlib.h>
@@ -133,6 +135,18 @@ bool isEEPROM16k()
 	return false;
 }
 
+/* Rift64: the EEPROM size and CPU timing Mupen64Plus's game database gives
+ * this exact ROM (by its header CRCs). An EEPROM size the database names
+ * wins over the ID list above; without an entry, the ID list decides. */
+static void applyGameDatabase(void)
+{
+	const Rift64GameEntry* game = rift64_gamedb_find(ROM_HEADER.CRC1, ROM_HEADER.CRC2);
+	ROM_SETTINGS.isEEPROM16k = isEEPROM16k();
+	if (game && game->eeprom == RIFT64_EEPROM_16K) ROM_SETTINGS.isEEPROM16k = 1;
+	if (game && game->eeprom == RIFT64_EEPROM_4K) ROM_SETTINGS.isEEPROM16k = 0;
+	count_per_op_game = (game && game->countPerOp) ? game->countPerOp : count_per_op;
+}
+
 /* Loads the ROM into the ROM cache */
 int rom_read(fileBrowser_file* file){
 
@@ -159,8 +173,9 @@ int rom_read(fileBrowser_file* file){
   }
   // Replace any non file system compliant chars with underscores
   stripInvalidChars(&ROM_SETTINGS.goodname[0]);
-  // Fix save type for certain special sized (16kbit) eeprom games
-  ROM_SETTINGS.isEEPROM16k = isEEPROM16k();
+  // Fix save type for certain special sized (16kbit) eeprom games, and
+  // the CPU timing some games need (Rift64: from the game database)
+  applyGameDatabase();
 
   //Set VI limit based on ROM header
   InitTimer();

@@ -451,6 +451,7 @@ void fileBrowserFrame_FillPage()
 extern BOOL hasLoadedROM;
 extern int rom_length;
 extern int autoLoadedSave;
+extern char launchedByRiftWii;
 void Func_PlayGame();
 void Func_SetPlayGame();
 
@@ -470,7 +471,7 @@ void fileBrowserFrame_LoadFile(int i)
 		int ret = loadROM( &dir_entries[i] );
 		
 		if(!ret){	// If the read succeeded.
-			if(skipMenu){
+			if(skipMenu || launchedByRiftWii){
 				pMenuContext->setActiveFrame(MenuContext::FRAME_MAIN);
 				Func_SetPlayGame();
 				Func_PlayGame();

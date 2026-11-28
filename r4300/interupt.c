@@ -416,9 +416,9 @@ void gen_interupt()
   
     case COMPARE_INT:
       remove_interupt_event();
-      Count += count_per_op;
+      Count += count_per_op_game;
       add_interupt_event_count(COMPARE_INT, Compare);
-      Count -= count_per_op;
+      Count -= count_per_op_game;
   
       Cause = (Cause | 0x8000) & 0xFFFFFF83;
       if(!chk_status(0)) {

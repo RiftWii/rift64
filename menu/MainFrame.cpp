@@ -228,8 +228,11 @@ extern BOOL mempakWritten;
 extern BOOL flashramWritten;
 extern "C" unsigned int usleep(unsigned int us);
 
+extern char launchedByRiftWii;
+
 void Func_PlayGame()
 {
+	bool saveFailed = false;
 	if(!hasLoadedROM)
 	{
 		menu::MessageBox::getInstance().setMessage("Please load a ROM first");
@@ -325,7 +328,10 @@ void Func_PlayGame()
     		flashramWritten = sramWritten = eepromWritten = mempakWritten = 0;  //nothing new written since save
   		}
   	  else		
+  	  {
   	    menu::MessageBox::getInstance().setMessage("Failed to save game"); //one or more failed to save
+  	    saveFailed = true;
+  	  }
       
     }
   }
@@ -335,6 +341,9 @@ void Func_PlayGame()
 	FRAME_BUTTONS[5].buttonString = FRAME_STRINGS[6];
 	menu::Cursor::getInstance().clearCursorFocus();
 	menu::Focus::getInstance().clearPrimaryFocus();
+	// Rift64: a game RiftWii started goes back to RiftWii when the player
+	// leaves it, after its save; a failed save stays here to be seen.
+	if(launchedByRiftWii && !saveFailed) shutdown = 3;
 }
 
 void Func_SetPlayGame()

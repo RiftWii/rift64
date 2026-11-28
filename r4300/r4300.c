@@ -52,6 +52,9 @@ unsigned long i, dynacore = 0, interpcore = 0;
 int no_audio_delay = 0;
 int no_compiled_jump = 0;
 unsigned long count_per_op = 2;
+// Rift64: what the core counts with: the game's own value from the game
+// database, or the player's count_per_op (set by rom_read).
+unsigned long count_per_op_game = 2;
 /* Rift64: the recompiler reaches these through r13 (SDAREL), so they are pinned to small data. */
 int stop;
 int llbit __attribute__((section(".sbss")));
@@ -1532,7 +1535,7 @@ void update_count()
      		DEBUG_print(txtbuffer, DBG_USBGECKO);
      	}
 #endif
-	Count += ((interp_addr - last_addr) >> 2) * count_per_op;
+	Count += ((interp_addr - last_addr) >> 2) * count_per_op_game;
 	last_addr = interp_addr;
      }
    else
@@ -1541,7 +1544,7 @@ void update_count()
 	  {
 	     printf("PC->addr < last_addr\n");
 	  }
-	Count += ((PC->addr - last_addr) >> 2) * count_per_op;
+	Count += ((PC->addr - last_addr) >> 2) * count_per_op_game;
 	last_addr = PC->addr;
      }
 #ifdef COMPARE_CORE

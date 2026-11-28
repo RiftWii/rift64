@@ -32,6 +32,8 @@ CXXFLAGS += $(RIFT64_INCLUDE) -Wno-narrowing
 
 OBJ		=main/rom_gc.o \
 		riftwii/rift64_return.o \
+		main/rift64_gamedb.o \
+		main/rift64_gamedb_find.o \
 		riftwii/dolboot.o \
 		riftwii/dolfar.o \
 		main/main_gc-menu2.o \

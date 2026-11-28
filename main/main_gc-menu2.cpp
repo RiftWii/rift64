@@ -115,6 +115,9 @@ char renderCpuFramebuffer;
 extern timers Timers;
 char menuActive;
 char skipMenu;
+// Rift64: started by RiftWii (argument RiftWii=1): the game starts at once and
+// leaving it goes back to RiftWii. Never saved into settings.cfg.
+char launchedByRiftWii = 0;
        char creditsScrolling;
        char shutdown = 0;
 	   char nativeSaveDevice;
@@ -226,7 +229,7 @@ int main(int argc, char* argv[]){
 	// riftwii-emulator.ini sends, for Dolphin, which starts a DOL without any.
 	static char testArg0[] = "sd:/apps/rift64/boot.dol";
 	static char testArg1[] = "rompath=sd:/rift64/roms/Super Mario 64.z64";
-	static char testArg2[] = "SkipMenu=1";
+	static char testArg2[] = "RiftWii=1";
 	static char* testArgv[] = {testArg0, testArg1, testArg2, NULL};
 	if(argc <= 1) {
 		argc = 3;
@@ -829,6 +832,10 @@ void writeConfig(FILE* f){
 
 void readArgs(int argc, char* argv[]){
 	for(int i=1; i<argc; ++i){
+		if(!strcmp(argv[i], "RiftWii=1")) {
+			launchedByRiftWii = 1;
+			continue;
+		}
 		handleConfigPair(argv[i]);
 	}
 }
