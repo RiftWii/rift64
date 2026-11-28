@@ -91,12 +91,12 @@
 #define RECOMPMETA_LO   (BLOCKS_HI)
 #define RECOMPMETA_HI   (RECOMPMETA_LO + RECOMPMETA_SIZE)
 
-// Unclaimed MEM2
-#define UNCLAIMED_SIZE (MEM2_HI - BLOCKS_HI)
-#define UNCLAIMED_LO   (BLOCKS_HI)
+// Expanded MEM2 ROM caches must start beyond the recompiler metadata heap.
+#define UNCLAIMED_SIZE (MEM2_HI - RECOMPMETA_HI)
+#define UNCLAIMED_LO   (RECOMPMETA_HI)
 #define UNCLAIMED_HI   (MEM2_HI)
 
-#define MEM2_USED_SIZE (ROMCACHE_SIZE + TLBLUT_SIZE \
+#define MEM2_USED_SIZE (2*XFB_SIZE + 4*KB + ROMCACHE_SIZE + TLBLUT_SIZE \
                         + TEXCACHE_SIZE + INVCODE_SIZE \
                         + FONT_SIZE + FLASHRAM_SIZE \
                         + SRAM_SIZE + MEMPACK_SIZE \

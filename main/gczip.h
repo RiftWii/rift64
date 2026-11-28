@@ -1,6 +1,7 @@
 #ifndef __GCZIP_H__
 #define __GCZIP_H__
 
+#include <stdbool.h>
 #include <ogc/machine/processor.h>
 
 /*** PKWare Zip Header ***/
@@ -22,7 +23,7 @@ typedef struct {
     unsigned short extraDataLength __attribute__ ((__packed__));
 } PKZIPHEADER;
 
-int inflate_init(PKZIPHEADER* pkzip);
-
-int inflate_chunk(void* dst, void* src, int length);
+int inflate_init(void);
+int inflate_chunk(void* dst, unsigned int capacity, void* src, unsigned int length, bool* finished);
+void inflate_close(void);
 #endif

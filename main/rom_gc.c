@@ -67,13 +67,14 @@ int init_byte_swap(unsigned int magicWord)
 
 void byte_swap(char* buffer, unsigned int length)
 {
-	int i;
+	unsigned int i;
 	
 	if (rom_byte_swap == BYTE_SWAP_HALF) { // aka little endian (40123780) vs (80371240)
 		for (i = 0; i < (length & ~3); i += 4)
 			*(u32*)(buffer + i) = __lwbrx(buffer, i);
 	} else if (rom_byte_swap == BYTE_SWAP_BYTE) { // (37804012) vs (80371240)
-		for (i = 0; i < (length & ~3); i += 2)
+		// v64 dumps may end on a halfword boundary.
+		for (i = 0; i < (length & ~1); i += 2)
 			*(u16*)(buffer + i) = __lhbrx(buffer, i);
 	}
 }
@@ -138,7 +139,7 @@ bool isEEPROM16k()
 /* Rift64: the EEPROM size and CPU timing Mupen64Plus's game database gives
  * this exact ROM (by its header CRCs). An EEPROM size the database names
  * wins over the ID list above; without an entry, the ID list decides. */
-static void applyGameDatabase(void)
+void rom_apply_game_settings(void)
 {
 	const Rift64GameEntry* game = rift64_gamedb_find(ROM_HEADER.CRC1, ROM_HEADER.CRC2);
 	ROM_SETTINGS.isEEPROM16k = isEEPROM16k();
@@ -155,10 +156,10 @@ int rom_read(fileBrowser_file* file){
    ROMCache_init(file);
    int ret = ROMCache_load(file);
    if(ret) {
-     ROMCache_deinit(file);
+     ROMCache_deinit();
      return ret;
    }
-   ROMCache_read(&ROM_HEADER, 0, sizeof(rom_header));
+   ROMCache_read((u8*)&ROM_HEADER, 0, sizeof(rom_header));
 
   //Copy header name as Goodname (in the .ini we can use CRC to identify ROMS)
   memcpy(ROM_SETTINGS.goodname, ROM_HEADER.Name, 20);
@@ -175,7 +176,7 @@ int rom_read(fileBrowser_file* file){
   stripInvalidChars(&ROM_SETTINGS.goodname[0]);
   // Fix save type for certain special sized (16kbit) eeprom games, and
   // the CPU timing some games need (Rift64: from the game database)
-  applyGameDatabase();
+  rom_apply_game_settings();
 
   //Set VI limit based on ROM header
   InitTimer();

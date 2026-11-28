@@ -224,6 +224,8 @@ void* VM_Init(size_t VMSize, size_t MEMSize)
 {
 	u32 i;
 	u16 index, v_index;
+	int file_size;
+	int failure;
 
 	if (vm_initialized)
 	{
@@ -268,12 +270,11 @@ void* VM_Init(size_t VMSize, size_t MEMSize)
 		pagefile_fd = ISFS_Open(VM_TMPFILENAME, ISFS_OPEN_RW);
 		if (pagefile_fd < 0)
 		{
-			errno = ENOENT;
-			return NULL;
+			failure = ENOENT;
+			goto fail;
 		}
 	}
 
-	tlbia();
 	DCZeroRange(MEM_Base, MEMSize);
 	HTABORG = (PTE*)(((u32)MEM_Base+0xFFFF)&~0xFFFF);
 //	printf("HTABORG: %p\n", HTABORG);
@@ -284,7 +285,13 @@ void* VM_Init(size_t VMSize, size_t MEMSize)
 	 * plus we need to be able to quickly seek to any page
 	 * within the file.
 	 */
-	i = ISFS_Seek(pagefile_fd, 0, SEEK_END);
+	file_size = ISFS_Seek(pagefile_fd, 0, SEEK_END);
+	if (file_size < 0)
+	{
+		failure = EIO;
+		goto fail;
+	}
+	i = file_size;
 	while (i<VMSize)
 	{
 		u32 to_write = VMSize - i;
@@ -294,13 +301,14 @@ void* VM_Init(size_t VMSize, size_t MEMSize)
 		LoadingBar_showBar((float)i/VMSize, "Growing NAND pagefile");
 		if (ISFS_Write(pagefile_fd, MEM_Base, to_write) != to_write)
 		{
-			errno = ENOSPC;
-			return NULL;
+			failure = ENOSPC;
+			goto fail;
 		}
 //		printf("Wrote %u bytes to offset %u\n", to_write, i);
 		i += to_write;
 	}
 
+	tlbia();
 	// initial commit: map pmap_max pages to fill PTEs with valid RPNs
 	for (index=0,v_index=0; index<pmap_max; ++index,++v_index)
 	{
@@ -343,11 +351,21 @@ void* VM_Init(size_t VMSize, size_t MEMSize)
 	vm_initialized = 1;
 
 	return VM_Base;
+
+fail:
+	// Failed large ROM loads must release partial state so the next load can retry.
+	if (pagefile_fd >= 0)
+		ISFS_Close(pagefile_fd);
+	pagefile_fd = -1;
+	LWP_MutexDestroy(vm_mutex);
+	vm_mutex = LWP_MUTEX_NULL;
+	errno = failure;
+	return NULL;
 }
 
 void VM_Deinit(void)
 {
-	if (--vm_initialized)
+	if (!vm_initialized || --vm_initialized)
 		return;
 
 	// disable SR
@@ -361,7 +379,7 @@ void VM_Deinit(void)
 		vm_mutex = LWP_MUTEX_NULL;
 	}
 
-	if (pagefile_fd)
+	if (pagefile_fd >= 0)
 	{
 		ISFS_Close(pagefile_fd);
 		pagefile_fd = -1;

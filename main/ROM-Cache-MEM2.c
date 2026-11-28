@@ -22,6 +22,7 @@
  *
 **/
 
+#include <limits.h>
 #include <stdio.h>
 #include <string.h>
 #include <ogc/system.h>
@@ -34,26 +35,13 @@
 
 void LoadingBar_showBar(float percent, const char* string);
 
-static char  ROMTooBig;
-static char  ROMCompressed;
 static char* ROMCache = ROMCACHE_LO;
-static int   ROMCacheSize = ROMCACHE_SIZE;
+static unsigned int ROMCacheSize = ROMCACHE_SIZE;
+static bool ROMUsesVM;
 
 void ROMCache_init(fileBrowser_file* file)
 {
-	PKZIPHEADER pkzip;
-	romFile_readFile(file, &pkzip, sizeof(PKZIPHEADER));
-	romFile_seekFile(file, 0, FILE_BROWSER_SEEK_SET);
-	
-	if (pkzip.zipid == PKZIPID) {
-		rom_length = bswap32(pkzip.uncompressedSize);
-		inflate_init(&pkzip);
-		ROMCompressed = 1;
-	} else {
-		rom_length = file->size;
-		ROMCompressed = 0;
-	}
-	
+	(void)file;
 	switch (SYS_GetPhysicalMem2Size()) {
 		default:
 			ROMCache = ROMCACHE_LO;
@@ -96,15 +84,16 @@ void ROMCache_init(fileBrowser_file* file)
 			}
 			break;
 	}
-	
-	ROMTooBig = rom_length > ROMCacheSize;
 }
 
 void ROMCache_deinit()
 {
-	if (ROMTooBig) {
-		ROMCache = NULL;
+	// A failed VM_Init leaves no mapping for VM_Deinit to release.
+	if (ROMUsesVM)
+	{
 		VM_Deinit();
+		ROMUsesVM = false;
+		ROMCache = NULL;
 	}
 }
 
@@ -123,67 +112,139 @@ void ROMCache_write(u8* ram_src, u32 rom_offset, u32 length)
 	memcpy(ROMCache + rom_offset, ram_src, length);
 }
 
+static int normalize_rom_bytes(u32 loaded, u32* normalized)
+{
+	if (loaded < sizeof(u32))
+		return 0;
+
+	if (*normalized == 0)
+	{
+		if (init_byte_swap(*(u32*)ROMCache) == BYTE_SWAP_BAD)
+			return ROM_CACHE_INVALID_ROM;
+
+		// Mupen64Plus's ROM loader checks the alignment required by each dump format.
+		if ((rom_byte_swap == BYTE_SWAP_BYTE && (rom_length & 1)) ||
+		    (rom_byte_swap == BYTE_SWAP_HALF && (rom_length & 3)))
+			return ROM_CACHE_INVALID_ROM;
+	}
+
+	// Leave a partial word alone until the next read completes it. A v64 tail can be a halfword.
+	u32 complete = loaded & ~3u;
+	if (loaded == (u32)rom_length && rom_byte_swap == BYTE_SWAP_BYTE)
+		complete = loaded;
+
+	byte_swap(ROMCache + *normalized, complete - *normalized);
+	*normalized = complete;
+	return 0;
+}
+
+static int load_rom_data(fileBrowser_file* file, u32 inputSize, bool compressed)
+{
+	const char* message = ROMUsesVM ? "Loading ROM partially into MEM2" : "Loading ROM fully into MEM2";
+	// libogc2's SD driver requires a DMA address. Page the data in from a real buffer.
+	unsigned char input[8 * KB] __attribute__((aligned(32)));
+	const bool useInputBuffer = compressed || ROMUsesVM;
+	const u32 chunkSize = compressed ? ZIPCHUNK : (ROMUsesVM ? sizeof(input) : 32 * KB);
+	u32 loaded = 0;
+	u32 normalized = 0;
+	u32 lastRetrace = 0;
+	bool finished = !compressed;
+
+	while (inputSize > 0)
+	{
+		// Raw reads stop at the ROM length. Inflate is separately bounded by the remaining output.
+		const u32 requested = inputSize < chunkSize ? inputSize : chunkSize;
+		void* destination = useInputBuffer ? (void*)input : ROMCache + loaded;
+		const int bytes = romFile_readFile(file, destination, requested);
+		if (bytes <= 0 || (u32)bytes > requested)
+			return ROM_CACHE_ERROR_READ;
+
+		inputSize -= bytes;
+		int produced = bytes;
+		if (compressed)
+		{
+			produced = inflate_chunk(ROMCache + loaded, rom_length - loaded, input, bytes, &finished);
+			if (produced < 0 || (finished && inputSize != 0))
+				return ROM_CACHE_ERROR_READ;
+		}
+		else if (ROMUsesVM)
+		{
+			memcpy(ROMCache + loaded, input, bytes);
+		}
+		loaded += produced;
+
+		const int result = normalize_rom_bytes(loaded, &normalized);
+		if (result != 0)
+			return result;
+
+		const u32 retrace = VIDEO_GetRetraceCount();
+		if (retrace - lastRetrace > 2)
+		{
+			LoadingBar_showBar((float)loaded / rom_length, message);
+			lastRetrace = retrace;
+		}
+	}
+
+	return finished && loaded == (u32)rom_length ? 0 : ROM_CACHE_ERROR_READ;
+}
+
+static int load_rom(fileBrowser_file* file)
+{
+	PKZIPHEADER pkzip;
+	if (romFile_seekFile(file, 0, FILE_BROWSER_SEEK_SET) < 0)
+		return ROM_CACHE_ERROR_READ;
+	if (file->size < sizeof(pkzip))
+		return ROM_CACHE_INVALID_ROM;
+	if (romFile_readFile(file, &pkzip, sizeof(pkzip)) != sizeof(pkzip))
+		return ROM_CACHE_ERROR_READ;
+
+	const bool compressed = pkzip.zipid == PKZIPID;
+	u32 payloadOffset = 0;
+	u32 inputSize = file->size;
+	u32 outputSize = file->size;
+	if (compressed)
+	{
+		// This loader handles the first deflated ZIP entry with sizes in its local header.
+		const u16 flags = bswap16(pkzip.zipflags);
+		if (bswap16(pkzip.compressionMethod) != 8 || (flags & 9) != 0)
+			return ROM_CACHE_INVALID_ROM;
+
+		payloadOffset = sizeof(pkzip) + bswap16(pkzip.filenameLength) + bswap16(pkzip.extraDataLength);
+		inputSize = bswap32(pkzip.compressedSize);
+		outputSize = bswap32(pkzip.uncompressedSize);
+		if (payloadOffset > file->size || inputSize > file->size - payloadOffset)
+			return ROM_CACHE_ERROR_READ;
+	}
+
+	// Boot uses the first 4 KiB, including IPL3. Keep the size representable as rom_length.
+	if (outputSize < 4 * KB || outputSize > INT_MAX)
+		return ROM_CACHE_INVALID_ROM;
+	rom_length = outputSize;
+
+	if (romFile_seekFile(file, payloadOffset, FILE_BROWSER_SEEK_SET) < 0)
+		return ROM_CACHE_ERROR_READ;
+
+	if (outputSize > ROMCacheSize)
+	{
+		void* mapping = VM_Init(outputSize, ROMCACHE_SIZE);
+		if (mapping == NULL)
+			return ROM_CACHE_ERROR_READ;
+		ROMCache = mapping;
+		ROMUsesVM = true;
+	}
+
+	if (compressed && inflate_init() != 0)
+		return ROM_CACHE_ERROR_READ;
+	const int result = load_rom_data(file, inputSize, compressed);
+	if (compressed)
+		inflate_close();
+	return result;
+}
+
 int ROMCache_load(fileBrowser_file* file)
 {
-	char txt[128];
-	int bytes_read;
-	unsigned i = 0, count = 0;
-	
-	if (ROMTooBig) {
-		void* VMBase = VM_Init(rom_length, ROMCACHE_SIZE);
-		if (VMBase == NULL)
-			return ROM_CACHE_ERROR_READ;
-		
-		ROMCache = VMBase;
-		ROMCacheSize = rom_length;
-	}
-	
-	sprintf(txt, "Loading ROM %s into MEM2", ROMTooBig ? "partially" : "fully");
-	
-	if (ROMCompressed) {
-		unsigned char buf[ZIPCHUNK];
-		do {
-			bytes_read = romFile_readFile(file, buf, ZIPCHUNK);
-			if (bytes_read < 0)
-				return ROM_CACHE_ERROR_READ;
-			
-			bytes_read = inflate_chunk(ROMCache + i, buf, bytes_read);
-			if (bytes_read < 0)
-				return ROM_CACHE_ERROR_READ;
-			
-			if (i == 0 && init_byte_swap(*(u32*)ROMCache) == BYTE_SWAP_BAD) {
-				romFile_deinit(file);
-				return ROM_CACHE_INVALID_ROM;
-			}
-			
-			byte_swap(ROMCache + (i & ~3), bytes_read + (i & 3));
-			i += bytes_read;
-			
-			if (VIDEO_GetRetraceCount() - count > 2) {
-				LoadingBar_showBar((float)i / rom_length, txt);
-				count = VIDEO_GetRetraceCount();
-			}
-		} while (i < rom_length);
-	} else {
-		do {
-			bytes_read = romFile_readFile(file, ROMCache + i, 32*KB);
-			if (bytes_read < 0)
-				return ROM_CACHE_ERROR_READ;
-			
-			if (i == 0 && init_byte_swap(*(u32*)ROMCache) == BYTE_SWAP_BAD) {
-				romFile_deinit(file);
-				return ROM_CACHE_INVALID_ROM;
-			}
-			
-			byte_swap(ROMCache + (i & ~3), bytes_read + (i & 3));
-			i += bytes_read;
-			
-			if (VIDEO_GetRetraceCount() - count > 2) {
-				LoadingBar_showBar((float)i / rom_length, txt);
-				count = VIDEO_GetRetraceCount();
-			}
-		} while (i < rom_length);
-	}
-	
-	return 0;
+	const int result = load_rom(file);
+	if (result != 0)
+		romFile_deinit(file);
+	return result;
 }

@@ -168,6 +168,9 @@ void Func_ResetROM()
 		romOpen_gfx();
 		romOpen_audio();
 		romOpen_input();
+		// A clock-divider change restarts the game. Refresh the fallback timing
+		// before compiling code, while keeping any per-ROM database override.
+		rom_apply_game_settings();
 		cpu_init();
 		menu::MessageBox::getInstance().setMessage("Game restarted");
 		Func_SetPlayGame();

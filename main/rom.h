@@ -33,6 +33,7 @@
 #include "../fileBrowser/fileBrowser.h"
 
 int rom_read(fileBrowser_file*);
+void rom_apply_game_settings(void);
 int fill_header(fileBrowser_file*);
 void calculateMD5(fileBrowser_file*, unsigned char digest[16]);
 extern unsigned char *rom;

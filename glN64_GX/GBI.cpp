@@ -15,6 +15,7 @@
 #endif // __GX__
 
 #include <stdio.h>
+#include <string.h>
 #include "glN64.h"
 #include "GBI.h"
 #include "RDP.h"
@@ -40,7 +41,6 @@
 # include <glib.h>
 # include <gtk/gtk.h>
 #endif // !__GX__
-# include <string.h>
 # include <unistd.h>
 # include <stdlib.h>
 #endif // __LINUX__
@@ -348,124 +348,141 @@ void GBI_Destroy()
 	}
 }
 
+static bool IsUcodeName(const char* name, const char* family)
+{
+	const size_t length = strlen(family);
+	return strncmp(name, family, length) == 0 &&
+	       (name[length] == '\0' || name[length] == '.');
+}
+
+static int UcodeBannerType(char* banner, u32& noNearClip)
+{
+	if (strncmp(banner, "RSP SW ", 7) == 0)
+		return F3D;
+
+	const char prefix[] = "RSP Gfx ucode ";
+	if (strncmp(banner, prefix, sizeof(prefix) - 1) != 0)
+		return NONE;
+
+	char* name = banner + sizeof(prefix) - 1;
+	char* nameEnd = name + strcspn(name, " \t");
+	const char separator = *nameEnd;
+	const char* version = nameEnd + strspn(nameEnd, " \t");
+	if (strncmp(version, "fifo", 4) == 0 || strncmp(version, "xbus", 4) == 0)
+	{
+		if (version[4] == ' ' || version[4] == '\t')
+			version += 4 + strspn(version + 4, " \t");
+	}
+	const char major = version[0] && version[1] == '.' ? version[0] : '\0';
+
+	// GLideN64's GBI detector documents these SDK families and suffixes.
+	// Token boundaries allow both fifo and xbus banners with variable spacing.
+	*nameEnd = '\0';
+	const bool isNoN = strstr(name, ".NoN") != NULL || strstr(name, ".Rej") != NULL;
+	int type = NONE;
+	if (IsUcodeName(name, "F3DEX2") || IsUcodeName(name, "F3DZEX") ||
+	    IsUcodeName(name, "F3DZEX2"))
+	{
+		// Zelda HLE needs its own handlers for some commands. Use the shared F3DEX2 opcodes.
+		type = F3DEX2;
+	}
+	else if (IsUcodeName(name, "F3D") || IsUcodeName(name, "F3DEX") ||
+	         IsUcodeName(name, "F3DLX") || IsUcodeName(name, "F3DLP"))
+	{
+		if (major == '2')
+			type = F3DEX2;
+		else if (major == '1' || major == '0')
+			type = F3DEX;
+	}
+	else if (IsUcodeName(name, "L3DEX2"))
+		type = L3DEX2;
+	else if (IsUcodeName(name, "L3DEX") || IsUcodeName(name, "L3D"))
+	{
+		if (major == '2')
+			type = L3DEX2;
+		else if (major == '1')
+			type = L3DEX;
+	}
+	else if (IsUcodeName(name, "S2DEX2") || (IsUcodeName(name, "S2DEX") && major == '2'))
+		type = S2DEX2;
+	else if (IsUcodeName(name, "S2DEX") && major == '1')
+		type = S2DEX;
+
+	*nameEnd = separator;
+	if (type != NONE)
+		noNearClip = isNoN;
+	return type;
+}
+
 MicrocodeInfo *GBI_DetectMicrocode( u32 uc_start, u32 uc_dstart, u16 uc_dsize )
 {
-	MicrocodeInfo *current;
-
-	for (unsigned int i = 0; i < GBI.numMicrocodes; i++)
+	// Scan the move-to-front cache once. A miss used to walk the whole list once per entry.
+	for (MicrocodeInfo* cached = GBI.top; cached; cached = cached->lower)
 	{
-		current = GBI.top;
-
-		while (current)
-		{
-			if ((current->address == uc_start) && (current->dataAddress == uc_dstart) && (current->dataSize == uc_dsize))
-				return current;
-
-			current = current->lower;
-		}
+		if (cached->address == uc_start && cached->dataAddress == uc_dstart &&
+		    cached->dataSize == uc_dsize)
+			return cached;
 	}
 
-	current = GBI_AddMicrocode();
-
+	MicrocodeInfo* current = GBI_AddMicrocode();
 	current->address = uc_start;
 	current->dataAddress = uc_dstart;
 	current->dataSize = uc_dsize;
 	current->NoN = FALSE;
 	current->type = F3D;
 
-	// See if we can identify it by CRC
-	uc_crc = crc32( 0, &RDRAM[uc_start & 0x1FFFFFFF], 4096 );
-#if 0 //def __GX__
-	sprintf(txtbuffer,"GBI:uc_crc: %x", uc_crc);
-	DEBUG_print(txtbuffer,3); 
-#endif // __GX__
-	for (u32 i = 0; i < sizeof( specialMicrocodes ) / sizeof( SpecialMicrocodeInfo ); i++)
+	const u32 specialCount = sizeof(specialMicrocodes) / sizeof(specialMicrocodes[0]);
+	uc_crc = crc32(0, &RDRAM[uc_start & 0x1FFFFFFF], 4096);
+	for (u32 i = 0; i < specialCount; ++i)
 	{
 		if (uc_crc == specialMicrocodes[i].crc)
 		{
 			current->type = specialMicrocodes[i].type;
+			current->NoN = specialMicrocodes[i].NoN;
 			return current;
 		}
 	}
 
-	// See if we can identify it by text
-	char uc_data[uc_dsize];
+	// A banner comes from RSP DMEM. Bound both the search and the diagnostic text.
+	char uc_data[4096];
+	const u32 dataSize = uc_dsize < sizeof(uc_data) ? uc_dsize : sizeof(uc_data);
 #ifndef _BIG_ENDIAN
-	UnswapCopy( &RDRAM[uc_dstart & 0x1FFFFFFF], uc_data, uc_dsize );
-#else // !_BIG_ENDIAN
-	memcpy( uc_data, &RDRAM[uc_dstart & 0x1FFFFFFF], uc_dsize );
+	UnswapCopy(&RDRAM[uc_dstart & 0x1FFFFFFF], uc_data, dataSize);
+#else
+	memcpy(uc_data, &RDRAM[uc_dstart & 0x1FFFFFFF], dataSize);
 #endif
-	strcpy( uc_str, "Not Found" );
-
-	for (u32 i = 0; i < uc_dsize; i++)
+	strcpy(uc_str, "Not Found");
+	for (u32 i = 0; i + 4 <= dataSize; ++i)
 	{
-		if ((uc_data[i] == 'R') && (uc_data[i+1] == 'S') && (uc_data[i+2] == 'P'))
+		if (memcmp(uc_data + i, "RSP ", 4) != 0)
+			continue;
+
+		u32 length = 0;
+		while (i + length < dataSize && length + 1 < sizeof(uc_str))
 		{
-			u32 j = 0;
-			while (uc_data[i+j] > 0x0A)
+			const unsigned char c = uc_data[i + length];
+			if ((c < ' ' && c != '\t') || c > '~')
+				break;
+			uc_str[length++] = c;
+		}
+		uc_str[length] = '\0';
+
+		// Stock Fast3D can share its banner with Wave Race. Only a CRC can distinguish it.
+		const int type = UcodeBannerType(uc_str, current->NoN);
+		if (type != NONE)
+		{
+			current->type = type;
+			return current;
+		}
+
+		for (u32 special = 0; special < specialCount; ++special)
+		{
+			if (strcmp(uc_str, specialMicrocodes[special].text) == 0)
 			{
-				uc_str[j] = uc_data[i+j];
-				j++;
-			}
-
-			uc_str[j] = 0x00;
-
-#if 0 //def __GX__
-			sprintf(txtbuffer,"GBI:uc_str(i=%i): %s", i, uc_str);
-			DEBUG_print(txtbuffer,4);
-#endif // __GX__
-
-			int type = NONE;
-
-			if (strncmp( &uc_str[4], "SW", 2 ) == 0)
-			{
-				type = F3D;
-			}
-			else if (strncmp( &uc_str[4], "Gfx", 3 ) == 0)
-			{
-				current->NoN = (strncmp( &uc_str[20], ".NoN", 4 ) == 0);
-
-				if (strncmp( &uc_str[14], "F3D", 3 ) == 0)
-				{
-					if (uc_str[28] == '0')
-						type = F3DEX;
-					else if (uc_str[28] == '1')
-						type = F3DEX;
-					else if (uc_str[31] == '2')
-						type = F3DEX2;
-				}
-				else if (strncmp( &uc_str[14], "L3D", 3 ) == 0)
-				{
-					if (uc_str[28] == '1')
-						type = L3DEX;
-					else if (uc_str[31] == '2')
-						type = L3DEX2;
-				}
-				else if (strncmp( &uc_str[14], "S2D", 3 ) == 0)
-				{
-					if (uc_str[21] == '1')
-						type = S2DEX;
-					else if (uc_str[31] == '2')
-						type = S2DEX2;
-				}
-			}
-
-			if (type != NONE)
-			{
-				current->type = type;
+				current->type = specialMicrocodes[special].type;
+				current->NoN = specialMicrocodes[special].NoN;
 				return current;
 			}
-
-			break;
-		}
-	}
-
-	for (u32 i = 0; i < sizeof( specialMicrocodes ) / sizeof( SpecialMicrocodeInfo ); i++)
-	{
-		if (strcmp( uc_str, specialMicrocodes[i].text ) == 0)
-		{
-			current->type = specialMicrocodes[i].type;
-			return current;
 		}
 	}
 

@@ -291,33 +291,36 @@ int read_sector(void* buffer, uint32_t sector)
 
 int read_safe(void* dst, uint64_t offset, int len)
 {
-	int ol = len;
-	int ret = 0;	
-  unsigned char* sector_buffer = (unsigned char*)memalign(32,32768);
-	while (len)
+	const int sectorSize = 32768;
+	const int requested = len;
+	unsigned char* sector = memalign(32, sectorSize);
+	if (sector == NULL)
+		return -1;
+
+	while (len > 0)
 	{
-		ret |= DVD_LowRead64(sector_buffer, 32768, offset);
-		uint32_t off = offset & 32767;
+		// Read the containing sector, then copy only the bytes before its boundary.
+		const unsigned int sectorOffset = offset % sectorSize;
+		if (DVD_LowRead64(sector, sectorSize, offset - sectorOffset) != 0)
+		{
+			free(sector);
+			return -1;
+		}
 
-		int rl = 32768 - off;
-		if (rl > len)
-			rl = len;
-		else 
-		  rl = 32768;
-		memcpy(dst, sector_buffer, rl);	
+		int bytes = sectorSize - sectorOffset;
+		if (bytes > len)
+			bytes = len;
+		memcpy(dst, sector + sectorOffset, bytes);
 
-		offset += rl;
-		len -= rl;
-		dst += rl;
+		offset += bytes;
+		len -= bytes;
+		dst = (unsigned char*)dst + bytes;
 	}
-	free(sector_buffer);
-	if(ret)
-  	return -1;
-  	
-  if(dvd_get_error())
-    init_dvd();
+	free(sector);
+	if (dvd_get_error())
+		init_dvd();
 
-	return ol;
+	return requested;
 }
 
 int read_direntry(unsigned char* direntry)

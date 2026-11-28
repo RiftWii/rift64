@@ -10,62 +10,56 @@
  *	7za a -tzip -mx=9 rom.zip rom.smc
  ****************************************************************************/
 
-#include <gccore.h>
-#include <stdio.h>
-#include <stdlib.h>
 #include <string.h>
 #include <zlib.h>
 #include "gczip.h"
 
-	int zipoffset = 0;
-	z_stream zs;
+static z_stream stream;
 
-    
-
-
-int inflate_init(PKZIPHEADER* pkzip){
-	/*** Prepare the zip stream ***/
-	zipoffset = sizeof(PKZIPHEADER) + bswap16(pkzip->filenameLength) + bswap16(pkzip->extraDataLength);
-
-	memset(&zs, 0, sizeof(z_stream));
-	zs.zalloc = Z_NULL;
-	zs.zfree = Z_NULL;
-	zs.opaque = Z_NULL;
-	zs.avail_in = 0;
-	zs.next_in = Z_NULL;
-	return inflateInit2(&zs, -MAX_WBITS);
+int inflate_init(void)
+{
+	memset(&stream, 0, sizeof(stream));
+	return inflateInit2(&stream, -MAX_WBITS);
 }
 
-int inflate_chunk(void* dst, void* src, int length){
-	zs.avail_in = (length  - zipoffset);
-	zs.next_in = (src + zipoffset);
-	unsigned char buf[ZIPCHUNK];
-	int res;
-	int have, bufferoffset = 0;
+int inflate_chunk(void* dst, unsigned int capacity, void* src, unsigned int length, bool* finished)
+{
+	stream.avail_in = length;
+	stream.next_in = src;
+	unsigned char buffer[ZIPCHUNK];
+	unsigned int written = 0;
 
-	/*** Now inflate until input buffer is exhausted ***/
-	do {
-		zs.avail_out = ZIPCHUNK;
-		zs.next_out = buf;
-
-		res = inflate(&zs, Z_NO_FLUSH);
-
-		if(res == Z_MEM_ERROR) {
-			inflateEnd(&zs);
+	do
+	{
+		stream.avail_out = sizeof(buffer);
+		stream.next_out = buffer;
+		const unsigned int available = stream.avail_in;
+		const int result = inflate(&stream, Z_NO_FLUSH);
+		if (result != Z_OK && result != Z_STREAM_END && result != Z_BUF_ERROR)
 			return -1;
-		}
-		have = ZIPCHUNK - zs.avail_out;
-		if (have) {
-			/*** Copy to normal block buffer ***/
-			memcpy(dst + bufferoffset, buf, have);
-			bufferoffset += have;
-		}
-		if(res == Z_STREAM_END){
-			inflateEnd(&zs);
-			return bufferoffset;
-		}
-	}while(zs.avail_out == 0);
 
-	zipoffset = 0;
-	return bufferoffset;
+		const unsigned int produced = sizeof(buffer) - stream.avail_out;
+		// The ZIP header can understate the size. Check before copying to the ROM cache.
+		if (produced > capacity - written)
+			return -1;
+		if (produced != 0)
+			memcpy((unsigned char*)dst + written, buffer, produced);
+		written += produced;
+
+		if (result == Z_STREAM_END)
+		{
+			*finished = true;
+			return stream.avail_in == 0 ? (int)written : -1;
+		}
+
+		if (produced == 0 && available == stream.avail_in)
+			return stream.avail_in == 0 ? (int)written : -1;
+	} while (stream.avail_in != 0 || stream.avail_out == 0);
+
+	return written;
+}
+
+void inflate_close(void)
+{
+	inflateEnd(&stream);
 }
