@@ -24,14 +24,21 @@
 #include "../libgui/Frame.h"
 #include "MenuTypes.h"
 
+namespace menu { class TextBox; }
+
 class CurrentRomFrame : public menu::Frame
 {
 public:
 	CurrentRomFrame();
 	~CurrentRomFrame();
+#ifdef RIFT64
+	void refreshGameSettings();
+#endif
 
 private:
-	
+#ifdef RIFT64
+	menu::TextBox* gameSettingsText[3];
+#endif
 };
 
 #endif

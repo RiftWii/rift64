@@ -8,8 +8,7 @@ The input is mupen64plus-core's data/mupen64plus.ini (GPL-2.0-or-later) at
 the given commit. Only what Rift64 uses is kept, per ROM (identified by the
 two CRCs in its header, which Rift64 reads without hashing the whole ROM):
 
-  - the EEPROM size, for "SaveType=Eeprom 4KB" and "Eeprom 16KB" (the game
-    asks the console which one it has, and a wrong answer loses saves);
+  - the cartridge save type (including the EEPROM capacity);
   - CountPerOp, the CPU cycles counted per instruction (some games need 1
     to run correctly, others run faster with 3).
 
@@ -19,7 +18,13 @@ Mupen64Plus. When two entries share CRCs, the first one with a value wins.
 import re
 import sys
 
-EEPROM_4K, EEPROM_16K = 1, 2
+SAVE_TYPE = {
+    "Eeprom 4KB": 1,
+    "Eeprom 16KB": 2,
+    "SRAM": 3,
+    "Flash RAM": 4,
+    "None": 5,
+}
 
 
 def read_sections(path):
@@ -60,18 +65,18 @@ def main(ini_path, out_path, commit):
             continue
         crc1, crc2 = (int(part, 16) for part in crc.split())
         save = resolved(sections, md5, "SaveType")
-        eeprom = {"Eeprom 4KB": EEPROM_4K, "Eeprom 16KB": EEPROM_16K}.get(save, 0)
+        save_type = SAVE_TYPE.get(save, 0)
         count = resolved(sections, md5, "CountPerOp")
         count = int(count) if count and count.isdigit() and 1 <= int(count) <= 4 else 0
-        if not eeprom and not count:
+        if not save_type and not count:
             continue
         name = resolved(sections, md5, "GoodName") or ""
         old = games.get((crc1, crc2))
         if old:
-            old_eeprom, old_count, old_name = old
-            games[(crc1, crc2)] = (old_eeprom or eeprom, old_count or count, old_name)
+            old_save_type, old_count, old_name = old
+            games[(crc1, crc2)] = (old_save_type or save_type, old_count or count, old_name)
         else:
-            games[(crc1, crc2)] = (eeprom, count, name)
+            games[(crc1, crc2)] = (save_type, count, name)
 
     lines = [
         "// SPDX-FileCopyrightText: 2026 RiftWii contributors",
@@ -86,9 +91,9 @@ def main(ini_path, out_path, commit):
         "const Rift64GameEntry rift64_gamedb[] = {",
     ]
     for (crc1, crc2) in sorted(games):
-        eeprom, count, name = games[(crc1, crc2)]
+        save_type, count, name = games[(crc1, crc2)]
         safe_name = name.replace("*/", "* /")
-        lines.append("\t{0x%08X, 0x%08X, %d, %d}, /* %s */" % (crc1, crc2, eeprom, count, safe_name))
+        lines.append("\t{0x%08X, 0x%08X, %d, %d}, /* %s */" % (crc1, crc2, save_type, count, safe_name))
     lines += [
         "};",
         "const unsigned int rift64_gamedb_count = sizeof(rift64_gamedb) / sizeof(rift64_gamedb[0]);",

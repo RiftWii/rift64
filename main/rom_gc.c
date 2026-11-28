@@ -136,6 +136,30 @@ bool isEEPROM16k()
 	return false;
 }
 
+#ifdef RIFT64
+Rift64GameProfile rom_profile;
+
+Rift64GameProfile rom_resolve_game_settings(Rift64GameProfile profile)
+{
+	const Rift64GameEntry* game = rift64_gamedb_find(ROM_HEADER.CRC1, ROM_HEADER.CRC2);
+	const Rift64GameProfile defaults = {count_per_op, defaultSaveType};
+	return rift64_profile_resolve(profile, game, defaults);
+}
+
+const char* rom_eeprom_extension(void)
+{
+	// Both legacy sizes occupy the same 2 KiB file. Keep that file for its
+	// original EEPROM size and give the alternate size a separate filename.
+	if (ROM_SETTINGS.saveType == RIFT64_EEPROM_4K &&
+	    ROM_SETTINGS.legacyEepromType != RIFT64_EEPROM_4K)
+		return "eep4";
+	if (ROM_SETTINGS.saveType == RIFT64_EEPROM_16K &&
+	    ROM_SETTINGS.legacyEepromType != RIFT64_EEPROM_16K)
+		return "eep16";
+	return "eep";
+}
+#endif
+
 /* Rift64: the EEPROM size and CPU timing Mupen64Plus's game database gives
  * this exact ROM (by its header CRCs). An EEPROM size the database names
  * wins over the ID list above; without an entry, the ID list decides. */
@@ -143,9 +167,18 @@ void rom_apply_game_settings(void)
 {
 	const Rift64GameEntry* game = rift64_gamedb_find(ROM_HEADER.CRC1, ROM_HEADER.CRC2);
 	ROM_SETTINGS.isEEPROM16k = isEEPROM16k();
-	if (game && game->eeprom == RIFT64_EEPROM_16K) ROM_SETTINGS.isEEPROM16k = 1;
-	if (game && game->eeprom == RIFT64_EEPROM_4K) ROM_SETTINGS.isEEPROM16k = 0;
+	if (game && game->saveType == RIFT64_EEPROM_16K) ROM_SETTINGS.isEEPROM16k = 1;
+	if (game && game->saveType == RIFT64_EEPROM_4K) ROM_SETTINGS.isEEPROM16k = 0;
+#ifdef RIFT64
+	ROM_SETTINGS.legacyEepromType = ROM_SETTINGS.isEEPROM16k ? RIFT64_EEPROM_16K : RIFT64_EEPROM_4K;
+	const Rift64GameProfile effective = rom_resolve_game_settings(rom_profile);
+	ROM_SETTINGS.saveType = effective.saveType;
+	if (effective.saveType == RIFT64_EEPROM_4K || effective.saveType == RIFT64_EEPROM_16K)
+		ROM_SETTINGS.isEEPROM16k = effective.saveType == RIFT64_EEPROM_16K;
+	count_per_op_game = effective.countPerOp;
+#else
 	count_per_op_game = (game && game->countPerOp) ? game->countPerOp : count_per_op;
+#endif
 }
 
 /* Loads the ROM into the ROM cache */
@@ -176,6 +209,9 @@ int rom_read(fileBrowser_file* file){
   stripInvalidChars(&ROM_SETTINGS.goodname[0]);
   // Fix save type for certain special sized (16kbit) eeprom games, and
   // the CPU timing some games need (Rift64: from the game database)
+#ifdef RIFT64
+  rift64_profile_load(ROM_HEADER.CRC1, ROM_HEADER.CRC2, &rom_profile);
+#endif
   rom_apply_game_settings();
 
   //Set VI limit based on ROM header

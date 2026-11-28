@@ -169,6 +169,9 @@ static struct {
   { "StatesDevice", &saveStateDevice, SAVESTATEDEVICE_SD, SAVESTATEDEVICE_FAT },
   { "AutoLoadSave", &autoLoadSave, AUTOLOADSAVE_DISABLE, AUTOLOADSAVE_ENABLE },
   { "AutoSave", &autoSave, AUTOSAVE_DISABLE, AUTOSAVE_ENABLE },
+#ifdef RIFT64
+  { "DefaultSaveType", &defaultSaveType, RIFT64_SAVE_AUTO, RIFT64_SAVE_FLASHRAM },
+#endif
   { "LimitVIs", &Timers.limitVIs, LIMITVIS_NONE, LIMITVIS_WAIT_FOR_FRAME },
   { "PollRate", &pollRate, POLLRATE_VSYNC, POLLRATE_11MS },
   { "PadAutoAssign", &padAutoAssign, PADAUTOASSIGN_MANUAL, PADAUTOASSIGN_AUTOMATIC },
@@ -309,7 +312,12 @@ int main(int argc, char* argv[]){
 	fileBrowser_file* configFile_file;
 	int (*configFile_init)(fileBrowser_file*) = fileBrowser_libfat_init;
 #ifdef HW_RVL
-	if(argc && argv[0][0] == 'u') {  //assume FAT
+	const bool runFromUsb = argc && argv[0] &&
+	                       (!strncmp(argv[0], "usb:", 4) || !strncmp(argv[0], "fat:", 4));
+#ifdef RIFT64
+	rift64_profile_set_usb(runFromUsb);
+#endif
+	if(runFromUsb) {
 		nativeSaveDevice = NATIVESAVEDEVICE_FAT;
 		saveStateDevice = SAVESTATEDEVICE_FAT;
 		configFile_file = &saveDir_libfat;
@@ -484,6 +492,7 @@ int loadROM(fileBrowser_file* rom){
 #endif
 	}
 	format_mempacks();
+	reset_sram();
 	reset_flashram();
 	init_eeprom();
 #ifndef HW_RVL
@@ -552,6 +561,9 @@ int loadROM(fileBrowser_file* rom){
   	result += loadSram(saveFile_dir);
   	result += loadMempak(saveFile_dir);
   	result += loadFlashram(saveFile_dir);
+#ifdef RIFT64
+		eepromWritten = sramWritten = flashramWritten = false;
+#endif
   	saveFile_deinit(saveFile_dir);
 
   	switch (nativeSaveDevice)

@@ -78,11 +78,20 @@ BOOL mempakWritten = FALSE;
 void check_input_sync(unsigned char *value);
 
 int loadEeprom(fileBrowser_file* savepath){
+#ifdef RIFT64
+	if (!rom_has_save_type(RIFT64_EEPROM_4K))
+		return 0;
+#endif
 	int i, result = 0;
 	fileBrowser_file saveFile;
 	memcpy(&saveFile, savepath, sizeof(fileBrowser_file));
 	memset(&saveFile.name[0],0,FILE_BROWSER_MAX_PATH_LEN);
+#ifdef RIFT64
+	snprintf(saveFile.name, sizeof(saveFile.name), "%s/%s%s.%s", savepath->name,
+	         ROM_SETTINGS.goodname, saveregionstr(), rom_eeprom_extension());
+#else
 	sprintf((char*)saveFile.name,"%s/%s%s.eep",savepath->name,ROM_SETTINGS.goodname,saveregionstr());
+#endif
 
 	if(saveFile_readFile(&saveFile, &i, 4) == 4) {  //file exists
 		saveFile.offset = 0;
@@ -104,11 +113,20 @@ int loadEeprom(fileBrowser_file* savepath){
 extern long long gettime();
 // Note: must be called after load
 int saveEeprom(fileBrowser_file* savepath){
+#ifdef RIFT64
+	if (!rom_has_save_type(RIFT64_EEPROM_4K))
+		return 0;
+#endif
   if(!eepromWritten) return 0;
 	fileBrowser_file saveFile;
 	memcpy(&saveFile, savepath, sizeof(fileBrowser_file));
 	memset(&saveFile.name[0],0,FILE_BROWSER_MAX_PATH_LEN);
+#ifdef RIFT64
+	snprintf(saveFile.name, sizeof(saveFile.name), "%s/%s%s.%s", savepath->name,
+	         ROM_SETTINGS.goodname, saveregionstr(), rom_eeprom_extension());
+#else
 	sprintf((char*)saveFile.name,"%s/%s%s.eep",savepath->name,ROM_SETTINGS.goodname,saveregionstr());
+#endif
 
 	if(saveFile_writeFile(&saveFile, eeprom, 0x800)!=0x800)
 	  return -1;
@@ -143,6 +161,18 @@ unsigned char byte2bcd(int n)
 
 void EepromCommand(BYTE *Command)
 {
+#ifdef RIFT64
+   const u8 opcode = Command[2];
+   if (opcode == 0 || opcode == 4 || opcode == 5)
+   {
+      if (!rom_has_save_type(RIFT64_EEPROM_4K) ||
+          ((opcode == 4 || opcode == 5) && !ROM_SETTINGS.isEEPROM16k && Command[3] >= 64))
+      {
+         Command[1] |= 0x80;
+         return;
+      }
+   }
+#endif
    time_t curtime_time;
    struct tm curtime;
    switch (Command[2])

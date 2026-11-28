@@ -636,7 +636,14 @@ int init_memory()
 	rwmem[0xb000+i] = rw_nothing;
      }
    
+#ifdef RIFT64
+   if (ROM_SETTINGS.saveType == RIFT64_SAVE_AUTO)
+      use_flashram = 0;
+   else
+      use_flashram = ROM_SETTINGS.saveType == RIFT64_SAVE_FLASHRAM ? 1 : -1;
+#else
    use_flashram = 0;
+#endif
    init_flashram();
    
    frameBufferInfos[0].addr = 0;

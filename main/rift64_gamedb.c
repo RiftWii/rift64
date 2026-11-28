@@ -8,785 +8,1516 @@
 
 // Sorted by crc1, then crc2, for rift64_gamedb_find's binary search.
 const Rift64GameEntry rift64_gamedb[] = {
-	{0x001A3BD0, 0xAFB3DE1A, 0, 1}, /* Disney's Tarzan (F) [!] */
+	{0x001A3BD0, 0xAFB3DE1A, 5, 1}, /* Disney's Tarzan (F) [!] */
 	{0x00A46EE3, 0x554158C6, 1, 1}, /* Body Harvest (U) [b2] */
-	{0x01D66F37, 0x365F18B3, 0, 1}, /* San Francisco Rush 2049 (U) [t1] */
-	{0x02D8366A, 0x6CABEF9C, 0, 3}, /* Road Rash 64 (E) [!] */
-	{0x03529CD9, 0x186BDDCD, 0, 1}, /* Pokemon Snap (U) [f3] (GameShark) */
-	{0x03571182, 0x892FD06D, 0, 1}, /* Pokemon Stadium 2 (U) [!] */
+	{0x00EDCC34, 0x75D2DEA0, 5, 0}, /* Space Invaders (U) [f1] (PAL) */
+	{0x015BB81E, 0xF105AC82, 5, 0}, /* Shadowgate 64 - Trials Of The Four Towers (U) (M2) [f1] (PAL) */
+	{0x018CF733, 0x5409AD45, 5, 0}, /* South Park (U) [t1] */
+	{0x0198A651, 0xFC219D84, 5, 0}, /* FIFA 99 (E) (M8) [!] */
+	{0x01D66F37, 0x365F18B3, 5, 1}, /* San Francisco Rush 2049 (U) [t1] */
+	{0x022E6456, 0x75BBB3C7, 5, 0}, /* Mace - The Dark Age (U) [b3] */
+	{0x0290AEB9, 0x67A3B6C1, 4, 0}, /* Doubutsu no Mori (J) [T+Eng2010-12-02_Zoinkity] */
+	{0x02B1538F, 0xC94B88D0, 5, 0}, /* Elmo's Number Journey (U) [!] */
+	{0x02B46F55, 0x61778D0B, 5, 0}, /* Shadowgate 64 - Trials Of The Four Towers (E) (M2) (Ita-Spa) [!] */
+	{0x02D8366A, 0x6CABEF9C, 5, 3}, /* Road Rash 64 (E) [!] */
+	{0x0304C48E, 0xAC4001B8, 5, 0}, /* Rat Attack (U) (M6) [!] */
+	{0x033F4C13, 0x319EE7A7, 5, 0}, /* 007 - The World is Not Enough (U) [!] */
+	{0x03529CD9, 0x186BDDCD, 4, 1}, /* Pokemon Snap (U) [f3] (GameShark) */
+	{0x03571182, 0x892FD06D, 4, 1}, /* Pokemon Stadium 2 (U) [!] */
+	{0x036897CE, 0xE0D4FA54, 5, 0}, /* Shadowgate 64 - Trials Of The Four Towers (U) (M2) [!] */
+	{0x036A20D8, 0xA99C4D3D, 4, 0}, /* StarCraft 64 (Beta) [f2] (PAL) */
+	{0x036CBFE5, 0x9E626365, 5, 0}, /* Castlevania (U) (V1.0) [t2] */
+	{0x0375CF67, 0x56A93FAA, 3, 0}, /* Ogre Battle 64 - Person of Lordly Caliber (J) (V1.1) (VC) [!] */
 	{0x0414CA61, 0x2E57B8AA, 1, 0}, /* GoldenEye 007 (E) [!] */
+	{0x045C08C4, 0x4AFD798B, 3, 0}, /* Virtual Pro Wrestling 64 (J) [!] */
 	{0x04842D98, 0x1A9FF551, 1, 0}, /* Earthworm Jim 3D (U) [hI] */
 	{0x0484CD98, 0x1AFE0B59, 1, 0}, /* Earthworm Jim 3D (U) [t1] */
 	{0x04853364, 0x948ACF82, 1, 0}, /* Earthworm Jim 3D (U) [f1] (PAL) */
-	{0x04DAF07F, 0x0D18E688, 0, 1}, /* Duke Nukem - ZER0 H0UR (U) [!] */
+	{0x04DAF07F, 0x0D18E688, 5, 1}, /* Duke Nukem - ZER0 H0UR (U) [!] */
 	{0x053C89A7, 0xA5064302, 2, 1}, /* Donkey Kong 64 (J) [!] */
-	{0x0553AE9D, 0xEAD8E0C1, 0, 3}, /* Xena Warrior Princess - The Talisman of Fate (U) [!] */
+	{0x0549765A, 0x93B9D042, 5, 0}, /* Chameleon Twist 2 (J) [!] */
+	{0x0553AE9D, 0xEAD8E0C1, 5, 3}, /* Xena Warrior Princess - The Talisman of Fate (U) [!] */
+	{0x056EAB63, 0xC215FCD5, 5, 0}, /* Dual Heroes (J) [!] */
 	{0x0578F24F, 0x9175BF17, 1, 1}, /* Top Gear Overdrive (J) [!] */
-	{0x058381EF, 0x6A36FEC6, 0, 1}, /* Pocket Monsters Stadium 2 (J) [f3] */
+	{0x058381EF, 0x6A36FEC6, 4, 1}, /* Pocket Monsters Stadium 2 (J) [f3] */
 	{0x05BCD54E, 0x97E2A8C9, 2, 0}, /* Yoshi Story (J) [f3] */
+	{0x0684FBFB, 0x5D3EA8A5, 4, 0}, /* StarCraft 64 (U) [!] */
 	{0x06CB44B7, 0x3163DB94, 1, 0}, /* Killer Instinct Gold (U) (V1.0) [b1][t1] */
+	{0x06F6B180, 0x97F0AD11, 5, 0}, /* Superman (U) (M3) [f2] (PAL) */
+	{0x076C5C15, 0xBDA9D062, 3, 0}, /* F-ZERO X (J) [b1] */
 	{0x07861842, 0xA12EBC9F, 2, 1}, /* Excitebike 64 (U) (V1.0) [!] */
 	{0x079501B9, 0xAB0232AB, 2, 0}, /* Custom Robo V2 (J) [!] */
+	{0x07A69D01, 0x9A7D41A1, 5, 0}, /* Chameleon Twist 2 (E) [!] */
+	{0x07F3B276, 0xEC8F3D39, 5, 0}, /* South Park Rally (U) [!] */
+	{0x08123595, 0x0510F1DE, 5, 0}, /* Bio F.R.E.A.K.S. (U) [!] */
 	{0x085055B6, 0x5346ED7B, 1, 0}, /* Mario Kart 64 (U) [t2] (Course Cheat) */
+	{0x086E91C9, 0x89F47C51, 5, 0}, /* Dynamix Intro by Widget and Immortal (PD) */
+	{0x0894909C, 0xDAD4D82D, 5, 0}, /* Knockout Kings 2000 (U) [!] */
 	{0x08FFA4B7, 0x01F453B6, 1, 0}, /* Big Mountain 2000 (U) [!] */
-	{0x09035DC5, 0x870C1041, 0, 1}, /* Bug's Life, A (E) [f1] (NTSC) */
-	{0x096A40EA, 0x8ABE0A10, 0, 3}, /* LEGO Racers (U) (M10) [!] */
-	{0x09A0A6E5, 0x8396630D, 0, 1}, /* Rush 2 - Extreme Racing USA (E) (M6) [h1I] */
+	{0x09035DC5, 0x870C1041, 5, 1}, /* Bug's Life, A (E) [f1] (NTSC) */
+	{0x093F916E, 0x4408B698, 5, 0}, /* Tonic Trouble (E) (M5) [!] */
+	{0x09465AC3, 0xF8CB501B, 3, 0}, /* Legend of Zelda, The - Ocarina of Time (E) (GC) [!] */
+	{0x096A40EA, 0x8ABE0A10, 5, 3}, /* LEGO Racers (U) (M10) [!] */
+	{0x098D46A2, 0xD1A4CF3B, 5, 0}, /* Vigilante 8 - 2nd Offense (U) [f1] (PAL) */
+	{0x09A0A6E5, 0x8396630D, 5, 1}, /* Rush 2 - Extreme Racing USA (E) (M6) [h1I] */
 	{0x09CC4801, 0xE42EE491, 1, 3}, /* Pilotwings 64 (J) [!] */
 	{0x09D4D757, 0xF2775DBD, 1, 0}, /* Mission Impossible (U) [b2] */
-	{0x0A1667C7, 0x293346A6, 0, 4}, /* Xena Warrior Princess - The Talisman of Fate (E) [!] */
+	{0x09D53E16, 0x3AB268B9, 5, 0}, /* Mike Piazza's Strike Zone (U) [!] */
+	{0x0A1667C7, 0x293346A6, 5, 4}, /* Xena Warrior Princess - The Talisman of Fate (E) [!] */
+	{0x0A5D8F83, 0x98C5371A, 4, 0}, /* Legend of Zelda, The - Majora's Mask (E) (M4) (V1.1) [!] */
 	{0x0AA0055B, 0x7637DF65, 1, 0}, /* Looney Tunes - Duck Dodgers (E) (M6) [!] */
+	{0x0AC61D39, 0xABFA03A6, 5, 0}, /* Rugrats in Paris - The Movie (E) [!] */
+	{0x0ADAECA7, 0xB17F9795, 3, 0}, /* Ogre Battle 64 - Person of Lordly Caliber (U) (V1.1) [!] */
 	{0x0AE2B37C, 0xFBC174F0, 0, 1}, /* Pro Mahjong Kiwame 64 (J) (V1.1) [!] */
 	{0x0B0AB4CD, 0x7B158937, 2, 1}, /* Mario Party 3 (J) [!] */
+	{0x0B28EBA3, 0x5E062616, 5, 0}, /* Castlevania (U) (V1.0) [t1] */
+	{0x0B46D03D, 0x5FFAE173, 3, 0}, /* F-ZERO X (U) [f2] (GameShark) */
 	{0x0B58B8CD, 0xB7B291D2, 1, 1}, /* Body Harvest (E) (M3) [!] */
 	{0x0B623F24, 0xF8D4F434, 1, 0}, /* Mario Kart 64 (U) [t3] (Star Cheat) */
-	{0x0B6B4DDB, 0x9671E682, 0, 1}, /* Roadsters Trophy (U) (M3) [!] */
+	{0x0B6B4DDB, 0x9671E682, 5, 1}, /* Roadsters Trophy (U) (M3) [!] */
 	{0x0B93051B, 0x603D81F9, 1, 1}, /* Mischief Makers (U) (V1.0) [!] */
 	{0x0BBCDFCF, 0x2DD952CC, 1, 0}, /* AeroFighters Assault (E) (M3) [f1] (NTSC) */
-	{0x0BD8008B, 0x26051E1D, 0, 1}, /* Duke Nukem - ZER0 H0UR (E) [f1] (NTSC) */
+	{0x0BD8008B, 0x26051E1D, 5, 1}, /* Duke Nukem - ZER0 H0UR (E) [f1] (NTSC) */
+	{0x0BFC12D9, 0x1B377DA7, 3, 0}, /* Major League Baseball Featuring Ken Griffey Jr. (U) [b2] */
+	{0x0C02B3C5, 0x9E2511B8, 5, 0}, /* Rugrats - Scavenger Hunt (U) [!] */
 	{0x0C41F9C2, 0x01717A0D, 1, 0}, /* Fighter's Destiny (F) [!] */
+	{0x0C5057AD, 0x046E126E, 3, 0}, /* Waialae Country Club - True Golf Classics (E) (M4) (V1.1) [!] */
 	{0x0C581C7A, 0x3D6E20E4, 2, 0}, /* Hoshi no Kirby 64 (J) (V1.2) [!] */
 	{0x0C5EE085, 0xA167DD3E, 1, 0}, /* Rocket - Robot on Wheels (U) [!] */
-	{0x0CAD17E6, 0x71A5B797, 0, 1}, /* BattleTanx - Global Assault (E) (M3) [!] */
-	{0x0CB81686, 0x5FD85A81, 0, 1}, /* Madden NFL 2000 (U) [!] */
+	{0x0C814EC4, 0x58FE5CA8, 5, 0}, /* Scooby-Doo! - Classic Creep Capers (U) (V1.0) [!] */
+	{0x0CAD17E6, 0x71A5B797, 5, 1}, /* BattleTanx - Global Assault (E) (M3) [!] */
+	{0x0CB81686, 0x5FD85A81, 5, 1}, /* Madden NFL 2000 (U) [!] */
+	{0x0CE3D2E6, 0x6C6E443D, 5, 0}, /* Castlevania - Legacy of Darkness (U) [f1] (PAL) */
 	{0x0CEBC4C7, 0x0C9CE932, 1, 0}, /* Wild Choppers (J) [!] */
 	{0x0D93BA11, 0x683868A6, 2, 0}, /* Kirby 64 - The Crystal Shards (E) [!] */
 	{0x0DD4ABAB, 0xB5A2A91E, 2, 1}, /* Donkey Kong 64 (U) (Kiosk Demo) [!] */
+	{0x0DE2CE36, 0xD41D29E6, 3, 0}, /* Hybrid Heaven (J) [!] */
+	{0x0E31EDF0, 0xC37249D5, 5, 0}, /* FIFA - Road to World Cup 98 (E) (M7) [!] */
 	{0x0E450FFC, 0x9FFC8375, 1, 0}, /* Glover (U) [b1] */
+	{0x0E4B8C92, 0x7F47A9B8, 5, 0}, /* VNES64 V0.12 by Jean-Luc Picard (PD) */
 	{0x0E596247, 0x753D4B8B, 1, 0}, /* Top Gear Rally (J) [!] */
+	{0x0EC158F5, 0xFB3E6896, 4, 0}, /* Mega Man 64 (U) [!] */
+	{0x0EC580B5, 0xEBEE9C03, 5, 0}, /* Dexanoid R1 by Protest Design (PD) [t1] */
+	{0x0F1FA987, 0xBFC1AFA6, 5, 0}, /* Re-Volt (U) [!] */
 	{0x0F5FD10B, 0xAAEDEBEB, 1, 1}, /* Top Gear Overdrive (U) [t1] */
+	{0x0F743195, 0xD8A6DB95, 5, 0}, /* John Romero's Daikatana (E) (M3) [!] */
 	{0x0FE684A9, 0x8BB77AC4, 1, 0}, /* Tetrisphere (E) [!] */
+	{0x1001F10C, 0x3D51D8C1, 5, 0}, /* Mia Hamm Soccer 64 (U) (M2) [!] */
+	{0x102888BF, 0x434888CA, 5, 0}, /* Hybrid Heaven (U) [!] */
+	{0x112051D2, 0x68BEF8AC, 5, 0}, /* Aidyn Chronicles - The First Mage (U) (V1.1) [!] */
+	{0x1145443D, 0x11610EDB, 5, 0}, /* Mace - The Dark Age (E) [!] */
 	{0x1180A247, 0xEBE234B3, 1, 0}, /* Star Fox 64 (J) (V1.0) [t2] (No Damage-Unbreakable Wings) */
+	{0x1185EC85, 0x4B5A7731, 5, 0}, /* Extreme-G XG2 (E) (M5) [!] */
 	{0x11936D8C, 0x6F2C4B43, 2, 1}, /* Donkey Kong 64 (E) (M4) [!] */
 	{0x11FBD007, 0xE7029A81, 1, 0}, /* Fighter Destiny 2 (U) [f1] (PAL-NTSC) */
-	{0x136EBEE3, 0x35B7229E, 0, 1}, /* Wipeout 64 (E) (Beta) [!] */
+	{0x123D0F44, 0xCF60A446, 5, 0}, /* Shadowgate 64 - Trials Of The Four Towers (U) (M2) [f2] (PAL) */
+	{0x12737DA5, 0x23969159, 3, 0}, /* WWF WrestleMania 2000 (J) [!] */
+	{0x132D2732, 0xC70E9118, 5, 0}, /* Wipeout 64 (U) [!] */
+	{0x136EBEE3, 0x35B7229E, 5, 1}, /* Wipeout 64 (E) (Beta) [!] */
+	{0x13836389, 0x265B3C76, 5, 0}, /* Madden Football 64 (U) [!] */
+	{0x138D7E56, 0x72BCC9D9, 5, 0}, /* Space Invaders (U) [t2] */
 	{0x13CD0830, 0x3CCF65E9, 1, 0}, /* SM64 Splitscreen Multiplayer */
+	{0x13D0EE29, 0xD57A41AD, 5, 0}, /* Doom 64 (U) (V1.0) [t1] */
 	{0x13E959A0, 0x0E93CAB0, 1, 0}, /* Worms - Armageddon (U) (M3) [!] */
-	{0x1416FEBB, 0x93472028, 0, 1}, /* Toy Story 2 - Buzz Lightyear to the Rescue! (U) (V1.0) [t1] */
+	{0x1416FEBB, 0x93472028, 5, 1}, /* Toy Story 2 - Buzz Lightyear to the Rescue! (U) (V1.0) [t1] */
+	{0x142A17AA, 0x13028D96, 5, 0}, /* Forsaken 64 (E) (M4) [!] */
 	{0x147E0EDB, 0x36C5B12C, 2, 0}, /* Neon Genesis Evangelion (J) [!] */
-	{0x150DDE31, 0x969D3994, 0, 1}, /* California Speed (U) [t1] */
+	{0x14DE709E, 0xF882947D, 5, 0}, /* Hot Wheels Turbo Racing (U) [f1] (PAL) */
+	{0x150DDE31, 0x969D3994, 5, 1}, /* California Speed (U) [t1] */
+	{0x151F79F4, 0x8EEDC8E5, 5, 0}, /* Vigilante 8 (E) [!] */
 	{0x155B7CDF, 0xF0DA7325, 2, 0}, /* Banjo-Tooie (A) [!] */
-	{0x161545FE, 0xA3C44C28, 0, 1}, /* Toy Story 2 - Buzz Lightyear to the Rescue! (U) (V1.0) [f1] (PAL) */
+	{0x15A00969, 0x34E5A285, 5, 0}, /* NFL Blitz 2000 (U) (V1.0) [!] */
+	{0x161545FE, 0xA3C44C28, 5, 1}, /* Toy Story 2 - Buzz Lightyear to the Rescue! (U) (V1.0) [f1] (PAL) */
+	{0x1649D810, 0xF73AD6D2, 3, 0}, /* Super Robot Taisen 64 (J) [!] */
 	{0x16510823, 0xE2EEE387, 1, 0}, /* Super Mario 64 (E) (M3) [t2] */
 	{0x165CBDA2, 0x05A62246, 1, 0}, /* Star Wars - Rogue Squadron (U) (M3) (V1.0) [t1] */
 	{0x166312CB, 0xC30220D2, 2, 0}, /* Star Wars Episode I - Racer (E) (M3) [f1] (Save) */
+	{0x1671E7BC, 0xB7D756B9, 5, 0}, /* Tonic Trouble (U) (V1.1) [f1] (PAL) */
+	{0x1671F4A0, 0x5C0E7928, 5, 0}, /* Tonic Trouble (U) (V1.1) [t1] */
+	{0x16931D74, 0x65DC6D34, 5, 0}, /* Quake 64 (E) [!] */
 	{0x16EDC447, 0xB291F183, 1, 0}, /* Banjo-Kazooie (U) (V1.0) [b4] */
 	{0x170D4973, 0x8FA23F51, 2, 0}, /* PD Ultraman Battle Collection 64 (J) [f2] (PAL) */
 	{0x1739EFBA, 0xD0B43A68, 2, 0}, /* Kobe Bryant in NBA Courtside (E) [!] */
 	{0x17C54A61, 0x4A83F2E7, 2, 1}, /* Densha de Go! 64 (J) [!] */
 	{0x18439105, 0x60424C9E, 1, 0}, /* Banjo to Kazooie no Daibouken (J) [f1] */
+	{0x18531B7D, 0x074AF73E, 5, 0}, /* Simon for N64 V0.1a by Jean-Luc Picard (POM '99) (PD) */
+	{0x186CC1A9, 0xA0DE4C8D, 5, 0}, /* Dynamix Readme by Widget and Immortal (PD) */
+	{0x1899FF33, 0x885180E6, 5, 0}, /* SPLiT's Nacho64 by SPLiT (PD) [f1] (PAL) */
+	{0x1917566C, 0x8BE6CD0F, 5, 0}, /* Supercross 2000 (U) [f1] (PAL) */
 	{0x192C1422, 0x5B8CFF48, 1, 0}, /* Banjo-Kazooie (E) (M3) [f1] */
 	{0x192C15DA, 0x74BD6300, 1, 0}, /* Banjo-Kazooie (E) (M3) [f2] */
-	{0x19AB29AF, 0xC71BCD28, 0, 1}, /* Paper Mario (E) (M4) [!] */
-	{0x1A122D43, 0xC17DAF0F, 0, 1}, /* Pokemon Stadium (U) (V1.1) [!] */
+	{0x1938525C, 0x586E9656, 5, 0}, /* Ms. Pac-Man - Maze Madness (U) [!] */
+	{0x19AB29AF, 0xC71BCD28, 4, 1}, /* Paper Mario (E) (M4) [!] */
+	{0x19C553A7, 0xA70F4B52, 4, 0}, /* Pokemon Puzzle League (U) [!] */
+	{0x19F55D46, 0x73A27B34, 5, 0}, /* Mortal Kombat Trilogy (U) (V1.1) [!] */
+	{0x1A122D43, 0xC17DAF0F, 4, 1}, /* Pokemon Stadium (U) (V1.1) [!] */
 	{0x1A4D3AD8, 0x59AF7FA9, 1, 0}, /* Top Gear Rally (As) [!] */
+	{0x1A7F70B5, 0x00B7B9FD, 5, 0}, /* Tony Hawk's Pro Skater 3 (U) */
 	{0x1AA05AD5, 0x46F52D80, 1, 3}, /* Pilotwings 64 (E) (M3) [!] */
 	{0x1B598BF1, 0xECA29B45, 1, 0}, /* AeroFighters Assault (U) [!] */
-	{0x1B5AAD82, 0x368B88C1, 0, 1}, /* SmashRemix0.9.4 */
-	{0x1B6FAB59, 0x99199038, 0, 1}, /* Spacer by Memir (POM '99) (PD) [t1] */
+	{0x1B5AAD82, 0x368B88C1, 3, 1}, /* SmashRemix0.9.4 */
+	{0x1B6FAB59, 0x99199038, 5, 1}, /* Spacer by Memir (POM '99) (PD) [t1] */
 	{0x1B80E202, 0xCB5AE74F, 1, 0}, /* Star Fox 64 (U) (V1.0) [t2] (Boost) */
 	{0x1BDCB30F, 0xA132D876, 0, 1}, /* Pro Mahjong Tsuwamono 64 - Jansou Battle ni Chousen (J) [!] */
 	{0x1C37BF54, 0xAC368304, 2, 0}, /* Star Wars Episode I - Racer (U) [t2] */
 	{0x1C5EE088, 0xD32A963D, 1, 0}, /* Star Wars - Shadows of the Empire (U) (Unl) */
 	{0x1C6F7718, 0xCBAC1E7E, 1, 0}, /* GoldenEye 007 (U) [t3] (All Guns Zoom Mode) */
+	{0x1C952873, 0xFDA4238B, 5, 0}, /* Top Gear Rally 2 (U) [f1] (PAL) */
+	{0x1CC06338, 0x87388926, 5, 0}, /* Castlevania - Legacy of Darkness (U) [!] */
 	{0x1CD50DF2, 0x345593AF, 1, 0}, /* Chameleon Twist (U) (V1.0) [t1] */
-	{0x1E0E96E8, 0x4E28826B, 0, 1}, /* Charlie Blast's Territory (U) [!] */
-	{0x1E17A377, 0x9D8C5E86, 0, 3}, /* Beetle Adventure Racing! (U) (M3) [f1] (PAL) */
+	{0x1D4136F3, 0xAF63EEA9, 3, 0}, /* Legend of Zelda, The - Ocarina of Time - Master Quest (E) (GC) [!] */
+	{0x1D82BE21, 0x7EF19C9A, 3, 0}, /* Mario Golf (E) [f1] (Z64-Save) */
+	{0x1E0E96E8, 0x4E28826B, 5, 1}, /* Charlie Blast's Territory (U) [!] */
+	{0x1E12883D, 0xD3B92718, 5, 0}, /* Duke Nukem 64 (F) */
+	{0x1E17A377, 0x9D8C5E86, 5, 3}, /* Beetle Adventure Racing! (U) (M3) [f1] (PAL) */
+	{0x1E22CF2E, 0x42AAC813, 5, 0}, /* Brunswick Circuit Pro Bowling (U) [!] */
 	{0x1E4C4743, 0xFEA2C4D1, 1, 0}, /* Cruis'n Exotica (U) [t1] */
+	{0x1EA26214, 0xE790900F, 5, 0}, /* Turok - Rage Wars (E) [!] */
+	{0x1EDA4DE0, 0x22BF698D, 5, 0}, /* Dexanoid R1 by Protest Design (PD) [b1] */
 	{0x1F95CAAA, 0x047FC22A, 2, 1}, /* Donkey Kong 64 (E) (M4) [f1] (Boot&Save) */
+	{0x1FA056E0, 0xA4B9946A, 5, 0}, /* WinBack (J) (V1.0) [!] */
+	{0x1FB5D932, 0x3BA9481B, 5, 0}, /* Armorines - Project S.W.A.R.M. (U) [!] */
+	{0x1FBAF161, 0x2C1C54F1, 3, 0}, /* 1080 Snowboarding (JU) (M2) [!] */
+	{0x1FBD27A9, 0x6CC3EB42, 5, 0}, /* SPLiT's Nacho64 by SPLiT (PD) */
+	{0x1FC21532, 0x0B6466D4, 5, 0}, /* Rugrats in Paris - The Movie (U) [!] */
+	{0x1FDFCBDC, 0xFCD77D11, 5, 0}, /* Hot Wheels Turbo Racing (U) [t1] */
+	{0x20073BC7, 0x5E3B0111, 5, 0}, /* International Track & Field 2000 (U) [!] */
 	{0x20095B34, 0x343D9E87, 1, 0}, /* Mission Impossible (F) [!] */
 	{0x202A8EE4, 0x83F88B89, 2, 1}, /* Excitebike 64 (E) [!] */
+	{0x204489C1, 0x1286CF2B, 5, 0}, /* Batman Beyond - Return of the Joker (U) [!] */
+	{0x204EC022, 0xB119D185, 5, 0}, /* Tony Hawk's Pro Skater (U) (V1.0) [!] */
+	{0x208A0427, 0xDF465260, 3, 0}, /* New Tetris, The (U) [f1] (PAL) */
+	{0x208A0437, 0x0E53FF5F, 3, 0}, /* New Tetris, The (U) [f2] (PAL) */
+	{0x20B53662, 0x7B61899F, 5, 0}, /* South Park (E) (M3) [!] */
+	{0x20FD0BF1, 0xF5CF1D87, 5, 0}, /* Rat Attack (E) (M6) [!] */
+	{0x21250314, 0xE6A82CB9, 5, 0}, /* FIFA 99 (U) [b1] */
+	{0x2138A076, 0x408AD8B2, 5, 0}, /* ECW Hardcore Revolution (G) [!] */
 	{0x214CAD94, 0xBE1A3B24, 1, 0}, /* Chopper Attack (U) [!] */
+	{0x2153143F, 0x992D6351, 3, 0}, /* New Tetris, The (U) [!] */
+	{0x21910973, 0x0F2E70D2, 5, 0}, /* Extreme-G XG2 (U) [t1] */
 	{0x219191C1, 0x33183C61, 1, 0}, /* Star Wars - Rogue Squadron (E) (M3) (V1.1) [!] */
 	{0x21CD632F, 0x8BCA2AD4, 2, 0}, /* Star Wars Episode I - Racer (U) (Unl) */
+	{0x21F7ABFB, 0x6A8AA7E8, 5, 0}, /* Jeremy McGrath Supercross 2000 (E) [!] */
+	{0x21FF0391, 0x09F141A1, 5, 0}, /* Forsaken 64 (U) [t1] */
+	{0x21FFFD0A, 0xFA0D1D98, 3, 0}, /* Ganbare Nippon! Olympics 2000 (J) [!] */
+	{0x2209094B, 0x2C9559AF, 5, 0}, /* Wayne Gretzky's 3D Hockey (E) (M4) [!] */
+	{0x2209095F, 0xECD28311, 5, 0}, /* Wayne Gretzky's 3D Hockey (E) (M4) [b1] */
 	{0x22212351, 0x4046594B, 1, 0}, /* Sonic Wings Assault (J) [!] */
 	{0x2256ECDA, 0x71AB1B9C, 1, 0}, /* Mission Impossible (E) [!] */
+	{0x22AD2E8E, 0x73CC712C, 4, 0}, /* Command & Conquer (U) [f1] (Z64) */
 	{0x22CEC23C, 0x76A9234F, 2, 0}, /* RR64 - Ridge Racer 64 (widescreen hack) */
-	{0x22E9623F, 0xB60E52AD, 0, 1}, /* Flying Dragon (E) [!] */
-	{0x22F301B6, 0xD0A03C3C, 2, 0}, /* Kirby 64 - The Crystal Shards (U) [b2] */
+	{0x22E9623F, 0xB60E52AD, 5, 1}, /* Flying Dragon (E) [!] */
+	{0x22F301B6, 0xD0A03C3C, 3, 0}, /* Hoshi no Kirby 64 (J) (V1.0) [f1] */
 	{0x2337D8E8, 0x6B8E7CEC, 2, 0}, /* Yoshi's Story (U) (M2) [!] */
+	{0x23749578, 0x80DC58FD, 5, 0}, /* NASCAR 99 (U) [!] */
 	{0x237E73B4, 0xD63B6B37, 1, 0}, /* Bomberman 64 - The Second Attack! (U) [!] */
-	{0x24081000, 0xAD880000, 0, 1}, /* Nushi Tsuri 64 (J) (V1.0) [b1] */
+	{0x2388984C, 0xDA7B3CC5, 5, 0}, /* Turok - Rage Wars (U) (V1.1) [!] */
+	{0x23E39896, 0x73AB48DC, 5, 0}, /* NASCAR 99 (U) [b3] */
+	{0x24081000, 0xAD880000, 5, 1}, /* Nushi Tsuri 64 (J) (V1.0) [b1] */
 	{0x2483F22B, 0x136E025E, 1, 0}, /* Lylat Wars (A) (M3) [!] */
+	{0x24F7EB57, 0x74B3F9F4, 4, 0}, /* NBA Courtside 2 - Featuring Kobe Bryant (U) [hI] */
 	{0x2500267E, 0x2A7EC3CE, 2, 0}, /* RR64 - Ridge Racer 64 (U) [!] */
+	{0x254CF663, 0xDC8131EE, 5, 0}, /* Quake 64 (U) [b1] */
 	{0x255018DF, 0x57D6AE3A, 1, 0}, /* Lode Runner 3-D (U) [!] */
 	{0x2577C7D4, 0xD18FAAAE, 1, 0}, /* Mario Kart 64 (E) (V1.1) [!] */
+	{0x259F7F84, 0x7C9EED26, 5, 0}, /* Batman of the Future - Return of the Joker (E) (M3) [!] */
 	{0x26035CF8, 0x802B9135, 1, 0}, /* Mission Impossible (U) [!] */
+	{0x26211297, 0x97DB4DFC, 4, 0}, /* NBA Courtside 2 - Featuring Kobe Bryant (U) [hI][f1] (PAL) */
 	{0x264D7E5C, 0x18874622, 1, 0}, /* Star Wars - Shadows of the Empire (U) (V1.0) [!] */
+	{0x26647A17, 0x8D3980C3, 3, 0}, /* Mario Golf (U) [t1] */
 	{0x267FBAD5, 0x7593FADC, 1, 0}, /* Super Mario 64 (U) [T+Rus] */
 	{0x26809B20, 0x39A516A4, 1, 1}, /* Airboarder 64 (J) [f1] (PAL) */
+	{0x26E43C40, 0xE11F283C, 5, 0}, /* Attax64 by Pookae (POM '99) (PD) */
 	{0x272B690F, 0xAD0A7A77, 2, 0}, /* Robot Ponkottsu 64 - 7tsu no Umi no Caramel (J) [!] */
 	{0x275A4533, 0xACD94796, 1, 0}, /* Lode Runner 3-D (U) [b1][f1] (PAL) */
+	{0x277B129D, 0xDD3879FF, 5, 0}, /* Holy Magic Century (E) [!] */
+	{0x27A3831D, 0xB505A533, 3, 0}, /* Legend of Zelda, The - Ocarina of Time - Master Quest (E) (GC) [f1] (NTSC) */
 	{0x27C425D0, 0x8C2D99C1, 1, 1}, /* Airboarder 64 (E) [!] */
+	{0x2816D957, 0xA59FF70A, 4, 0}, /* NBA Courtside 2 - Featuring Kobe Bryant (U) [f2] */
 	{0x2829657E, 0xA0621877, 1, 1}, /* Mario Party (U) [!] */
+	{0x2857674D, 0xCC4337DA, 5, 0}, /* Nightmare Creatures (U) [!] */
 	{0x28705FA5, 0xB509690E, 1, 0}, /* Monaco Grand Prix - Racing Simulation 2 (E) (M4) [!] */
 	{0x28768D6D, 0xB379976C, 1, 0}, /* Monaco Grand Prix (U) [!] */
+	{0x2877AC2D, 0xC3DC139A, 5, 0}, /* Racing Simulation 2 (G) [!] */
+	{0x28784622, 0xFFB22985, 5, 0}, /* NFL Quarterback Club 2001 (U) [!] */
 	{0x287AAA27, 0x8C2C02D8, 1, 0}, /* Starshot - Space Circus Fever (E) (M3) [f1] (NTSC100%) */
+	{0x287D601E, 0xABF4F8AE, 5, 0}, /* NHL 99 (E) [!] */
 	{0x28D5562D, 0xE4D5AE50, 0, 1}, /* Uchhannanchan no Hono no Challenger - Denryu IraIra Bou (J) [!] */
-	{0x2952369C, 0xB6E4C3A8, 0, 1}, /* Pokemon Stadium 2 (E) [!] */
+	{0x2952369C, 0xB6E4C3A8, 4, 1}, /* Pokemon Stadium 2 (E) [!] */
 	{0x2954A98F, 0xC2236510, 1, 0}, /* Diddy Kong Racing (U) (M2) (V1.0) [f4] */
-	{0x29A045CE, 0xABA9060E, 0, 1}, /* Hydro Thunder (F) [!] */
-	{0x29A9E7F6, 0x1B90CFCE, 0, 3}, /* Monster Truck Madness 64 (U) [t1] */
-	{0x2A721F06, 0x4097F7B1, 0, 1}, /* World Driver Championship (U) [f1] (PAL) */
-	{0x2A980400, 0x7D805B1C, 0, 1}, /* World Driver Championship (U) [f2] (PAL) */
+	{0x29A045CE, 0xABA9060E, 5, 1}, /* Hydro Thunder (F) [!] */
+	{0x29A9E7F6, 0x1B90CFCE, 5, 3}, /* Monster Truck Madness 64 (U) [t1] */
+	{0x29CE7692, 0x71C58579, 5, 0}, /* NHL Breakaway 98 (E) [!] */
+	{0x2A49018D, 0xD0034A02, 5, 0}, /* Micro Machines 64 Turbo (E) (M5) [!] */
+	{0x2A6B1820, 0x6ABCF466, 5, 0}, /* San Francisco Rush - Extreme Racing (U) (M3) (V1.0) [!] */
+	{0x2A721F06, 0x4097F7B1, 5, 1}, /* World Driver Championship (U) [f1] (PAL) */
+	{0x2A980400, 0x7D805B1C, 5, 1}, /* World Driver Championship (U) [f2] (PAL) */
+	{0x2AD07230, 0x7A0719F7, 5, 0}, /* WCW Mayhem (U) [f1] (PAL) */
 	{0x2AF9B65C, 0x85E2A2D7, 1, 0}, /* MRC - Multi Racing Championship (U) [!] */
-	{0x2B38AEC0, 0x6350B810, 0, 1}, /* Bug's Life, A (F) [!] */
+	{0x2B38AEC0, 0x6350B810, 5, 1}, /* Bug's Life, A (F) [!] */
 	{0x2B4F4EFB, 0x43C511FE, 1, 0}, /* Tom and Jerry in Fists of Furry (E) (M6) [!] */
+	{0x2B6FA7C0, 0x09A71225, 5, 0}, /* Clay Fighter 63 1-3 (Beta) [!] */
+	{0x2BC1FCF2, 0x7B9A0DF4, 5, 0}, /* Shadowgate 64 - Trials Of The Four Towers (E) (M3) (Fre-Ger-Dut) [!] */
 	{0x2BCCF9C4, 0x403D9F6F, 1, 0}, /* Choro Q 64 (J) [!] */
+	{0x2C3E19BD, 0x5113EE5E, 5, 0}, /* WCW vs. nWo - World Tour (U) (V1.0) [!] */
+	{0x2C739EAC, 0x9EF77726, 5, 0}, /* Doom 64 (E) [!] */
+	{0x2CBB127F, 0x09C2BFD8, 5, 0}, /* Supercross 2000 (E) (M3) [!] */
 	{0x2CE75AEF, 0xE16825BC, 2, 0}, /* Perfect Dark (U) (Debug) (2000-03-22) [!] */
+	{0x2CEEE754, 0x31B69DBE, 5, 0}, /* Armorines - Project S.W.A.R.M. (G) [f1] (NTSC) */
+	{0x2D03FD5B, 0xD5C096D5, 5, 0}, /* Bust-A-Move 2 - Arcade Edition (U) [b2] */
 	{0x2D21C57B, 0x8FE4C58C, 1, 0}, /* Worms - Armageddon (E) (M6) [!] */
 	{0x2D56F77B, 0xCBE813FC, 1, 0}, /* All Star Tennis '99 (U) [f1] (PAL) */
+	{0x2DC4FFCC, 0xC8FF5A21, 5, 0}, /* Aidyn Chronicles - The First Mage (E) [!] */
 	{0x2DCFCA60, 0x8354B147, 2, 0}, /* Yoshi Story (J) [!] */
+	{0x2E0E7749, 0xB8B49D59, 5, 0}, /* Turok 2 - Seeds of Evil (E) (M4) [!] */
 	{0x2E341C3D, 0x5AC8DEA3, 1, 0}, /* All Star Tennis '99 (E) (M5) [f3] (NTSC) */
 	{0x2E359339, 0x3FA5EDA6, 1, 0}, /* Chopper Attack (E) [!] */
+	{0x2E7E893C, 0x4E68B642, 5, 0}, /* Absolute Crap #2 by Lem (PD) */
+	{0x2E955ECD, 0xF3000884, 5, 0}, /* Milo's Astro Lanes (U) [!] */
 	{0x2EF4D519, 0xC64A0C5E, 1, 0}, /* Snow Speeder (J) [!] */
-	{0x2F493DD0, 0x2E64DFD9, 0, 1}, /* Resident Evil 2 (U) (V1.0) [!] */
+	{0x2F493DD0, 0x2E64DFD9, 3, 1}, /* Resident Evil 2 (U) (V1.0) [!] */
 	{0x2F57C9F7, 0xF1E29CA6, 1, 0}, /* Vivid Dolls (Aleck64) */
-	{0x2FE62885, 0xF6853DAF, 0, 1}, /* Bug's Life, A (U) [b1][f1] (PAL) */
+	{0x2F7009DD, 0xFC3BAC53, 5, 0}, /* Turok - Dinosaur Hunter (E) (V1.0) [!] */
+	{0x2F700DCD, 0x176CC5C9, 5, 0}, /* Turok - Dinosaur Hunter (E) (V1.1) [!] */
+	{0x2F70F10D, 0x5C4187FF, 5, 0}, /* Turok - Dinosaur Hunter (U) (V1.0) (Analog Movement Controls_1.01 - No Invert) */
+	{0x2FC5C34C, 0x7A05CC9D, 5, 0}, /* Hyper Olympics in Nagano 64 (J) [!] */
+	{0x2FDAA221, 0xA588A7CE, 5, 0}, /* Virtual Chess 64 (E) (M6) [!] */
+	{0x2FE62885, 0xF6853DAF, 5, 1}, /* Bug's Life, A (U) [b1][f1] (PAL) */
 	{0x2FEB152B, 0x9C205EA5, 1, 0}, /* Chou Snobow Kids (J) [f1] (PAL) */
 	{0x3015A8AD, 0x8CEAF5F8, 1, 0}, /* All Star Tennis '99 (E) (M5) [f1] (NTSC) */
 	{0x305AB328, 0xF72F632A, 1, 0}, /* Star Fox 64 (J) (V1.0) [t1] (Boost) */
-	{0x308BC746, 0xA229B775, 0, 1}, /* Nintendo All-Star! Dairantou Smash Brothers (J) [f1] */
-	{0x308DFEC8, 0xCE2EB5F6, 0, 1}, /* World Driver Championship (U) [!] */
+	{0x306B3375, 0x05F4E698, 5, 0}, /* Alleycat 64 by Dosin (POM '99) (PD) */
+	{0x308BC746, 0xA229B775, 3, 1}, /* Nintendo All-Star! Dairantou Smash Brothers (J) [f1] */
+	{0x308DFEC8, 0xCE2EB5F6, 5, 1}, /* World Driver Championship (U) [!] */
+	{0x30B6A6AB, 0x319EFD09, 5, 0}, /* International Superstar Soccer 2000 (U) (M2) [f1] (PAL) */
 	{0x30C7AC50, 0x7704072D, 2, 0}, /* Conker's Bad Fur Day (U) [!] */
+	{0x30E6FE79, 0x3EEA5386, 5, 0}, /* Mandelbrot Zoomer by RedBox (PD) */
+	{0x30EAD54F, 0x31620BF6, 5, 0}, /* NFL Blitz - Special Edition (U) [!] */
 	{0x31100ADC, 0x86E97D63, 1, 0}, /* Star Soldier - Vanishing Earth (J) [t1] */
 	{0x312E2FC5, 0xCB76AB4D, 2, 0}, /* Cruis'n World (E) [b1] */
 	{0x315C7466, 0x3A453265, 1, 0}, /* Star Soldier - Vanishing Earth Arcade (Aleck64) */
 	{0x31739C69, 0xA99E3CB2, 2, 1}, /* Donkey Kong 64 - Tag Anywhere (V5) (U) */
-	{0x31E33A96, 0x2744267B, 0, 1}, /* Bug's Life, A (G) [f1] (NTSC) */
-	{0x32CA974B, 0xB2C29C50, 0, 1}, /* Duke Nukem - ZER0 H0UR (F) [!] */
-	{0x32EFC7CB, 0xC3EA3F20, 0, 1}, /* Fighting Force 64 (U) [!] */
+	{0x319093EC, 0x0FC209EF, 5, 0}, /* Off Road Challenge (U) [!] */
+	{0x31E33A96, 0x2744267B, 5, 1}, /* Bug's Life, A (G) [f1] (NTSC) */
+	{0x322EF540, 0x38D316EB, 5, 0}, /* Bust-A-Move 2 - Arcade Edition (U) [b3] */
+	{0x3261D429, 0x70AF148E, 5, 0}, /* Fox Sports College Hoops '99 (U) [f1] (PAL) */
+	{0x3261D479, 0xED0DBC25, 5, 0}, /* Fox Sports College Hoops '99 (U) [!] */
+	{0x32CA974B, 0xB2C29C50, 5, 1}, /* Duke Nukem - ZER0 H0UR (F) [!] */
+	{0x32EFC7CB, 0xC3EA3F20, 5, 1}, /* Fighting Force 64 (U) [!] */
+	{0x336364A0, 0x06C8D5BF, 5, 0}, /* International Superstar Soccer 2000 (E) (M2) (Eng-Ger) [!] */
+	{0x337F24EE, 0x73A807D9, 5, 0}, /* WinBack - Covert Operations (U) [f1] (PAL) */
+	{0x33828616, 0x933456E0, 5, 0}, /* Space Invaders (U) [t1] */
+	{0x33A275A4, 0xB8504459, 5, 0}, /* WWF - War Zone (E) [!] */
+	{0x33BE8CD6, 0xEC186912, 5, 0}, /* WCW Mayhem (U) [!] */
 	{0x33E61153, 0x97A2E2C5, 2, 0}, /* Cruis'n World (E) (V1.1) [!] */
-	{0x3409CEB6, 0xCEC8517A, 0, 1}, /* Super Smash Bros. (U) [f1] */
+	{0x3409CEB6, 0xCEC8517A, 3, 1}, /* Super Smash Bros. (U) [f1] */
 	{0x34AEB154, 0xA4253B86, 2, 0}, /* Conker's Bad Fur Day (U) [T+Spa1.1_Blade133bo] */
 	{0x34DBB6CF, 0xEA06789D, 1, 0}, /* Earthworm Jim 3D (U) [T+Rus] */
+	{0x356130AD, 0x29367E56, 5, 0}, /* NBA Pro 99 (E) [f1] (NTSC) */
 	{0x35D13E0D, 0xE8652252, 1, 0}, /* All Star Tennis '99 (U) [f2] (PAL) */
 	{0x35D9BA0C, 0xDF485586, 1, 0}, /* Rally '99 (J) [!] */
-	{0x35FF8F1A, 0x6E79E3BE, 0, 1}, /* Hiryuu no Ken Twin (J) [!] */
+	{0x35F51C8E, 0x39EF72B8, 5, 0}, /* WinBack - Covert Operations (U) [t1] */
+	{0x35F53383, 0x0C8D0AE4, 3, 0}, /* 1080 Snowboarding (JU) (M2) [ba] */
+	{0x35FF8F1A, 0x6E79E3BE, 5, 1}, /* Hiryuu no Ken Twin (J) [!] */
+	{0x361E1288, 0x7A26BE5F, 4, 0}, /* WWF No Mercy (U) (V1.0) [t1] */
+	{0x36281F23, 0x009756CF, 4, 0}, /* Ken Griffey Jr.'s Slugfest (U) [!] */
+	{0x364C4ADC, 0xD3050993, 5, 0}, /* Bust-A-Move 3 DX (E) [b1] */
 	{0x369B314B, 0xE7780D04, 2, 0}, /* Yoshi Story (J) [t1] */
+	{0x36ACBA9B, 0xF28D4D94, 5, 0}, /* NBA In the Zone '98 (J) [!] */
 	{0x36F1C74B, 0xF2029939, 1, 0}, /* Fighter's Destiny (E) [!] */
 	{0x36F22FBF, 0x318912F2, 1, 0}, /* 64 Hanafuda - Tenshi no Yakusoku (J) [!] */
+	{0x36FA35EB, 0xE85E2E36, 5, 0}, /* NFL Blitz 2001 (U) [!] */
 	{0x373F5889, 0x9A6CA80A, 2, 0}, /* Conker's Bad Fur Day (E) [!] */
+	{0x37463412, 0xEAC5388D, 5, 0}, /* Space Dynamites (J) [!] */
 	{0x37B52113, 0x3A77A655, 2, 0}, /* PD Ultraman Battle Collection 64 (J) [f1] (PAL) */
+	{0x37FA8F16, 0x5F824D37, 5, 0}, /* Turok 3 - Shadow of Oblivion (E) (Beta) (2000-06-06) */
 	{0x38112EC7, 0xE91410C3, 1, 0}, /* Mickey's Speedway USA (U) [t1] */
-	{0x38186DAF, 0x232AE3D8, 0, 1}, /* Pokemon Snap (U) [f2] (Save-PAL) */
+	{0x38186DAF, 0x232AE3D8, 4, 1}, /* Pokemon Snap (U) [f2] (Save-PAL) */
 	{0x38442634, 0x66B3F060, 1, 0}, /* F-1 World Grand Prix (G) [!] */
-	{0x39119872, 0x07722E9F, 0, 1}, /* Pokemon Snap Station (U) [!] */
-	{0x3918834A, 0x15B50C29, 0, 1}, /* Razor Freestyle Scooter (U) [!] */
-	{0x3925D625, 0x8C83C75E, 0, 1}, /* Madden NFL 99 (E) [!] */
+	{0x39119872, 0x07722E9F, 4, 1}, /* Pokemon Snap Station (U) [!] */
+	{0x3918834A, 0x15B50C29, 5, 1}, /* Razor Freestyle Scooter (U) [!] */
+	{0x3925D625, 0x8C83C75E, 5, 1}, /* Madden NFL 99 (E) [!] */
+	{0x392A0C42, 0xB790E77D, 5, 0}, /* Tom Clancy's Rainbow Six (U) [!] */
 	{0x395E91DF, 0x441D95C5, 2, 0}, /* Yoshi's Story (U) (M2) [b4] */
+	{0x396F5ADD, 0x6693ECA7, 5, 0}, /* WCW Backstage Assault (U) [!] */
+	{0x3983D1A9, 0x2004158C, 3, 0}, /* F-ZERO X (U) (DXP Track Pack Hack) */
+	{0x399B9B81, 0xD533AD11, 5, 0}, /* Extreme-G XG2 (J) [!] */
+	{0x39CE39C1, 0x04271200, 5, 0}, /* Asteroids Hyper 64 (U) [o1][f1] (PAL) */
+	{0x39F60C11, 0xAB2EBA7D, 5, 0}, /* Power Rangers - Lightspeed Rescue (E) [!] */
 	{0x3A03E50F, 0xE78D1CA7, 1, 0}, /* GoldenEye 007 (U) [T+Spa2.0_Sogun&IlDucci] */
+	{0x3A089BBC, 0x54AB2C06, 5, 0}, /* Berney Must Die! by Nop_ (POM '99) (PD) */
 	{0x3A3FA519, 0x9595CD82, 2, 0}, /* Mario Tennis 64 (J) [f1] (Country Check) */
-	{0x3A4760B5, 0x2D74D410, 0, 1}, /* Shadow Man (U) [!] */
-	{0x3A4B5938, 0xA26F989D, 0, 1}, /* Wonder Project J2 - Koruro no Mori no Jozet (J) [T-Eng0.05] */
+	{0x3A4760B5, 0x2D74D410, 5, 1}, /* Shadow Man (U) [!] */
+	{0x3A4B5938, 0xA26F989D, 5, 1}, /* Wonder Project J2 - Koruro no Mori no Jozet (J) [T-Eng0.05] */
 	{0x3A595B0E, 0xF8788AA6, 1, 0}, /* Baku Bomberman (J) [t1] */
 	{0x3A6C42B5, 0x1ACADA1B, 2, 0}, /* Mario Tennis 64 (J) [!] */
 	{0x3A6F8C6B, 0x2897BAEB, 1, 0}, /* Indiana Jones and the Infernal Machine (E) (Unreleased) */
-	{0x3BA7CDDC, 0x464E52A0, 0, 1}, /* Mario Story (J) [!] */
+	{0x3B941695, 0xF90A5EEB, 5, 0}, /* 007 - The World is Not Enough (E) (M3) [!] */
+	{0x3BA7CDDC, 0x464E52A0, 4, 1}, /* Mario Story (J) [!] */
 	{0x3C059038, 0xC8BF2182, 1, 0}, /* V-Rally Edition 99 (U) [!] */
 	{0x3C1FDABE, 0x02A4E0BA, 1, 0}, /* Tetrisphere (U) [!] */
+	{0x3C2AC7FA, 0x72BC3A5F, 5, 0}, /* Buck Bumble (U) [f1] (PAL) */
+	{0x3C2B07FC, 0x8C6AC97B, 5, 0}, /* Buck Bumble (U) [b1][t1] */
+	{0x3C7AEE05, 0x56099CB6, 5, 0}, /* Dexanoid R1 by Protest Design (PD) [f2] (PAL) */
+	{0x3CC77150, 0x21CDB987, 5, 0}, /* Armorines - Project S.W.A.R.M. (E) [!] */
+	{0x3CECBCB8, 0x6126BF07, 5, 0}, /* F1 Racing Championship (E) (M5) [!] */
 	{0x3D02989B, 0xD4A381E2, 1, 1}, /* Star Wars Episode I - Battle for Naboo (U) [!] */
-	{0x3D615CF5, 0x6984930A, 0, 3}, /* BattleTanx (U) [b1][t1] */
-	{0x3DF17480, 0x193DED5A, 0, 3}, /* Donald Duck - Quack Attack (E) (M5) [!] */
+	{0x3D6044AB, 0x46768D77, 5, 0}, /* NFL Blitz (U) [f1] (PAL) */
+	{0x3D615CF5, 0x6984930A, 5, 3}, /* BattleTanx (U) [b1][t1] */
+	{0x3DF17480, 0x193DED5A, 5, 3}, /* Donald Duck - Quack Attack (E) (M5) [!] */
+	{0x3E198D9E, 0xF2E1267E, 5, 0}, /* Paperboy (U) [!] */
 	{0x3E5055B6, 0x2E92DA52, 1, 0}, /* Mario Kart 64 (U) [!] */
+	{0x3E6250B2, 0x12F5155C, 5, 0}, /* Spider-Man (U) [t1] */
+	{0x3EB2E6F3, 0x062F9EFE, 4, 0}, /* Pokemon Puzzle League (F) [!] */
+	{0x3EDC7E12, 0xE26C1CC9, 5, 0}, /* Gex 3 - Deep Cover Gecko (U) [!] */
+	{0x3F16568F, 0x37D93603, 4, 0}, /* NBA Courtside 2 - Featuring Kobe Bryant (U) [f1] (PAL) */
 	{0x3F245305, 0xFC0B74AA, 1, 0}, /* Pikachu Genki Dechu (J) [!] */
+	{0x3F462D42, 0x93AE9238, 5, 0}, /* Midway's Greatest Arcade Hits Volume 1 (U) [b2] */
 	{0x3F47EEA0, 0x5DDF7A3C, 1, 0}, /* AeroGauge (J) (V1.0) (Kiosk Demo) [b1] */
-	{0x3F4AFB7B, 0x2D24C8F8, 0, 1}, /* Bug's Life, A (U) [t1] */
-	{0x3FC42B3E, 0xCED602E6, 0, 1}, /* Pokemon Stadium (U) (V1.1) [b1][f1] */
-	{0x3FF65EDD, 0x0F8158B0, 0, 1}, /* Pokemon Snap (U) [f1] (Save) */
-	{0x3FFE80F4, 0xA7C15F7E, 0, 1}, /* NBA Showtime - NBA on NBC (U) [!] */
+	{0x3F4AFB7B, 0x2D24C8F8, 5, 1}, /* Bug's Life, A (U) [t1] */
+	{0x3F66A9D9, 0x9BCB5B00, 5, 0}, /* Defi au Tetris Magique (F) [!] */
+	{0x3F84EB47, 0x141964BF, 5, 0}, /* Duke Nukem 64 (U) [b1] */
+	{0x3FC42B3E, 0xCED602E6, 4, 1}, /* Pokemon Stadium (U) (V1.1) [b1][f1] */
+	{0x3FF65EDD, 0x0F8158B0, 4, 1}, /* Pokemon Snap (U) [f1] (Save) */
+	{0x3FFE80F4, 0xA7C15F7E, 5, 1}, /* NBA Showtime - NBA on NBC (U) [!] */
+	{0x40066883, 0x9375D98F, 5, 0}, /* Aidyn Chronicles - The First Mage (U) (Beta) (2000-02-10) */
 	{0x40CA1EC9, 0x8CC292D4, 1, 0}, /* Mario Kart 64 (U) [T+Spa1.1_Blade133bo] */
-	{0x412D7090, 0xCEDABAC3, 0, 1}, /* Pocket Monsters Snap (J) [f2] (GameShark) */
+	{0x40D5D2DE, 0x78489F0F, 5, 0}, /* Rugrats in Paris - The Movie (U) [T+Spa0.10] */
+	{0x412D7090, 0xCEDABAC3, 4, 1}, /* Pocket Monsters Snap (J) [f2] (GameShark) */
+	{0x412E02B8, 0x51A57E8E, 5, 0}, /* Puzzle Bobble 64 (J) [f2] (PAL) */
+	{0x41380792, 0xA167E045, 5, 0}, /* Polaris SnoCross (U) [!] */
 	{0x4147B091, 0x63251060, 1, 0}, /* Star Wars - Shadows of the Empire (U) (V1.1) [!] */
+	{0x417DD4F4, 0x1B482FE2, 5, 0}, /* Mortal Kombat 4 (U) [!] */
+	{0x417DD7F4, 0xC95B6E9E, 5, 0}, /* Mortal Kombat 4 (U) [t2] (Hit Anywhere) */
 	{0x418BDA98, 0x248A0F58, 1, 1}, /* Mischief Makers (E) [!] */
 	{0x4191BA80, 0x41C5E21A, 1, 0}, /* Chameleon Twist (E) [f1] (NTSC) */
-	{0x41D44009, 0x5E94483F, 0, 1}, /* California Speed (U) [f2] (PAL) */
+	{0x41B25DC4, 0x1B726786, 5, 0}, /* Automobili Lamborghini (U) [!] */
+	{0x41D44009, 0x5E94483F, 5, 1}, /* California Speed (U) [f2] (PAL) */
 	{0x41F2B98F, 0xB458B466, 2, 0}, /* Perfect Dark (U) (V1.1) [!] */
-	{0x42011E1B, 0xE3552DB5, 0, 1}, /* Pokemon Stadium (G) [!] */
-	{0x422D29E1, 0xC1FB33F3, 0, 3}, /* Road Rash 64 (U) [f1] (PAL) */
+	{0x42011E1B, 0xE3552DB5, 4, 1}, /* Pokemon Stadium (G) [!] */
+	{0x4222D89F, 0xAFE0B637, 5, 0}, /* Bust-A-Move '99 (U) [!] */
+	{0x422D29E1, 0xC1FB33F3, 5, 3}, /* Road Rash 64 (U) [f1] (PAL) */
+	{0x423E96F4, 0xCE88F05B, 5, 0}, /* Doom 64 (U) (V1.1) [!] */
 	{0x4248BA87, 0x99BE605D, 1, 0}, /* Kuru Kuru Fever (Aleck64) */
-	{0x4252A5AD, 0xAE6FBF4E, 0, 1}, /* Goemon's Great Adventure (U) [!] */
-	{0x439B7E7E, 0xC1A1495D, 0, 1}, /* Pokemon Stadium 2 (G) [!] */
+	{0x4252A5AD, 0xAE6FBF4E, 5, 1}, /* Goemon's Great Adventure (U) [!] */
+	{0x42CF5EA3, 0x9A1334DF, 4, 0}, /* StarCraft 64 (E) [!] */
+	{0x42EDB4BB, 0xDEA42760, 5, 0}, /* South Park (U) [f1] (PAL) */
+	{0x438CEBDC, 0x44C1837C, 5, 0}, /* Golden Nugget 64 (U) [b3][f1] (PAL) */
+	{0x439B7E7E, 0xC1A1495D, 4, 1}, /* Pokemon Stadium 2 (G) [!] */
+	{0x43D67345, 0xA60D5D3D, 3, 0}, /* New Tetris, The (U) [f3] (PAL) */
+	{0x43EFB5BB, 0xD8C62E2B, 5, 0}, /* Alienstyle Intro by Renderman (PD) [a1] */
 	{0x440355A4, 0x869CE5F9, 1, 0}, /* AeroGauge (E) (M3) [f1] (NTSC) */
+	{0x44127A31, 0x6D341229, 5, 0}, /* All-Star Baseball 2000 (U) [f1] (PAL) */
+	{0x441768D0, 0x7D73F24F, 5, 0}, /* NHL Breakaway 99 (U) [!] */
+	{0x4445612B, 0xF8CC9F8B, 5, 0}, /* Gex 64 - Enter the Gecko (U) [f1] (PAL) */
 	{0x4446FDD6, 0xE3788208, 1, 0}, /* Bomberman Hero (U) [!] */
 	{0x44995484, 0x20A5FC5E, 1, 0}, /* Wave Race 64 (J) (V1.1) [!] */
+	{0x44C54A0B, 0x22C0B63A, 5, 0}, /* Vigilante 8 (U) [f2] (PAL) */
+	{0x451ACA0F, 0x7863BC8A, 5, 0}, /* Rugrats - Die grosse Schatzsuche (G) [!] */
+	{0x4537BDFF, 0xD1ECB425, 5, 0}, /* VNES64 V0.1 by Jean-Luc Picard (POM '98) (PD) */
 	{0x4578A055, 0x3F31815D, 1, 0}, /* Mario Kart 64 (U) [T+Ita1.0_Rulesless] */
-	{0x457B9CD9, 0x09C55352, 0, 1}, /* Ganbare Goemon - Derodero Douchuu Obake Tenkomori (J) [!] */
+	{0x457B9CD9, 0x09C55352, 3, 1}, /* Ganbare Goemon - Derodero Douchuu Obake Tenkomori (J) [!] */
 	{0x45C59BC3, 0xD4C62468, 1, 1}, /* Mario Party (E) (M3) [T+Spa1.0_PacoChan] */
 	{0x46039FB4, 0x0337822C, 2, 0}, /* Kirby 64 - The Crystal Shards (U) [!] */
 	{0x465035CA, 0xC6DE1A09, 1, 0}, /* Mario Kart 64 (U) [t1] */
+	{0x4690FB1C, 0x4CD56D44, 5, 0}, /* Golden Nugget 64 (U) [!] */
 	{0x46A3F7AF, 0x0F7591D0, 1, 0}, /* Cruis'n Exotica (U) [!] */
+	{0x46C6F185, 0xE13841C8, 5, 0}, /* Jeremy McGrath Supercross 2000 (U) [f1] */
+	{0x46F3248B, 0x534F2F61, 5, 0}, /* Virtual Chess 64 (U) (M3) [f1] (PAL) */
+	{0x470112E9, 0x53C66CB4, 5, 0}, /* Xeno Crisis (A) */
 	{0x4795217F, 0x63D42538, 1, 0}, /* AeroGauge (J) (V1.1) [f1] (PAL) */
 	{0x47F09853, 0x29CCE24F, 1, 0}, /* Space Station Silicon Valley (U) [f1] (PAL) */
-	{0x48176863, 0xE1829A22, 0, 3}, /* Road Rash 64 (U) [t1] */
+	{0x48176863, 0xE1829A22, 5, 3}, /* Road Rash 64 (U) [t1] */
+	{0x485256FF, 0xCF6DF912, 3, 0}, /* F-ZERO X (U) [T+Por0.99_byftr] */
+	{0x486BF335, 0x034DCC81, 5, 0}, /* Tom Clancy's Rainbow Six (F) [!] */
+	{0x4875AF3D, 0x9A66D3A2, 5, 0}, /* Tom Clancy's Rainbow Six (E) [!] */
+	{0x49088A11, 0x6494957E, 5, 0}, /* Turok 2 - Seeds of Evil (U) (V1.0) [!] */
 	{0x490A59F2, 0x22BC515E, 1, 0}, /* Super Mario 64 (U) [T+Ita2.0final_beta2_Rulesless] */
 	{0x492B9DE8, 0xC6CCC81C, 1, 0}, /* Earthworm Jim 3D (E) (M6) [!] */
 	{0x492F4B61, 0x04E5146A, 1, 0}, /* Wave Race 64 (U) (V1.1) [!] */
-	{0x4998DDBB, 0xF7B7AEBC, 0, 1}, /* Nuclear Strike 64 (U) [!] */
+	{0x4998DDBB, 0xF7B7AEBC, 5, 1}, /* Nuclear Strike 64 (U) [!] */
 	{0x49D83BB9, 0x20CC4064, 0, 1}, /* Nushi Tsuri 64 (J) (V1.0) [b5] */
 	{0x49E46C2D, 0x7B1A110C, 1, 0}, /* Fighting Cup (J) [!] */
-	{0x4B34DF0B, 0x5899C0FE, 0, 1}, /* Pokemon Snap Station (U) [f1] */
-	{0x4C115008, 0x9F124960, 0, 1}, /* Pokemon Stadium (S) [f1] */
-	{0x4C261323, 0x4F295E1A, 0, 1}, /* Disney's Tarzan (G) [!] */
+	{0x4A1CD153, 0xD830AEF8, 4, 0}, /* Pokemon Puzzle League (E) [!] */
+	{0x4A997C74, 0xE2087F99, 5, 0}, /* Knife Edge - Nose Gunner (E) [!] */
+	{0x4B34DF0B, 0x5899C0FE, 4, 1}, /* Pokemon Snap Station (U) [f1] */
+	{0x4B629EF4, 0x99B21D9B, 5, 0}, /* NFL Quarterback Club 98 (E) [!] */
+	{0x4BBBA2E2, 0x8BF3BBB2, 5, 0}, /* Puzzle Master 64 by Michael Searl (PD) */
+	{0x4BCDFF47, 0xAAA3AF8F, 5, 0}, /* Castlevania (U) (V1.2) [!] */
+	{0x4C115008, 0x9F124960, 4, 1}, /* Pokemon Stadium (S) [f1] */
+	{0x4C261323, 0x4F295E1A, 5, 1}, /* Disney's Tarzan (G) [!] */
 	{0x4C2B343C, 0x7249BAFF, 1, 0}, /* Rally '99 (J) [f1] (PAL) */
+	{0x4C304819, 0x2CBE7573, 5, 0}, /* 3DS Model Conversion by Snake (PD) */
+	{0x4C52BBB2, 0xCEAB0F6B, 5, 0}, /* Army Men - Air Combat (U) [!] */
 	{0x4D0224A5, 0x1BEB5794, 1, 0}, /* V-Rally Edition 99 (J) [!] */
 	{0x4D2B5318, 0x47DB5316, 1, 0}, /* Glover (E) (M3) [f1] (NTSC) */
+	{0x4D3ADFDA, 0x7598FCAE, 5, 0}, /* Rugrats - Treasure Hunt (E) [!] */
+	{0x4D3E622E, 0x9B828B4E, 3, 0}, /* F-ZERO X (J) [!] */
 	{0x4D486681, 0xAB7D9245, 1, 0}, /* Star Wars - Shadows of the Empire (E) [!] */
+	{0x4D79D316, 0xE8501B33, 5, 0}, /* Transformers - Beast Wars Transmetal (U) [!] */
 	{0x4D9C55B6, 0x85E58D87, 1, 0}, /* Mario Kart 64 (U) (Super W00ting Hack) */
+	{0x4DB05DC4, 0x28DBF801, 5, 0}, /* Automobili Lamborghini (U) [b1] */
 	{0x4DD7ED54, 0x74F9287D, 1, 0}, /* Star Wars - Shadows of the Empire (U) (V1.2) [!] */
 	{0x4E17004A, 0x259E946C, 2, 0}, /* RR64 - Ridge Racer 64 (U) [f1] (PAL) */
 	{0x4E30BD3A, 0xB77D6DFB, 2, 0}, /* Doraemon 2 - Nobita to Hikari no Shinden (J) [b2] */
-	{0x4E4A7643, 0xA37439D7, 0, 1}, /* Virtual Pool 64 (U) [!] */
+	{0x4E4A7643, 0xA37439D7, 5, 1}, /* Virtual Pool 64 (U) [!] */
+	{0x4E4B0640, 0x1B49BCFB, 4, 0}, /* WWF No Mercy (U) (V1.0) [!] */
+	{0x4E69B487, 0xFE18E290, 5, 0}, /* NBA Hangtime (U) [!] */
 	{0x4EAA3D0E, 0x74757C24, 1, 0}, /* Super Mario 64 (J) [!] */
-	{0x4EBFDD33, 0x664C9D84, 0, 1}, /* Tigger's Honey Hunt (U) [!] */
+	{0x4EBFDD33, 0x664C9D84, 4, 1}, /* Tigger's Honey Hunt (U) [!] */
 	{0x4ECEB1DE, 0x552B6E88, 2, 0}, /* Doraemon 2 - Nobita to Hikari no Shinden (J) [t1] */
 	{0x4EF87A50, 0x975A7CC7, 1, 0}, /* Tetrisphere (U) [t1] */
-	{0x4F1E88F7, 0x4A5A3F96, 0, 1}, /* Wonder Project J2 - Koruro no Mori no Jozet (J) [T+Eng1.0_Ryu] */
+	{0x4F1E88F7, 0x4A5A3F96, 5, 1}, /* Wonder Project J2 - Koruro no Mori no Jozet (J) [T+Eng1.0_Ryu] */
 	{0x4F29474F, 0x30CB707A, 1, 0}, /* Kakutou Denshou - F-Cup Maniax (J) [!] */
-	{0x4F8B1784, 0x763A4E04, 0, 1}, /* Quake II (U) [f1] (PAL) */
-	{0x4FF5976F, 0xACF559D8, 0, 1}, /* Pokemon Snap (E) [!] */
+	{0x4F8AA5EC, 0x1E6E72DE, 5, 0}, /* NBA In the Zone 2000 (U) [f1] (PAL) */
+	{0x4F8AFC3A, 0xF7912DF2, 5, 0}, /* South Park Rally (E) [!] */
+	{0x4F8B1784, 0x763A4E04, 5, 1}, /* Quake II (U) [f1] (PAL) */
+	{0x4FAFC64B, 0xB7DBE63A, 5, 0}, /* Vigilante 8 (U) [f1] (PAL) */
+	{0x4FF5976F, 0xACF559D8, 4, 1}, /* Pokemon Snap (E) [!] */
 	{0x5001CF4F, 0xF30CB3BD, 2, 0}, /* Mario Tennis (U) [!] */
 	{0x503EA760, 0xE1300E96, 1, 0}, /* Cruis'n USA (E) [!] */
+	{0x5129B6DA, 0x9DEF3C8C, 5, 0}, /* Namco Museum 64 (U) [!] */
 	{0x514B6900, 0xB4B19881, 2, 0}, /* Banjo to Kazooie no Daibouken 2 (J) [!] */
 	{0x5168D520, 0xCA5FCD0D, 1, 0}, /* Banjo to Kazooie no Daibouken (J) [!] */
 	{0x51938192, 0xBD4A98A1, 1, 0}, /* Glover (U) [t1] */
-	{0x51D29418, 0xD5B46AE3, 0, 1}, /* San Francisco Rush 2049 (E) (M6) [!] */
-	{0x522409D3, 0x9340EBFF, 0, 3}, /* Beetle Adventure Racing! (U) (M3) [t2] */
+	{0x519EA4E1, 0xEB7584E8, 5, 0}, /* King Hill 64 - Extreme Snowboarding (J) [!] */
+	{0x51D29418, 0xD5B46AE3, 5, 1}, /* San Francisco Rush 2049 (E) (M6) [!] */
+	{0x522409D3, 0x9340EBFF, 5, 3}, /* Beetle Adventure Racing! (U) (M3) [t2] */
+	{0x5242DFBC, 0x2FDE6D42, 4, 0}, /* Legend of Zelda, The - Majora's Mask (U) [T+Ita2.0_Rulesless] */
 	{0x5243B915, 0xBE7743B1, 1, 0}, /* PGA European Tour (E) (M5) [f1] (NTSC) */
+	{0x529AA985, 0xA85509A3, 5, 0}, /* Re-Volt (U) [f1] (Country Check) */
+	{0x52A3CF47, 0x4EC13BFC, 5, 0}, /* NFL Quarterback Club 99 (E) [!] */
 	{0x52F78805, 0x8B8FCAB7, 1, 0}, /* Fighter's Destiny (U) [!] */
 	{0x5306CF45, 0xCBC49250, 1, 0}, /* Cruis'n USA (U) (V1.1) [!] */
+	{0x5318786C, 0x994249C6, 5, 0}, /* Doom 64: Complete Edition (Doom 64 Hack) */
 	{0x5326696F, 0xFE9A99C3, 1, 1}, /* Body Harvest (U) [!] */
+	{0x5354631C, 0x03A2DEF0, 4, 0}, /* Legend of Zelda, The - Majora's Mask (U) [!] */
+	{0x53575A75, 0x54573214, 5, 0}, /* Re-Volt (U) [f2] (PAL) */
 	{0x535DF3E2, 0x609789F1, 1, 3}, /* Wave Race 64 - Shindou Edition (J) (V1.2) [!] */
+	{0x53CCAD28, 0xAEA6EDA2, 5, 0}, /* F1 Racing Championship (B) (M2) [!] */
 	{0x53D440E7, 0x7519B011, 1, 0}, /* Diddy Kong Racing (U) (M2) (V1.0) [!] */
+	{0x53D93EA2, 0xB88836C6, 5, 0}, /* Puzzle Bobble 64 (J) [f1] (PAL) */
 	{0x53ED2DC4, 0x06258002, 2, 0}, /* Star Wars Episode I - Racer (E) (M3) [!] */
+	{0x5402C27E, 0x60021F86, 5, 0}, /* Sporting Clays by Charles Doty (PD) [a1] */
 	{0x540F359D, 0xFF327745, 1, 0}, /* GoldenEye 007 (E) [t1] (Rapid Fire) */
-	{0x54310E7D, 0x6B5430D8, 0, 1}, /* Wipeout 64 (E) [!] */
-	{0x559A0FD3, 0x897F777C, 0, 3}, /* Beetle Adventure Racing! (U) (M3) [t1] */
+	{0x54310E7D, 0x6B5430D8, 5, 1}, /* Wipeout 64 (E) [!] */
+	{0x5446C6EF, 0xE18E47BB, 5, 0}, /* All-Star Baseball 2001 (U) [!] */
+	{0x544E3629, 0x875BDD4A, 5, 0}, /* Turok 2 - Seeds of Evil (U) (V1.0) [t1] */
+	{0x551C7F43, 0x9149831C, 3, 0}, /* Shin Nihon Pro Wrestling - Toukon Road 2 - The Next Generation (J) [!] */
+	{0x5535972E, 0xBD8E3295, 5, 0}, /* Human Grand Prix - New Generation (J) [!] */
+	{0x5573C64D, 0x905B49FA, 5, 0}, /* Vigilante 8 (U) [b1] */
+	{0x559A0FD3, 0x897F777C, 5, 3}, /* Beetle Adventure Racing! (U) (M3) [t1] */
+	{0x55D4C4CE, 0x7753C78A, 5, 0}, /* Battlezone - Rise of the Black Dogs (U) [!] */
+	{0x5638C715, 0x5EA6181D, 5, 0}, /* Asteroids Hyper 64 (U) [o1][t1] */
 	{0x568E02F5, 0xE212A80C, 1, 0}, /* Diddy Kong Racing (E) (M3) (V1.1) [T+Ita1.0_Rulesless] */
-	{0x5753720D, 0x2A8A884D, 0, 1}, /* Pokemon Snap (G) [!] */
+	{0x569433AD, 0xF7E13561, 5, 0}, /* Scooby-Doo! - Classic Creep Capers (U) (V1.1) [!] */
+	{0x56E06922, 0x10F665F6, 5, 0}, /* Ready 2 Rumble Boxing (E) [T+Spa2.0_IlDucci] */
+	{0x5753720D, 0x2A8A884D, 4, 1}, /* Pokemon Snap (G) [!] */
+	{0x575CCC2E, 0xA8B5ACE0, 5, 0}, /* Robotron 64 (U) [b4] */
 	{0x57AF893E, 0x884A377C, 1, 3}, /* Wave Race 64 - Shindou Edition (J) (V1.2) [T+Eng1.0_Zoinkity] */
 	{0x57AF893E, 0x8EEF209A, 1, 3}, /* Wave Race 64 - Shindou Edition (J) (V1.2) [T+Eng1.1_Zoinkity] */
-	{0x580162EC, 0xE3108BF1, 0, 1}, /* Carmageddon 64 (E) (M4) (Eng-Spa-Fre-Ger) [!] */
-	{0x58886DD0, 0xAD93BCB1, 0, 1}, /* Nintendo All-Star! Dairantou Smash Brothers (J) [f4] (PAL) */
+	{0x57BFF74D, 0xDE747743, 5, 0}, /* Duke Nukem 64 (E) [!] */
+	{0x57CD5D6D, 0x046282B1, 3, 0}, /* Hoshi no Kirby 64 (J) (V1.0) [f2] */
+	{0x57F81C9B, 0x1133FA35, 5, 0}, /* NBA Live 99 (U) (M5) [!] */
+	{0x580162EC, 0xE3108BF1, 5, 1}, /* Carmageddon 64 (E) (M4) (Eng-Spa-Fre-Ger) [!] */
+	{0x581900E5, 0x8E662FC8, 5, 0}, /* All-Star Baseball 2000 (E) [f1] (NTSC) */
+	{0x58886DD0, 0xAD93BCB1, 3, 1}, /* Nintendo All-Star! Dairantou Smash Brothers (J) [f4] (PAL) */
+	{0x588F980C, 0x63FF7803, 5, 0}, /* Rampage - World Tour (U) [t1] */
 	{0x58B5EA62, 0x27177133, 1, 0}, /* Lylat Wars (E) (M3) [t2] (No Damage-Unbreakable Wings) */
-	{0x593BD58B, 0xC330786C, 0, 1}, /* Super Smash Bros. (E) (M3) [b1] */
-	{0x59445C71, 0x1F1FE699, 0, 3}, /* Beetle Adventure Racing! (E) (M3) [t1] */
+	{0x58FBD28F, 0xFEB595F0, 3, 0}, /* Pocket Monsters Stadium (J) [b2] */
+	{0x58FD3F25, 0xD92EAA8D, 3, 0}, /* 1080 Snowboarding (E) (M4) [!] */
+	{0x591A806E, 0xA5E6921D, 5, 0}, /* NHL 99 (U) [!] */
+	{0x593BD58B, 0xC330786C, 3, 1}, /* Super Smash Bros. (E) (M3) [b1] */
+	{0x59445C71, 0x1F1FE699, 5, 3}, /* Beetle Adventure Racing! (E) (M3) [t1] */
 	{0x596E145B, 0xF7D9879F, 1, 0}, /* Diddy Kong Racing (E) (M3) (V1.1) [!] */
-	{0x59BEB6F9, 0xE6DC1630, 0, 1}, /* War Gods (U) [t1] (God Mode) */
+	{0x5972E751, 0x228381B3, 5, 0}, /* Mortal Kombat Mythologies - Sub-Zero (U) [t1] */
+	{0x59BEB6F9, 0xE6DC1630, 5, 1}, /* War Gods (U) [t1] (God Mode) */
+	{0x59F34558, 0x0C3130E4, 3, 0}, /* Major League Baseball Featuring Ken Griffey Jr. (E) [b1] */
 	{0x5A160336, 0xBC7B37B0, 1, 0}, /* Bomberman 64 (E) [!] */
 	{0x5A98A468, 0xAB27C89D, 2, 0}, /* RR64 - Ridge Racer 64 (U) [t1] */
+	{0x5A9D3859, 0x97AAE710, 5, 0}, /* Wayne Gretzky's 3D Hockey '98 (U) [!] */
 	{0x5AC383E1, 0xD712E387, 1, 1}, /* Monopoly (U) [!] */
+	{0x5AEB33A3, 0x23063A25, 5, 0}, /* Superman (U) (M3) [t1] */
 	{0x5B5DA9FB, 0x11EEE5E5, 1, 0}, /* Super Mario 64 (U) (No Cap Hack) */
 	{0x5B652BFF, 0x8FA82E35, 1, 0}, /* Super Mario 64 (U) [t2] (Speed) */
+	{0x5B6AC01B, 0x8D1A562A, 5, 0}, /* 007 - The World is Not Enough (U) [t1] */
+	{0x5B755842, 0x6CA39C7A, 5, 0}, /* NFL Blitz 2000 (U) (V1.1) [!] */
 	{0x5B904BAE, 0x4CA06CC9, 1, 1}, /* Mario Party (U) [f1] (PAL) */
 	{0x5B9A9618, 0x4B86828E, 0, 1}, /* Nushi Tsuri 64 - Shiokaze ni Notte (J) [b1] */
 	{0x5B9B1618, 0x1B43C649, 0, 1}, /* Nushi Tsuri 64 - Shiokaze ni Notte (J) [b2] */
+	{0x5BBE6E34, 0x088B6D0E, 5, 0}, /* SLiDeS (PD) */
 	{0x5BC51145, 0xD3A29FE7, 2, 0}, /* Kobe Bryant's NBA Courtside (U) [f1] */
-	{0x5C1B5FBD, 0x7E961634, 0, 1}, /* Hexen (F) [!] */
+	{0x5BF45B7B, 0x596BEEE8, 5, 0}, /* WWF Attitude (E) [!] */
+	{0x5C1B5FBD, 0x7E961634, 5, 1}, /* Hexen (F) [!] */
 	{0x5C277FBA, 0xE8A351C9, 1, 0}, /* SM64 Splitscreen Multiplayer Beta */
 	{0x5C4EB1C9, 0x12A49603, 1, 0}, /* AeroFighters Assault (U) [f1] (PAL) */
 	{0x5C8BD407, 0x63F71E2A, 1, 0}, /* Super Mario 64 (U) [t1] (Invincible) */
 	{0x5C9191D6, 0xB30AC306, 1, 0}, /* Wave Race 64 (J) [!] */
-	{0x5D0283F5, 0x2CDEEA76, 0, 1}, /* Carmageddon 64 (E) (M4) (Eng-Spa-Fre-Ita) [f2] (NTSC) */
-	{0x5DDB495C, 0xCE6E5573, 0, 3}, /* WCW Nitro (U) [b2] */
-	{0x5E23985B, 0xE3CF7CDA, 0, 1}, /* Army Men - Sarge's Heroes (U) [t2] */
+	{0x5CD4150B, 0x470CC2F1, 5, 0}, /* Extreme-G XG2 (U) [!] */
+	{0x5D0283F5, 0x2CDEEA76, 5, 1}, /* Carmageddon 64 (E) (M4) (Eng-Spa-Fre-Ita) [f2] (NTSC) */
+	{0x5D6AA6EA, 0x657352B1, 5, 0}, /* Ready 2 Rumble Boxing (U) [f1] (PAL) */
+	{0x5DDB495C, 0xCE6E5573, 5, 3}, /* WCW Nitro (U) [b2] */
+	{0x5DFC4249, 0x99529C07, 5, 0}, /* Rampage 2 - Universal Tour (E) [!] */
+	{0x5E0C3DF7, 0x8BA027D9, 5, 0}, /* Forsaken 64 (U) [t3] */
+	{0x5E23985B, 0xE3CF7CDA, 5, 1}, /* Army Men - Sarge's Heroes (U) [t2] */
+	{0x5E547A4D, 0x90E60795, 5, 0}, /* All-Star Baseball 2000 (U) [!] */
 	{0x5E6508BB, 0xF321C996, 1, 0}, /* Star Wars - Rogue Squadron (E) (M3) (V1.0) [t1] */
-	{0x5F2763C4, 0x62412AE5, 0, 1}, /* International Superstar Soccer 64 (U) [!] */
-	{0x5F3F49C6, 0x0DC714B0, 0, 1}, /* Top Gear Hyper Bike (E) [!] */
+	{0x5F25B0EE, 0x6227C1DB, 5, 0}, /* NBA Live 2000 (U) (M4) [!] */
+	{0x5F2763C4, 0x62412AE5, 5, 1}, /* International Superstar Soccer 64 (U) [!] */
+	{0x5F3F49C6, 0x0DC714B0, 5, 1}, /* Top Gear Hyper Bike (E) [!] */
+	{0x5F48A227, 0xB97D9B7F, 5, 0}, /* Quest 64 (U) [t1] */
 	{0x5F6A04E2, 0xD4FA070D, 1, 0}, /* Mission Impossible (S) [!] */
 	{0x5F6DDEA2, 0x4DD9E759, 1, 0}, /* Mission Impossible (S) (V1.1) [!] */
 	{0x5F946439, 0x68FA5DD1, 1, 0}, /* Lylat Wars (E) [T+Spa1.3_Blade133bo] */
+	{0x5FD7CDA0, 0xD9BB51AD, 5, 0}, /* Snowboard Kids (E) [!] */
+	{0x60006C98, 0x2605A381, 5, 0}, /* Violence Killer - Turok New Generation (J) [!] */
 	{0x60460680, 0x305F0E72, 1, 0}, /* Lode Runner 3-D (E) (M5) [!] */
-	{0x60C437E5, 0xA2251EE3, 0, 1}, /* Shadow Man (E) (M3) [!] */
-	{0x60CC9644, 0xC62AE877, 0, 1}, /* Harvest Moon 64 (U) [t1] */
+	{0x60C437E5, 0xA2251EE3, 5, 1}, /* Shadow Man (E) (M3) [!] */
+	{0x60CC9644, 0xC62AE877, 3, 1}, /* Harvest Moon 64 (U) [t1] */
+	{0x60D5E10B, 0x8BEDED46, 5, 0}, /* Rayman 2 - The Great Escape (E) (M5) [!] */
+	{0x61079876, 0x32DB765E, 5, 0}, /* NBA Jam 99 (U) [f1] (PAL) */
 	{0x616B8494, 0x8A509210, 2, 0}, /* Kobe Bryant's NBA Courtside (U) [!] */
+	{0x6192E59D, 0x538A78CF, 5, 0}, /* Turok 3 - Shadow of Oblivion (U) [t1] */
+	{0x61D116B0, 0xFA24D60C, 5, 0}, /* San Francisco Rush - Extreme Racing (E) (M3) [!] */
 	{0x61F5B152, 0x046122AB, 2, 0}, /* Star Wars Episode I - Racer (J) [!] */
+	{0x62269B3D, 0xFE11B1E8, 5, 0}, /* Top Gear Rally (U) [!] */
 	{0x625E0850, 0x1F1B2327, 1, 0}, /* GoldenEye 007 (E) [T+Spa2.0_Sogun&IlDucci] */
+	{0x62E957D0, 0x7FC15A5D, 3, 0}, /* Mario Golf (E) [!] */
 	{0x62F6BE95, 0xF102D6D6, 1, 0}, /* AeroFighters Assault (E) (M3) [!] */
-	{0x630AA37D, 0x896BD7DB, 0, 1}, /* Destruction Derby 64 (E) (M3) [!] */
+	{0x630AA37D, 0x896BD7DB, 5, 1}, /* Destruction Derby 64 (E) (M3) [!] */
 	{0x635A2BFF, 0x8B022326, 1, 0}, /* Super Mario 64 (U) [!] */
 	{0x635A42C5, 0xBDC58EDC, 1, 0}, /* Super Mario 64 (U) [T+SpaFinal_Mistergame] */
 	{0x635CB5C6, 0xE9192BFF, 1, 0}, /* Mission Impossible (S) [f1] (NTSC) */
 	{0x636E6B19, 0xE57DDC5F, 1, 0}, /* V-Rally Edition 99 (E) (M3) [!] */
-	{0x63775886, 0x5FB80E7B, 0, 1}, /* Pocket Monsters Stadium 2 (J) [!] */
-	{0x63CCD041, 0xF12A8BC0, 0, 1}, /* Hydro Thunder (U) [b1][f1] (PAL) */
+	{0x63775886, 0x5FB80E7B, 4, 1}, /* Pocket Monsters Stadium 2 (J) [!] */
+	{0x63CCD041, 0xF12A8BC0, 5, 1}, /* Hydro Thunder (U) [b1][f1] (PAL) */
 	{0x63E7391C, 0xE6CCEA33, 1, 0}, /* Tom and Jerry in Fists of Furry (U) [!] */
+	{0x641D3A7F, 0x86820466, 5, 0}, /* Hybrid Heaven (E) (M3) [!] */
 	{0x6420535A, 0x50028062, 1, 0}, /* Chameleon Twist (U) (V1.0) [!] */
+	{0x64B62D16, 0x43A2A592, 5, 0}, /* Castlevania - Legacy of Darkness (U) [t1] */
 	{0x64BF47C4, 0xF4BD22BA, 1, 0}, /* F-1 World Grand Prix (J) [!] */
+	{0x64F1B7CA, 0x71A23755, 5, 0}, /* Castlevania (E) (M3) [!] */
 	{0x650EFA96, 0x30DDF9A7, 1, 0}, /* Wave Race 64 (E) (M2) [!] */
+	{0x651F2792, 0xE40CC56B, 5, 0}, /* NASCAR 2000 (U) [f1] (PAL) */
 	{0x65234451, 0xEBD3346F, 1, 0}, /* Blast Dozer (J) [!] */
 	{0x65264217, 0x7FB64F7F, 2, 0}, /* Perfect Dark (U) (V1.0) [f1] (PAL) */
-	{0x655BE931, 0x9FB2E4FB, 0, 1}, /* Fighting Force 64 (U) [t1] */
+	{0x655BE931, 0x9FB2E4FB, 5, 1}, /* Fighting Force 64 (U) [t1] */
 	{0x658E2804, 0x443386FA, 1, 0}, /* Super Mario 64 (U) (Silver Mario Hack) */
 	{0x65AEDEEF, 0x3857C728, 1, 0}, /* Star Fox 64 (J) (V1.1) (VC) [!] */
 	{0x65DB63E3, 0x64357A65, 2, 1}, /* Mario Party 3 (U) [f1] */
-	{0x65EEE53A, 0xED7D733C, 0, 1}, /* Paper Mario (U) [!] */
+	{0x65EEE53A, 0xED7D733C, 4, 1}, /* Paper Mario (U) [!] */
+	{0x661B45F3, 0x9ED6266D, 5, 0}, /* Wayne Gretzky's 3D Hockey '98 (E) (M4) [!] */
+	{0x664BA3D4, 0x678A80B7, 3, 0}, /* Mario Golf (U) [!] */
 	{0x66572080, 0x28E348E1, 1, 0}, /* Super Robot Spirits (J) [!] */
-	{0x66751A57, 0x54A29D6E, 0, 1}, /* Hexen (J) [!] */
+	{0x665E8259, 0xD098BD1D, 3, 0}, /* Pocket Monsters Stadium (J) [!] */
+	{0x665F09DD, 0xFC3BAC53, 5, 0}, /* Turok - Dinosaur Hunter (E) (V1.0) [b1] */
+	{0x665FC793, 0x6934A73B, 5, 0}, /* Turok - Dinosaur Hunter (G) (V1.1) [!] */
+	{0x665FD963, 0xB5CC6612, 5, 0}, /* Turok - Dinosaur Hunter (G) (V1.0) [!] */
+	{0x66751A57, 0x54A29D6E, 5, 1}, /* Hexen (J) [!] */
+	{0x66807E77, 0xEBEA2D76, 5, 0}, /* VNES64 + Mario (PD) */
 	{0x66A24A12, 0x22AF6AC2, 1, 0}, /* Star Wars - Rogue Squadron (U) (M3) (V1.0) [h1] (Language Select) */
 	{0x66A24BEC, 0x2EADD94F, 1, 0}, /* Star Wars - Rogue Squadron (U) (M3) (V1.0) [!] */
-	{0x66CF0FFE, 0xAD697F9C, 0, 1}, /* Fighting Force 64 (E) [!] */
-	{0x67D20729, 0xF696774C, 0, 1}, /* Nintendo All-Star! Dairantou Smash Brothers (J) [!] */
+	{0x66CF0FFE, 0xAD697F9C, 5, 1}, /* Fighting Force 64 (E) [!] */
+	{0x66D8DE56, 0xC2AA25B2, 5, 0}, /* Ultrafox 64 by Megahawks (PD) */
+	{0x66E4FA0F, 0xDE88C7D0, 5, 0}, /* Turok - Legenden des Verlorenen Landes (G) [!] */
+	{0x6712C779, 0x3B72781D, 5, 0}, /* International Track & Field Summer Games (E) (M3) [!] */
+	{0x673D099B, 0xA4C808DE, 5, 0}, /* Rampage 2 - Universal Tour (U) [!] */
+	{0x67D20729, 0xF696774C, 3, 1}, /* Nintendo All-Star! Dairantou Smash Brothers (J) [!] */
+	{0x67D239A0, 0x960F3A1A, 5, 0}, /* F1 Racing Championship (E) (M5) [f1] (NTSC) */
 	{0x67FF12CC, 0x76BF0212, 1, 0}, /* Bomberman Hero - Mirian Oujo wo Sukue! (J) [!] */
+	{0x68CE63CC, 0x2FFE262C, 5, 0}, /* Quake 64 (E) [t1] */
 	{0x68D128AE, 0x67D60F21, 2, 1}, /* Densha de Go! 64 (J) (Localization Patch v1.01) */
-	{0x68E8A875, 0x0CE7A486, 0, 1}, /* WCW-nWo Revenge (E) [!] */
-	{0x6976748D, 0x1BF61F62, 0, 1}, /* Fighting Force 64 (U) [t1][f1] (PAL) */
-	{0x6AA4DDE7, 0xE3E2F4E7, 0, 3}, /* BattleTanx (U) [!] */
-	{0x6BCF21E8, 0xCAB5AF4F, 0, 1}, /* Harvest Moon 64 (U) [f1] (PAL) */
+	{0x68D7A1DE, 0x0079834A, 4, 0}, /* Jet Force Gemini (E) (M4) [!] */
+	{0x68E8A875, 0x0CE7A486, 3, 1}, /* WCW-nWo Revenge (E) [!] */
+	{0x68FCF726, 0x49658CBC, 5, 0}, /* G.A.S.P!! Fighter's NEXTream (E) [!] */
+	{0x69256460, 0xB9A3F586, 5, 0}, /* Jeopardy! (U) [!] */
+	{0x693BA2AE, 0xB7F14E9F, 3, 0}, /* Zelda no Densetsu - Toki no Ocarina (J) (V1.2) [!] */
+	{0x69458B9E, 0xFC95F936, 5, 0}, /* Iggy-kun no Bura Bura Poyon (J) [!] */
+	{0x696F2896, 0x764F6D3F, 4, 0}, /* Legend of Zelda, The - Majora's Mask (U) [f1] */
+	{0x6976748D, 0x1BF61F62, 5, 1}, /* Fighting Force 64 (U) [t1][f1] (PAL) */
+	{0x698FE5E8, 0x1D57B278, 5, 0}, /* Off Road Challenge (U) [t1] */
+	{0x69AE0438, 0x2C63F3F3, 4, 0}, /* Zelda no Densetsu - Mujura no Kamen (J) (V1.1) [!] */
+	{0x6A121930, 0x665CC274, 5, 0}, /* NBA In the Zone '98 (U) [!] */
+	{0x6A162FF2, 0x2093704C, 5, 0}, /* Turok 3 - Shadow of Oblivion (E) [!] */
+	{0x6AA4DDE7, 0xE3E2F4E7, 5, 3}, /* BattleTanx (U) [!] */
+	{0x6AECEC4F, 0xF0924814, 4, 0}, /* Legend of Zelda, The - Majora's Mask - Collector's Edition (E) (M4) (GC) [!] */
+	{0x6B45223F, 0xF00E5C56, 5, 0}, /* Wayne Gretzky's 3D Hockey (U) (V1.0) [!] */
+	{0x6B700750, 0x29D621FE, 5, 0}, /* Mace - The Dark Age (U) [!] */
+	{0x6BB11645, 0x2C6F637E, 3, 0}, /* 1080 Snowboarding (E) (M4) [b1] */
+	{0x6BCF21E8, 0xCAB5AF4F, 3, 1}, /* Harvest Moon 64 (U) [f1] (PAL) */
+	{0x6BE878A8, 0x3DC16D91, 5, 0}, /* Pong by Oman (PD) [t1] */
 	{0x6BFF4758, 0xE5FF5D5E, 1, 0}, /* Mario Kart 64 (J) (V1.0) [!] */
 	{0x6C45B60C, 0xDCE50E30, 1, 1}, /* Airboarder 64 (J) [!] */
-	{0x6CED60AC, 0xC74292DC, 0, 1}, /* Ready 2 Rumble Boxing - Round 2 (U) [t1] */
+	{0x6C48FE11, 0x8E1A27EC, 5, 0}, /* Clay Fighter - Sculptor's Cut (U) [t1] */
+	{0x6C80F13B, 0x427EDEAA, 4, 0}, /* WWF No Mercy (U) (V1.1) [!] */
+	{0x6CED60AC, 0xC74292DC, 5, 1}, /* Ready 2 Rumble Boxing - Round 2 (U) [t1] */
+	{0x6D452016, 0x713C09EE, 5, 0}, /* Nagano Winter Olympics '98 (E) [!] */
+	{0x6D8DF08E, 0xD008C3CF, 4, 0}, /* WWF No Mercy (E) (V1.0) [!] */
+	{0x6DF2CB25, 0x4D4821F8, 5, 0}, /* Mortal Kombat Mythologies - Sub-Zero (E) [t1] (Endless Ice) */
+	{0x6DFDCDC3, 0x4DE701C8, 5, 0}, /* NHL Breakaway 98 (U) [!] */
+	{0x6EDA5178, 0xD396FEC1, 5, 0}, /* Vigilante 8 (G) [!] */
 	{0x6EDD4766, 0xA93E9BA8, 0, 3}, /* Jikkyou Powerful Pro Yakyuu - Basic Ban 2001 (J) (V1.0) [!] */
 	{0x6F48FF84, 0x754B4549, 1, 0}, /* V-Rally Edition 99 (U) [f1] (PAL) */
 	{0x6F66B92D, 0x80B9E520, 1, 1}, /* Body Harvest (E) (M3) [f1] (NTSC) */
 	{0x6FD0035D, 0x371B785D, 1, 0}, /* All Star Tennis '99 (E) (M5) [f2] (NTSC) */
+	{0x700694EA, 0x636C43D5, 5, 0}, /* Turok - Rage Wars (U) (V1.0) [f1] (PAL) */
+	{0x700F6DD9, 0xE2EB805F, 5, 0}, /* Micro Machines 64 Turbo (E) (M5) [b1][f1] (NTSC) */
 	{0x70478A35, 0xF9897402, 1, 3}, /* Pilotwings 64 (U) [t1] */
+	{0x7055FD0A, 0xE0A45808, 5, 0}, /* Rayman 2 - The Great Escape (E) (M5) [f2] (NTSC) */
+	{0x705AC38A, 0xA8D714E8, 4, 0}, /* Command & Conquer (G) [f1] (Z64) */
 	{0x70666F63, 0xFEC28A44, 2, 0}, /* Yoshi Story (J) [f1] */
-	{0x70B0260E, 0x6716D04C, 0, 1}, /* Gauntlet Legends (J) [!] */
-	{0x720278EC, 0x594B7975, 0, 1}, /* Shadow Man (G) [f1] (NTSC) */
-	{0x72611D7D, 0x9919BDD2, 0, 3}, /* HSV Adventure Racing (A) [!] */
-	{0x729B5E32, 0xB728D980, 0, 1}, /* Gauntlet Legends (U) [!] */
+	{0x70B0260E, 0x6716D04C, 5, 1}, /* Gauntlet Legends (J) [!] */
+	{0x70BF6C4C, 0x6F365E21, 5, 0}, /* Magical Tetris Challenge (E) [f1] (NTSC) */
+	{0x713FDDD3, 0x72D6A0EF, 5, 0}, /* Bike Race '98 V1.0 by NAN (PD) */
+	{0x71BE60B9, 0x1DDBFB3C, 5, 0}, /* WCW vs. nWo - World Tour (U) (V1.1) [!] */
+	{0x71ED5D14, 0x76A110D0, 5, 0}, /* Gex 64 - Enter the Gecko (U) [t1] */
+	{0x720278EC, 0x594B7975, 5, 1}, /* Shadow Man (G) [f1] (NTSC) */
+	{0x72611D7D, 0x9919BDD2, 5, 3}, /* HSV Adventure Racing (A) [!] */
+	{0x72618906, 0x0EDC784B, 5, 0}, /* Turok - Rage Wars (U) (V1.0) [f2] (PAL) */
+	{0x72836ECB, 0x75D15FAE, 5, 0}, /* Mortal Kombat 4 (E) [t1] (Hit Anywhere) */
+	{0x729B5E32, 0xB728D980, 5, 1}, /* Gauntlet Legends (U) [!] */
 	{0x72F70398, 0x6556A98B, 2, 0}, /* Star Wars Episode I - Racer (U) [!] */
+	{0x73036F3B, 0xCE0D69E9, 5, 0}, /* Mortal Kombat 4 (E) [!] */
+	{0x730D25F4, 0x4A37A36E, 4, 0}, /* Ken Griffey Jr.'s Slugfest (U) [f3] (Nosave) */
 	{0x733FCCB1, 0x444892F9, 1, 0}, /* Banjo-Kazooie (E) (M3) [!] */
+	{0x734F816B, 0xC6A6EB67, 3, 0}, /* Mario Golf 64 (J) (V1.1) [!] */
 	{0x7365D8F8, 0x9ED9326F, 0, 1}, /* Bokujou Monogatari 2 (J) (V1.1) [!] */
 	{0x736657F6, 0x3C88A702, 0, 1}, /* Bokujou Monogatari 2 (J) (V1.2) [!] */
 	{0x736AE6AF, 0x4117E9C7, 1, 0}, /* Mickey no Racing Challenge USA (J) [!] */
 	{0x73A88E3D, 0x3AC5C571, 1, 0}, /* Rally Challenge 2000 (U) [!] */
 	{0x73ABB1FB, 0x9CCA6093, 1, 0}, /* Penny Racers (U) [!] */
-	{0x7433D9D7, 0x2C4322D0, 0, 1}, /* Quake II (E) [!] */
+	{0x7433D9D7, 0x2C4322D0, 5, 1}, /* Quake II (E) [!] */
 	{0x7435C9BB, 0x39763CF4, 1, 0}, /* Diddy Kong Racing (J) [!] */
-	{0x74BCA5D3, 0x4A945F7E, 0, 1}, /* Roadsters Trophy (U) (M3) [t1] */
+	{0x74BCA5D3, 0x4A945F7E, 5, 1}, /* Roadsters Trophy (U) (M3) [t1] */
+	{0x74E87A70, 0x6293AED4, 5, 0}, /* Roadsters Trophy (E) (M6) [!] */
+	{0x752E1BF8, 0xE81DF66D, 5, 0}, /* Chameleon Twist 2 (U) [t1] */
 	{0x75A15B07, 0x2E391683, 1, 0}, /* Super Wario 64 V1.0 by Rulesless (Super Mario 64 Hack) [T+Ita] */
-	{0x75A4E247, 0x6008963D, 0, 3}, /* BattleTanx - Global Assault (U) [!] */
+	{0x75A4E247, 0x6008963D, 5, 3}, /* BattleTanx - Global Assault (U) [!] */
+	{0x75B61647, 0x7ADABF78, 5, 0}, /* Magical Tetris Challenge (U) [!] */
+	{0x75CAA990, 0x9FFDC9BD, 4, 0}, /* Jet Force Gemini (U) [b1] */
 	{0x75CF4CCD, 0xF47E10F6, 1, 0}, /* V-Rally Edition 99 (E) (M3) [f1] (NTSC) */
-	{0x75FBDE20, 0xA3189B31, 0, 1}, /* Top Gear Hyper Bike (Beta) */
+	{0x75FA0E14, 0xC9B3D105, 5, 0}, /* Holy Magic Century (G) [!] */
+	{0x75FBDE20, 0xA3189B31, 5, 1}, /* Top Gear Hyper Bike (Beta) */
+	{0x7613A630, 0x3ED696F3, 5, 0}, /* FIFA 99 (U) [!] */
 	{0x76515D11, 0x42BF7875, 1, 0}, /* PGA European Tour (E) (M5) [f2] (NTSC) */
-	{0x768AD2AA, 0xC3C79B68, 0, 1}, /* WCW-nWo Revenge (U) [f1] (PAL) */
+	{0x76712159, 0x35666812, 5, 0}, /* Dexanoid R1 by Protest Design (PD) */
+	{0x768AD2AA, 0xC3C79B68, 3, 1}, /* WCW-nWo Revenge (U) [f1] (PAL) */
+	{0x769147F3, 0x2033C10E, 5, 0}, /* S.C.A.R.S. (U) [!] */
 	{0x769D4D13, 0xDA233FFE, 1, 0}, /* Dr. Mario 64 (U) [!] */
-	{0x773E3E8E, 0x1E8A0CBE, 0, 3}, /* Wetrix (E) (M6) [t1] */
+	{0x76A8C9F4, 0x3391893D, 4, 0}, /* Ken Griffey Jr.'s Slugfest (U) [b1] */
+	{0x76AF28D8, 0x64A07F55, 3, 0}, /* Pocket Monsters Stadium (J) [f2] (Boot) */
+	{0x773E3E8E, 0x1E8A0CBE, 5, 3}, /* Wetrix (E) (M6) [t1] */
 	{0x775AFA9C, 0x0EB52EF6, 0, 1}, /* Hard Coded Demo by Silo and Fractal (PD) [a1] */
+	{0x776646F6, 0x06B9AC2B, 3, 0}, /* F-ZERO X (E) [!] */
 	{0x7773E2BB, 0x71D0A925, 1, 0}, /* Glover (U) [b2] */
 	{0x77C44B0F, 0x5E8948A3, 1, 0}, /* Super Mario 64 (E) (M3) [t1] */
 	{0x77DA3B8D, 0x162B0D7C, 2, 0}, /* Ide Yousuke no Mahjong Juku (J) [!] */
-	{0x782A9075, 0xE552631D, 0, 1}, /* Toy Story 2 - Captain Buzz Lightyear auf Rettungsmission! (G) (V1.0) [!] */
-	{0x787AECF1, 0xCC8147BA, 0, 1}, /* Roadsters Trophy (U) (M3) [f1] (PAL) */
-	{0x792C3A8E, 0x0F2200F7, 0, 3}, /* Wetrix (E) (M6) [f1] (NTSC) */
+	{0x782A9075, 0xE552631D, 5, 1}, /* Toy Story 2 - Captain Buzz Lightyear auf Rettungsmission! (G) (V1.0) [!] */
+	{0x787AECF1, 0xCC8147BA, 5, 1}, /* Roadsters Trophy (U) (M3) [f1] (PAL) */
+	{0x792C3A8E, 0x0F2200F7, 5, 3}, /* Wetrix (E) (M6) [f1] (NTSC) */
+	{0x7A4747AC, 0x44EEEC23, 4, 0}, /* Pokemon Puzzle League (G) [!] */
 	{0x7A6081FC, 0xFF8F7A78, 1, 0}, /* 64 Trump Collection - Alice no Wakuwaku Trump World (J) [!] */
-	{0x7AADA8DD, 0x94DAB468, 0, 1}, /* Mystical Ninja Starring Goemon (U) [t1] */
+	{0x7AA65B36, 0xFDCEE5AD, 5, 0}, /* Doom 64 (J) [!] */
+	{0x7AADA8DD, 0x94DAB468, 5, 1}, /* Mystical Ninja Starring Goemon (U) [t1] */
 	{0x7AB86C9B, 0xA6487448, 1, 0}, /* Space Station Silicon Valley (J) [f1] (ExpFBM Fix v1.2) */
 	{0x7AB86C9D, 0x37CD109C, 1, 0}, /* Space Station Silicon Valley (U) (M7) [f3] (ExpFBMLSelect Fix v1.2) */
-	{0x7BB18D40, 0x83138559, 0, 1}, /* Pokemon Snap (A) [!] */
-	{0x7BB5698F, 0xD99BF02B, 0, 1}, /* Ganbare Goemon - Neo Momoyama Bakufu no Odori (J) [h1C][t1] */
+	{0x7BB18D40, 0x83138559, 4, 1}, /* Pokemon Snap (A) [!] */
+	{0x7BB5698F, 0xD99BF02B, 5, 1}, /* Ganbare Goemon - Neo Momoyama Bakufu no Odori (J) [h1C][t1] */
 	{0x7C3829D9, 0x6E8247CE, 2, 1}, /* Mario Party 3 (U) [!] */
 	{0x7C647C25, 0xD9D901E6, 1, 0}, /* Blast Corps (U) (V1.0) [!] */
 	{0x7C647E65, 0x1948D305, 1, 0}, /* Blast Corps (U) (V1.1) [!] */
 	{0x7C64E6DB, 0x55B924DB, 1, 0}, /* Blast Corps (E) (M2) [!] */
+	{0x7CD08B12, 0x1153FF89, 5, 0}, /* Blues Brothers 2000 (U) [!] */
+	{0x7D5772F8, 0x3A6785EF, 5, 0}, /* Chameleon Twist 2 (J) [b2] */
 	{0x7DE11F53, 0x74872F9D, 1, 0}, /* Wave Race 64 (U) (V1.0) [!] */
-	{0x7E3D8157, 0xD9BF4D91, 0, 1}, /* Pokemon Stadium (F) [f1] */
-	{0x7EAE2488, 0x9D40A35A, 0, 1}, /* Biohazard 2 (J) [!] */
+	{0x7E3D8157, 0xD9BF4D91, 4, 1}, /* Pokemon Stadium (F) [f1] */
+	{0x7EAE2488, 0x9D40A35A, 3, 1}, /* Biohazard 2 (J) [!] */
+	{0x7EC22587, 0xEF1AE323, 5, 0}, /* Olympic Hockey Nagano '98 (U) [!] */
+	{0x7ECBE939, 0x3C331795, 5, 0}, /* South Park (U) [!] */
+	{0x7ED67CD4, 0xB4415E6D, 5, 0}, /* Dark Rift (E) [!] */
 	{0x7EE0E8BB, 0x49E411AA, 1, 0}, /* Star Wars - Rogue Squadron (E) (M3) (V1.0) [!] */
 	{0x7EE0E945, 0x7D8FEE20, 1, 0}, /* Star Wars - Rogue Squadron (E) (M3) (V1.0) (Language Select Hack) */
-	{0x7F3CEB77, 0x8981030A, 0, 1}, /* Hercules - The Legendary Journeys (U) [!] */
+	{0x7F0FDA09, 0x6061CE0B, 5, 0}, /* International Superstar Soccer '98 (U) [!] */
+	{0x7F3CEB77, 0x8981030A, 5, 1}, /* Hercules - The Legendary Journeys (U) [!] */
 	{0x7F43E701, 0x536328D1, 1, 0}, /* Top Gear Rally (E) [!] */
 	{0x7F564549, 0xED60C5E6, 2, 0}, /* Robot Ponkotsu 64 - 7tsu no Umi no Caramel (J) [f1] (PAL) */
-	{0x7F9345D3, 0x841ECADE, 0, 1}, /* Mystical Ninja 2 Starring Goemon (E) (M3) [!] */
+	{0x7F9345D3, 0x841ECADE, 5, 1}, /* Mystical Ninja 2 Starring Goemon (E) (M3) [!] */
+	{0x7FD0761E, 0x2190A9ED, 5, 0}, /* Castlevania - Legacy of Darkness (U) [f2] (PAL) */
+	{0x80203B94, 0x57B7F424, 5, 0}, /* Shadowgate 64 - Trials Of The Four Towers (E) [f1] (NTSC) */
+	{0x8066D58A, 0xC3DECAC1, 3, 0}, /* Waialae Country Club - True Golf Classics (U) (V1.0) [!] */
 	{0x80A2BBB5, 0x828DFD3E, 2, 0}, /* Kirby 64 - The Crystal Shards (U) [b1] */
+	{0x80C1C05C, 0xEA065EF4, 3, 0}, /* Major League Baseball Featuring Ken Griffey Jr. (U) [!] */
+	{0x80C8564A, 0x929C65AB, 5, 0}, /* Magical Tetris Challenge Featuring Mickey (J) [!] */
 	{0x80F41131, 0x384645F6, 1, 0}, /* AeroGauge (J) (V1.1) [!] */
+	{0x810729F6, 0xE03FCFC1, 5, 0}, /* NBA Jam 99 (U) [!] */
 	{0x810CED2D, 0xD7B3F710, 1, 1}, /* Body Harvest (U) [T+Spa0.98_jackic] */
-	{0x817D286A, 0xEF417416, 0, 1}, /* Pokemon Snap (S) [!] */
+	{0x812289D0, 0xC2E53296, 5, 0}, /* Off Road Challenge (E) [!] */
+	{0x817D286A, 0xEF417416, 4, 1}, /* Pokemon Snap (S) [!] */
 	{0x819D5B33, 0xA5096295, 1, 0}, /* Super Mario 64 (U) [T-Ita1.0final_beta1_Rulesless] */
 	{0x822E0915, 0x0338FD50, 2, 1}, /* Mario Party 3 (U) [f2] (PAL) */
-	{0x82342320, 0xBC65A550, 0, 1}, /* Shadow Man (U) [b3] */
+	{0x82342320, 0xBC65A550, 5, 1}, /* Shadow Man (U) [b3] */
 	{0x82380387, 0xDFC744D9, 1, 1}, /* Mario Party 2 (E) (M5) [!] */
 	{0x8264014A, 0x3C9FBFC1, 1, 0}, /* Star Fox 64 (U) (V1.1) [t2] (Boost) */
 	{0x827E4890, 0x958468DC, 1, 0}, /* Star Wars - Shutsugeki! Rogue Chuutai (J) [!] */
-	{0x82DC04FD, 0xCF2D82F4, 0, 1}, /* Bug's Life, A (U) [!] */
-	{0x832C168B, 0x56A2CDAE, 0, 1}, /* Ganbare Goemon - Neo Momoyama Bakufu no Odori (J) [!] */
+	{0x82B3248B, 0xE73E244D, 5, 0}, /* Virtual Chess 64 (U) (M3) [!] */
+	{0x82DC04FD, 0xCF2D82F4, 5, 1}, /* Bug's Life, A (U) [!] */
+	{0x82EFDC30, 0x806A2461, 5, 0}, /* NHL Blades of Steel '99 (U) [!] */
+	{0x832C168B, 0x56A2CDAE, 5, 1}, /* Ganbare Goemon - Neo Momoyama Bakufu no Odori (J) [!] */
+	{0x833D1192, 0xD3C58762, 5, 0}, /* Mortal Kombat Trilogy (E) [t3] (All Attacks Hurt P2) */
+	{0x833D11B6, 0x1848E72B, 5, 0}, /* Mortal Kombat Trilogy (E) [t2] (All Attacks Hurt P1) */
+	{0x834304AE, 0x5845CD3A, 5, 0}, /* Mortal Kombat Mythologies - Sub-Zero (U) [b1] */
 	{0x834C19FF, 0x8A93F7D4, 1, 0}, /* Lylat Wars (E) (M3) [t1] (Boost) */
-	{0x835B97A2, 0xFF6C0060, 0, 1}, /* Mystical Ninja Starring Goemon (E) [t1] */
+	{0x835B97A2, 0xFF6C0060, 5, 1}, /* Mystical Ninja Starring Goemon (E) [t1] */
 	{0x839F3AD5, 0x406D15FA, 2, 0}, /* Mario Tennis (E) [!] */
 	{0x83E7E0D2, 0xB5B7E503, 1, 1}, /* Duck Dodgers Starring Daffy Duck (U) (M3) [t1] */
+	{0x83F33AA9, 0x2649847A, 5, 0}, /* Mortal Kombat Trilogy (U) (V1.2) [t1] (Hit Anywhere) */
+	{0x83F33AA9, 0xA901D40D, 5, 0}, /* Mortal Kombat Trilogy (U) (V1.2) [!] */
 	{0x83F3931E, 0xCB72223D, 2, 0}, /* Cruis'n World (E) [!] */
-	{0x84077275, 0x57315B9C, 0, 1}, /* Pokemon Stadium (E) (V1.0) [!] */
-	{0x845B0269, 0x57DE9502, 0, 1}, /* Top Gear Hyper Bike (J) [!] */
-	{0x84D5FD75, 0xBBFD3CDF, 0, 1}, /* Shadow Man (G) [!] */
-	{0x84EBE70F, 0x352C5E3F, 0, 1}, /* Pokemon Stadium (U) (V1.0) [f1] */
+	{0x83FB2B69, 0x7A5D2980, 5, 0}, /* Mortal Kombat Trilogy (U) (V1.2) [t5] (2x Aggressor) */
+	{0x84077275, 0x57315B9C, 4, 1}, /* Pokemon Stadium (E) (V1.0) [!] */
+	{0x845B0269, 0x57DE9502, 5, 1}, /* Top Gear Hyper Bike (J) [!] */
+	{0x8473D0C1, 0x23120666, 4, 0}, /* Zelda no Densetsu - Mujura no Kamen (J) (GC) [!] */
+	{0x84CDFB72, 0x9CA8D544, 3, 0}, /* Mario Golf (U) [b1][f1] (PAL) */
+	{0x84D44448, 0x67CA19B0, 5, 0}, /* Rampage - World Tour (E) [!] */
+	{0x84D5FD75, 0xBBFD3CDF, 5, 1}, /* Shadow Man (G) [!] */
+	{0x84EAB557, 0xC88A190F, 5, 0}, /* Tony Hawk's Pro Skater 2 (E) [!] */
+	{0x84EBE70F, 0x352C5E3F, 4, 1}, /* Pokemon Stadium (U) (V1.0) [f1] */
+	{0x84F5C897, 0xA870AC11, 5, 0}, /* Knife Edge - Nose Gunner (U) [b1][t1] */
+	{0x84F5CF63, 0x08EE7EDC, 5, 0}, /* Knife Edge - Nose Gunner (U) [hI] */
+	{0x84FC04FF, 0xB1253CE9, 5, 0}, /* Snobow Kids (J) [!] */
 	{0x85443325, 0x77D72F56, 1, 0}, /* Diddy Kong Racing (E) (M3) (V1.0) [f1] */
-	{0x85DB4944, 0x43ADE940, 0, 3}, /* WCW Nitro (U) [f1] (PAL) */
-	{0x85E42D70, 0x132BD5C2, 0, 3}, /* Donald Duck - Quack Attack (E) (M5) [b1] */
-	{0x85F5A08A, 0xEAC7053E, 0, 1}, /* Paper Mario (U) [T+Chi] */
+	{0x85670AB4, 0x3834BE8A, 5, 0}, /* Rat Attack (E) (M6) [f1] (NTSC) */
+	{0x85AE781A, 0xC756F05D, 5, 0}, /* Buck Bumble (U) [!] */
+	{0x85C18B16, 0xDF9622AF, 5, 0}, /* 64 Oozumou 2 (J) [!] */
+	{0x85C52CA4, 0x017EE9A6, 5, 0}, /* Tony Hawk's Pro Skater (U) (V1.0) [t1] */
+	{0x85DB4944, 0x43ADE940, 5, 3}, /* WCW Nitro (U) [f1] (PAL) */
+	{0x85E42D70, 0x132BD5C2, 5, 3}, /* Donald Duck - Quack Attack (E) (M5) [b1] */
+	{0x85F5A08A, 0xEAC7053E, 4, 1}, /* Paper Mario (U) [T+Chi] */
 	{0x861C3519, 0xF6091CE5, 2, 0}, /* Excitebike 64 (J) [!] */
-	{0x862C0657, 0x8DFD896D, 0, 1}, /* Army Men - Sarge's Heroes (U) [!] */
-	{0x8637BEAA, 0x9B0EB296, 0, 1}, /* Destruction Derby 64 (U) [t1] */
-	{0x8637C692, 0xCAD23999, 0, 1}, /* Destruction Derby 64 (U) [f1] (PAL) */
+	{0x861F9BDC, 0xC3353C85, 5, 0}, /* Berney Must Die! by Nop_ (POM '99) (PD) [t1] */
+	{0x862C0657, 0x8DFD896D, 5, 1}, /* Army Men - Sarge's Heroes (U) [!] */
+	{0x8632071E, 0x637E1042, 5, 0}, /* Paperboy (U) [hI][t1] */
+	{0x8637BEAA, 0x9B0EB296, 5, 1}, /* Destruction Derby 64 (U) [t1] */
+	{0x8637C692, 0xCAD23999, 5, 1}, /* Destruction Derby 64 (U) [f1] (PAL) */
+	{0x8638A334, 0x8EBF1508, 5, 0}, /* Ready 2 Rumble Boxing (E) (M3) [t1] (P1 Untouchable) */
 	{0x86EDC3C1, 0xE983A7BF, 2, 0}, /* Star Wars Episode I - Racer (U) [f1] (Save) */
+	{0x874621CB, 0x0031C127, 5, 0}, /* NHL Breakaway 99 (E) [!] */
+	{0x874733A4, 0xA823745A, 5, 0}, /* Gex 3 - Deep Cover Gecko (E) (M2) (Fre-Ger) [!] */
 	{0x88047F1D, 0x3B837D28, 2, 0}, /* Yoshi's Story (U) (M2) [b2] */
+	{0x888EEC7A, 0x42361983, 5, 0}, /* Alienstyle Intro by Renderman (PD) */
+	{0x88BD5A9E, 0xE81FDFBF, 5, 0}, /* NFL Quarterback Club 2000 (E) [!] */
 	{0x88C79381, 0x85786A83, 2, 0}, /* Star Wars Episode I - Racer (U) [t3] */
 	{0x88EC3675, 0x59CE4583, 1, 0}, /* Super Mario 64 (U) [T+Spa3.9_Blade133bo] */
-	{0x88FFAB7D, 0x298294A2, 0, 1}, /* Nintendo All-Star! Dairantou Smash Brothers (J) [b2] */
+	{0x88FFAB7D, 0x298294A2, 3, 1}, /* Nintendo All-Star! Dairantou Smash Brothers (J) [b2] */
+	{0x89529B12, 0x0853ED3B, 5, 0}, /* Paperboy (U) [hI] */
+	{0x8952E61E, 0xAA89984C, 5, 0}, /* Paperboy (U) [f1] (PAL) */
+	{0x8954584D, 0xEFE71E95, 5, 0}, /* S.C.A.R.S. (U) [f1] (PAL) */
+	{0x8954A655, 0x3B38F292, 5, 0}, /* S.C.A.R.S. (U) [t1] */
 	{0x89A498AE, 0xDE3CD49A, 1, 1}, /* Airboarder 64 (E) [f1] (NTSC) */
-	{0x8A2E80DC, 0x00F61BE4, 0, 1}, /* BattleTanx - Global Assault (U) [f1] (Country Check) */
-	{0x8A5B9018, 0x0A661D8F, 0, 3}, /* Donald Duck - Quack Attack (E) (M5) [f1] (NTSC) */
-	{0x8A97A197, 0x272DF6C1, 0, 1}, /* Nuclear Strike 64 (E) (M2) [!] */
+	{0x89A579F1, 0x667E97EF, 5, 0}, /* Turok 3 - Shadow of Oblivion (U) [!] */
+	{0x89FED774, 0xCAAFE21B, 5, 0}, /* Gex 64 - Enter the Gecko (U) [!] */
+	{0x8A2E80DC, 0x00F61BE4, 5, 1}, /* BattleTanx - Global Assault (U) [f1] (Country Check) */
+	{0x8A5B9018, 0x0A661D8F, 5, 3}, /* Donald Duck - Quack Attack (E) (M5) [f1] (NTSC) */
+	{0x8A6009B6, 0x94ACE150, 4, 0}, /* Jet Force Gemini (U) [!] */
+	{0x8A86F073, 0xCD45E54B, 5, 0}, /* Bust-A-Move 2 - Arcade Edition (U) [!] */
+	{0x8A8E474B, 0x6458BF2B, 5, 0}, /* Liner V1.00 by Colin Phillipps of Memir (PD) */
+	{0x8A97A197, 0x272DF6C1, 5, 1}, /* Nuclear Strike 64 (E) (M2) [!] */
+	{0x8AFB2D9A, 0x9F186C02, 5, 0}, /* Bust-A-Move '99 (U) [b1] */
 	{0x8B2FCAD3, 0x361B412C, 1, 0}, /* Banjo-Kazooie (E) [T+Spa1.1_PacoChan] */
 	{0x8B31F4AD, 0xF366CBFA, 1, 0}, /* Lylat Wars (A) (M3) [t2] (No Damage-Unbreakable Wings) */
+	{0x8B79DBFD, 0x0BB32AC0, 5, 0}, /* Tom Clancy's Rainbow Six (U) [f1] (PAL) */
+	{0x8BB6E3EB, 0x2402CC87, 5, 0}, /* Rayman 2 - The Great Escape (U) (M5) [t1] */
 	{0x8BC3A47A, 0x74221294, 2, 0}, /* Conker's Bad Fur Day (U) (Debug Version) [f1] (Decrypted) */
-	{0x8BDDD635, 0xEC0E9198, 0, 1}, /* Disney's Tarzan (U) [f2] (PAL) */
-	{0x8BEE2831, 0xD09BC906, 0, 1}, /* Disney's Tarzan (U) [t1] */
+	{0x8BD4A334, 0x1E138B05, 5, 0}, /* Ready 2 Rumble Boxing (E) (M3) [!] */
+	{0x8BDBAF68, 0x345B4B36, 5, 0}, /* WCW vs. nWo - World Tour (E) [!] */
+	{0x8BDDD635, 0xEC0E9198, 5, 1}, /* Disney's Tarzan (U) [f2] (PAL) */
+	{0x8BEE2831, 0xD09BC906, 5, 1}, /* Disney's Tarzan (U) [t1] */
 	{0x8C138BE0, 0x95700E46, 1, 1}, /* In-Fisherman Bass Hunter 64 (U) [!] */
+	{0x8C3511AE, 0x57115A86, 5, 0}, /* Mortal Kombat Trilogy (E) [t6] (P1 Invincible) */
+	{0x8C352E50, 0x6B93F13B, 5, 0}, /* Mortal Kombat Trilogy (E) [t5] (2x Aggressor) */
+	{0x8C38E5DB, 0xB37C27D7, 5, 0}, /* ECW Hardcore Revolution (E) [!] */
+	{0x8C3D1192, 0xB5096A18, 5, 0}, /* Mortal Kombat Trilogy (E) [t1] (Hit Anywhere) */
+	{0x8C3D1192, 0xBEF172E1, 5, 0}, /* Mortal Kombat Trilogy (E) [!] */
 	{0x8CC182A6, 0xC2D0CAB0, 1, 0}, /* AI Shougi 3 (J) [!] */
-	{0x8CF1CECB, 0xC8902FF4, 0, 1}, /* Super Smash Bros. (U) [f2] (PAL) */
+	{0x8CD06379, 0x62319493, 5, 0}, /* Power Rangers - Lightspeed Rescue (E) [f1] (NTSC) */
+	{0x8CDB94C2, 0xCB46C6F0, 4, 0}, /* WWF No Mercy (E) (V1.1) [!] */
+	{0x8CF1CECB, 0xC8902FF4, 3, 1}, /* Super Smash Bros. (U) [f2] (PAL) */
+	{0x8D1780B6, 0x57B3B976, 5, 0}, /* NBA Pro 99 (E) [!] */
+	{0x8D2BAE98, 0xD73725BF, 5, 0}, /* Nagano Winter Olympics '98 (U) [!] */
+	{0x8D412933, 0x588F64DB, 5, 0}, /* Tom Clancy's Rainbow Six (G) [!] */
+	{0x8D6F5219, 0xD43B163C, 5, 0}, /* Knockout Kings 2000 (U) [f1] (PAL) */
+	{0x8DF95B18, 0xECDA497B, 5, 0}, /* NBA In the Zone 2000 (U) [!] */
 	{0x8E1B3303, 0x9D4F5035, 1, 0}, /* GoldenEye 007 (U) [t2] */
+	{0x8E248649, 0x2E1CDE52, 5, 0}, /* Fire Demo by Lac (PD) */
 	{0x8E6E01FF, 0xCCB4F948, 1, 0}, /* Glover (U) [!] */
-	{0x8ECC02F0, 0x7F8BDE81, 0, 1}, /* Top Gear Hyper Bike (U) [!] */
-	{0x8F12C096, 0x45DC17E1, 0, 1}, /* Bug's Life, A (E) [!] */
-	{0x8F50B845, 0xD729D22F, 0, 1}, /* Nuclear Strike 64 (G) [!] */
-	{0x90111D7E, 0xE4B49428, 0, 1}, /* BattleTanx - Global Assault (U) [f2] (PAL) */
+	{0x8E835437, 0xCD5748B4, 5, 0}, /* International Superstar Soccer 2000 (U) (M2) [!] */
+	{0x8E9692B3, 0x4264BB2A, 5, 0}, /* Clay Fighter 63 1-3 (E) [!] */
+	{0x8E97A4A6, 0xD1F31B33, 5, 0}, /* LaC's MOD Player - The Temple Gates (PD) */
+	{0x8E9D834E, 0x1E8B29A9, 5, 0}, /* Extreme-G (E) (M5) [!] */
+	{0x8ECC02F0, 0x7F8BDE81, 5, 1}, /* Top Gear Hyper Bike (U) [!] */
+	{0x8F00E51E, 0x030C92C8, 5, 0}, /* Paperboy (U) [hI][f1] (PAL) */
+	{0x8F0CC36D, 0xC738259E, 4, 0}, /* Doubutsu no Mori (J) [T+Eng90%] */
+	{0x8F12C096, 0x45DC17E1, 5, 1}, /* Bug's Life, A (E) [!] */
+	{0x8F3151C8, 0x4F3AF545, 5, 0}, /* WWF Attitude (G) [!] */
+	{0x8F4C4B32, 0x6D881FCA, 5, 0}, /* Robotron 64 (U) [b2] */
+	{0x8F50B845, 0xD729D22F, 5, 1}, /* Nuclear Strike 64 (G) [!] */
+	{0x90111D7E, 0xE4B49428, 5, 1}, /* BattleTanx - Global Assault (U) [f2] (PAL) */
+	{0x906C3F77, 0xCE495EA1, 4, 0}, /* Dinosaur Planet (Dec 2000 Beta) */
+	{0x90A59003, 0x31089864, 3, 0}, /* WWF WrestleMania 2000 (U) [!] */
 	{0x90AF8D2C, 0xE1AC1B37, 1, 0}, /* Tower&Shaft (Aleck64) */
-	{0x90F5D9B3, 0x9D0EDCF0, 0, 1}, /* Pokemon Stadium (U) (V1.0) [!] */
+	{0x90F43037, 0x5C5370F5, 5, 0}, /* Olympic Hockey Nagano '98 (J) [!] */
+	{0x90F5D9B3, 0x9D0EDCF0, 4, 1}, /* Pokemon Stadium (U) (V1.0) [!] */
+	{0x91644B9F, 0x8CDD0DA5, 5, 0}, /* Brunswick Circuit Pro Bowling (U) [b1] */
+	{0x916852D8, 0x73DBEAEF, 4, 0}, /* NBA Courtside 2 - Featuring Kobe Bryant (U) [!] */
 	{0x91691C3D, 0xF4AC5B4D, 1, 0}, /* Transformers - Beast Wars Metals 64 (J) [!] */
-	{0x916B8B5B, 0x780B85A4, 0, 1}, /* Super Smash Bros. (U) [!] */
-	{0x91C9E05D, 0xAD3AAFB9, 0, 1}, /* Pokemon Stadium (E) (V1.1) [!] */
+	{0x916AE6B8, 0x8817AB22, 5, 0}, /* Tokisora Senshi Turok (J) [!] */
+	{0x916B8B5B, 0x780B85A4, 3, 1}, /* Super Smash Bros. (U) [!] */
+	{0x917D18F6, 0x69BC5453, 3, 0}, /* Legend of Zelda, The - Ocarina of Time - Master Quest (U) (Debug Version) [f2] */
+	{0x917D1B16, 0x831F9BE1, 3, 0}, /* Legend of Zelda, The - Ocarina of Time - Master Quest (U) (Debug Version) [f1] */
+	{0x918E2D60, 0xF865683E, 5, 0}, /* S.C.A.R.S. (E) (M3) [!] */
+	{0x91B66D42, 0x16AC4E46, 5, 0}, /* South Park (G) [!] */
+	{0x91C9E05D, 0xAD3AAFB9, 4, 1}, /* Pokemon Stadium (E) (V1.1) [!] */
+	{0x92072A84, 0x275952F8, 3, 0}, /* 1080 Snowboarding (JU) (M2) [b1] */
+	{0x9207357A, 0xE85D4001, 3, 0}, /* 1080 Snowboarding (JU) (M2) [f2] (PAL) */
+	{0x926C2E3B, 0x9829A216, 5, 0}, /* Dual Heroes (E) [f1] (NTSC) */
+	{0x93053075, 0x261E0F43, 3, 0}, /* Waialae Country Club - True Golf Classics (E) (M4) (V1.0) [!] */
 	{0x930C29EA, 0x939245BF, 1, 0}, /* Snowboard Kids 2 (U) [!] */
+	{0x931AEF3F, 0xEF196B90, 5, 0}, /* Knife Edge - Nose Gunner (J) [!] */
 	{0x938CA401, 0x43339F1B, 1, 0}, /* Bomberman 64 (E) [t1] */
-	{0x93945F48, 0x5C0F2E30, 0, 1}, /* Super Smash Bros. (E) (M3) [!] */
+	{0x93945F48, 0x5C0F2E30, 3, 1}, /* Super Smash Bros. (E) (M3) [!] */
 	{0x93A292F1, 0xADF98E2E, 2, 1}, /* GT 64 - Championship Edition (E) (M3) [f2] (NTSC) */
-	{0x93A625B9, 0x2D6022E6, 0, 1}, /* Shadow Man (B) [!] */
+	{0x93A625B9, 0x2D6022E6, 5, 1}, /* Shadow Man (B) [!] */
+	{0x93C5ED78, 0xF67E8528, 3, 0}, /* 1080 Snowboarding (E) (M4) [f2] (NTSC) */
 	{0x93EB3F7E, 0x81675E44, 1, 0}, /* Mission Impossible (G) [!] */
-	{0x94123517, 0x300EEA90, 0, 1}, /* Army Men - Sarge's Heroes (U) [f1] (PAL) */
+	{0x93ED1192, 0x2B2C6244, 5, 0}, /* Mortal Kombat Trilogy (E) [t4] (Hyper Mode) */
+	{0x94123517, 0x300EEA90, 5, 1}, /* Army Men - Sarge's Heroes (U) [f1] (PAL) */
+	{0x944FAFC4, 0xB288266A, 5, 0}, /* Superman (U) (M3) (Beta) [!] */
 	{0x94593D97, 0x846A278C, 2, 0}, /* Kirby 64 - The Crystal Shards (E) [f1] */
 	{0x94EDA5B8, 0x8673E903, 1, 0}, /* Starshot - Space Circus Fever (U) (M3) [!] */
 	{0x94FBA5FD, 0xBC8FE181, 1, 0}, /* Worms - Armageddon (E) (M6) [f1] (NTSC) */
 	{0x94FEDD3F, 0x95719E88, 2, 0}, /* Yoshi's Story (E) (M3) [t1] (Health and Eggs) */
+	{0x9510D8D7, 0x35100DD2, 5, 0}, /* Stunt Racer 64 (U) [!] */
+	{0x95286EB4, 0xB76AD58F, 4, 0}, /* Command & Conquer (U) [!] */
+	{0x9542E183, 0xB1D245E6, 5, 0}, /* Turok - Dinosaur Hunter (U) (V1.0) [t1] */
 	{0x95A80114, 0xE0B72A7F, 0, 1}, /* Hamster Monogatari 64 (J) [!] */
-	{0x95B2B30B, 0x2B6415C1, 0, 1}, /* Hexen (E) [!] */
-	{0x9624C4F9, 0x3FB02E03, 0, 1}, /* Super Smash Bros. (A) [f1] */
+	{0x95B2B30B, 0x2B6415C1, 5, 1}, /* Hexen (E) [!] */
+	{0x9624C4F9, 0x3FB02E03, 3, 1}, /* Super Smash Bros. (A) [f1] */
 	{0x964ADD0B, 0xB29213DB, 1, 0}, /* Lode Runner 3-D (J) [!] */
 	{0x96747EB4, 0x104BB243, 2, 0}, /* Perfect Dark (J) [!] */
+	{0x96961E83, 0xB5DE0894, 3, 0}, /* Legend of Zelda, The - Ocarina of Time (E) (M3) (V1.0) [f2] (zpc1) */
+	{0x96BA4EFB, 0xC9988E4E, 4, 0}, /* Derby Stallion 64 (J) (Beta) */
 	{0x975B7845, 0xA2505C18, 2, 0}, /* 77a Special Edition by Count0 (PD) */
 	{0x979B263E, 0xF8470004, 1, 0}, /* Killer Instinct Gold (E) [!] */
-	{0x988C4CC3, 0xC9F310C5, 0, 1}, /* Disney's Tarzan (U) [f1] (PAL) */
-	{0x98DF9DFC, 0x6606C189, 0, 1}, /* Harvest Moon 64 (U) [!] */
-	{0x98F9F2D0, 0x03D9F09C, 0, 1}, /* Virtual Pool 64 (E) [!] */
-	{0x9A75C9C2, 0xA4488353, 0, 3}, /* BattleTanx (U) [f1] (PAL) */
-	{0x9AB3B50A, 0xBC666105, 0, 1}, /* Hexen (G) [!] */
+	{0x988C4CC3, 0xC9F310C5, 5, 1}, /* Disney's Tarzan (U) [f1] (PAL) */
+	{0x98DF9DFC, 0x6606C189, 3, 1}, /* Harvest Moon 64 (U) [!] */
+	{0x98F9F2D0, 0x03D9F09C, 5, 1}, /* Virtual Pool 64 (E) [!] */
+	{0x99150E18, 0x1266E6A5, 5, 0}, /* Tony Hawk's Pro Skater 2 (U) [!] */
+	{0x99179359, 0x2FE7EBC3, 5, 0}, /* Gex 3 - Deep Cover Gecko (E) (M3) (Eng-Spa-Ita) [!] */
+	{0x993CC742, 0xEE65D7A4, 5, 0}, /* All-Star Baseball 2001 (U) [f1] (PAL) */
+	{0x9A490D9D, 0x8F013ADC, 5, 0}, /* Milo's Astro Lanes (E) [!] */
+	{0x9A75C9C2, 0xA4488353, 5, 3}, /* BattleTanx (U) [f1] (PAL) */
+	{0x9AB3B50A, 0xBC666105, 5, 1}, /* Hexen (G) [!] */
+	{0x9ABC592A, 0x2AA5DEE2, 5, 0}, /* Michael Owens WLS 2000 (E) [b2] */
 	{0x9ADD5DE5, 0x451F0A65, 0, 1}, /* Nushi Tsuri 64 (J) (V1.0) [b2] */
-	{0x9B500E8E, 0xE90550B3, 0, 1}, /* Resident Evil 2 (E) (M2) [!] */
+	{0x9B500E8E, 0xE90550B3, 3, 1}, /* Resident Evil 2 (E) (M2) [!] */
 	{0x9BA10C4E, 0x0408ABD3, 0, 1}, /* Pro Mahjong Kiwame 64 (J) (V1.0) [!] */
 	{0x9BA3E5CC, 0xEB222304, 1, 0}, /* Bomberman 64 - The Second Attack! (U) [t1][f1] (PAL-NTSC) */
 	{0x9BF2A817, 0xEE20252A, 1, 0}, /* Tom and Jerry in Fists of Furry (U) [t1] */
+	{0x9C013AA8, 0xEB3267A7, 5, 0}, /* Mortal Kombat Trilogy (U) (V1.2) [t4] (Hyper Mode) */
+	{0x9C044945, 0xD31E0B0C, 5, 0}, /* Wet Dreams Readme by Immortal (POM '99) (PD) */
 	{0x9C663069, 0x80F24A80, 1, 1}, /* Mario Party (E) (M3) [!] */
-	{0x9C7318D2, 0x24AE0DC1, 0, 3}, /* Beetle Adventure Racing! (J) [!] */
-	{0x9C8FB2FA, 0x9B84A09B, 0, 1}, /* Pokemon Stadium (U) (V1.2) [!] */
+	{0x9C7318D2, 0x24AE0DC1, 5, 3}, /* Beetle Adventure Racing! (J) [!] */
+	{0x9C8FB2FA, 0x9B84A09B, 4, 1}, /* Pokemon Stadium (U) (V1.2) [!] */
 	{0x9C961069, 0xF5EA488D, 1, 1}, /* 64 Oozumou (J) [!] */
-	{0x9CAB6AEA, 0x87C61C00, 0, 1}, /* Hexen (U) [!] */
+	{0x9CAB6AEA, 0x87C61C00, 5, 1}, /* Hexen (U) [!] */
 	{0x9CB1BBB0, 0xBC3439C7, 2, 0}, /* Yoshi's Story (E) (M3) [b2][f1] */
-	{0x9CEED5BA, 0x62A146D5, 0, 1}, /* NBA Showtime - NBA on NBC (U) [f1] (PAL) */
-	{0x9D2B9C7F, 0x6D90A8EF, 0, 1}, /* SmashRemix0.9.7 */
-	{0x9DFE20E9, 0x18894032, 0, 1}, /* Pokemon Stadium (E) (V1.0) [f1] */
+	{0x9CE02E22, 0x206EF1B0, 5, 0}, /* Super Speed Race 64 (J) [!] */
+	{0x9CEED5BA, 0x62A146D5, 5, 1}, /* NBA Showtime - NBA on NBC (U) [f1] (PAL) */
+	{0x9CF33AA9, 0x3F05381F, 5, 0}, /* Mortal Kombat Trilogy (U) (V1.2) [t3] (All Attacks Hurt P2) */
+	{0x9D2B9C7F, 0x6D90A8EF, 3, 1}, /* SmashRemix0.9.7 */
+	{0x9D7E3C4B, 0xE60F4A6C, 5, 0}, /* John Romero's Daikatana (J) [!] */
+	{0x9DFE20E9, 0x18894032, 4, 1}, /* Pokemon Stadium (E) (V1.0) [f1] */
+	{0x9E330C01, 0x8C0314BA, 5, 0}, /* Forsaken 64 (U) [!] */
 	{0x9E8FCDFA, 0x49F5652B, 1, 0}, /* Killer Instinct Gold (U) (V1.1) [!] */
 	{0x9E8FE2BA, 0x8B270770, 1, 0}, /* Killer Instinct Gold (U) (V1.0) [!] */
 	{0x9EA95858, 0xAF72B618, 1, 1}, /* Mario Party 2 (U) [!] */
+	{0x9F35059D, 0x48B7F411, 3, 0}, /* Diddy Kong Racing SRAM by Group5 (PD) */
+	{0x9F5BF79C, 0xD2FE08A0, 5, 0}, /* Quake 64 (U) [!] */
+	{0x9F8926A5, 0x0587B409, 5, 0}, /* Tony Hawk's Pro Skater (E) [!] */
 	{0x9F8B96C3, 0xA01194DC, 0, 1}, /* Yakouchuu II - Satsujin Kouru (J) [!] */
+	{0x9FC385E5, 0x3ECC05C7, 4, 0}, /* Legend of Zelda, The - Majora's Mask (E) (M4) (V1.1) (Debug Version) */
+	{0x9FD0987D, 0x7EAE10D8, 3, 0}, /* Zelda no Densetsu - Toki no Ocarina (J) (V1.0) [f1] */
 	{0x9FD375F8, 0x45F32DC8, 1, 0}, /* Rocket - Robot on Wheels (E) (M3) [!] */
+	{0x9FD881BC, 0x0A62D002, 5, 0}, /* Extreme-G (U) [t1] */
 	{0x9FE6162D, 0xE97E4037, 1, 1}, /* Yuke Yuke!! Trouble Makers (J) [!] */
+	{0x9FF69D4F, 0x195F0059, 5, 0}, /* Robotron 64 (E) [!] */
 	{0xA03CF036, 0xBCC1C5D2, 1, 0}, /* Super Mario 64 (E) (M3) [!] */
-	{0xA150743E, 0xCF2522CD, 0, 1}, /* Toy Story 2 - Buzz Lightyear to the Rescue! (U) [!] */
-	{0xA1B64A61, 0xD014940B, 0, 3}, /* Beetle Adventure Racing! (E) (M3) [!] */
-	{0xA1BFF9C9, 0x8FB192A2, 0, 1}, /* SmashRemix1.2.0 */
-	{0xA1CC026F, 0xE09D1766, 0, 1}, /* Carmageddon 64 (E) (M4) (Eng-Spa-Fre-Ita) [f1] (NTSC) */
-	{0xA23553A3, 0x42BF2D39, 0, 1}, /* Pokemon Stadium (F) [!] */
+	{0xA0976BE9, 0xFF41562B, 5, 0}, /* Blues Brothers 2000 (U) [t1] */
+	{0xA150743E, 0xCF2522CD, 5, 1}, /* Toy Story 2 - Buzz Lightyear to the Rescue! (U) [!] */
+	{0xA1815C2E, 0xC6806731, 5, 0}, /* Mortal Kombat Trilogy (U) (V1.0) [t6] (P1 Invincible) */
+	{0xA197CB52, 0x7520DE0E, 5, 0}, /* Madden Football 64 (E) [!] */
+	{0xA19F8089, 0x77884B51, 5, 0}, /* All-Star Baseball 2000 (E) [!] */
+	{0xA19FA3D0, 0xE06B2D11, 3, 0}, /* Mario Golf (U) [f2] (Z64-Save) */
+	{0xA1B64A61, 0xD014940B, 5, 3}, /* Beetle Adventure Racing! (E) (M3) [!] */
+	{0xA1BFF9C9, 0x8FB192A2, 3, 1}, /* SmashRemix1.2.0 */
+	{0xA1CC026F, 0xE09D1766, 5, 1}, /* Carmageddon 64 (E) (M4) (Eng-Spa-Fre-Ita) [f1] (NTSC) */
+	{0xA1E78A63, 0x022A67C9, 5, 0}, /* Snowboard Kids (U) [t1] */
+	{0xA2015C11, 0xC317ECAB, 5, 0}, /* Mortal Kombat Trilogy (U) (V1.0) [t4] (Hyper Mode) */
+	{0xA23553A3, 0x42BF2D39, 4, 1}, /* Pokemon Stadium (F) [!] */
 	{0xA24F4CF1, 0xA82327BA, 1, 0}, /* GoldenEye 007 (J) [!] */
-	{0xA292524F, 0x3D6C2A49, 0, 1}, /* NBA In the Zone '99 (U) [!] */
-	{0xA39C0306, 0xF1DD4CC6, 0, 1}, /* Ganbare Goemon - Derodero Douchuu Obake Tenkomori (J) [t2] */
-	{0xA3A044B5, 0x6DB1BF5E, 0, 1}, /* Spacer by Memir (POM '99) (PD) */
+	{0xA273AB56, 0xDA33DB9A, 5, 0}, /* Duke Nukem 64 (U) [!] */
+	{0xA292524F, 0x3D6C2A49, 5, 1}, /* NBA In the Zone '99 (U) [!] */
+	{0xA2C54BE7, 0x6719CBB2, 5, 0}, /* Castlevania - Legacy of Darkness (E) (M3) [!] */
+	{0xA2E8F35B, 0xC9DC87D9, 5, 0}, /* Superman (U) (M3) [!] */
+	{0xA3271D83, 0x05B533A5, 3, 0}, /* Legend of Zelda, The - Ocarina of Time (E) (GC) [f1] */
+	{0xA39C0306, 0xF1DD4CC6, 3, 1}, /* Ganbare Goemon - Derodero Douchuu Obake Tenkomori (J) [t2] */
+	{0xA3A044B5, 0x6DB1BF5E, 5, 1}, /* Spacer by Memir (POM '99) (PD) */
+	{0xA47D4AD4, 0x8BFA81F9, 5, 0}, /* Manic Miner by RedboX (PD) */
+	{0xA47D4AD4, 0xF5B0C6CB, 5, 0}, /* Manic Miner - Hidden Levels by RedboX (PD) */
+	{0xA4A52B58, 0x23759841, 5, 0}, /* Dark Rift (U) [!] */
 	{0xA4BF9306, 0xBF0CDFD1, 1, 0}, /* Banjo-Kazooie (U) (V1.0) [!] */
+	{0xA4C8852A, 0xE512045C, 5, 0}, /* South Park Rally (U) [f1] (PAL) */
 	{0xA4F2F521, 0xF0EB168E, 1, 0}, /* Chameleon Twist (J) [!] */
-	{0xA53FA82D, 0xDAE2C15D, 0, 1}, /* Pokemon Stadium (I) [!] */
+	{0xA53FA82D, 0xDAE2C15D, 4, 1}, /* Pokemon Stadium (I) [!] */
 	{0xA5533106, 0xB9F25E5B, 2, 0}, /* Akumajou Dracula Mokushiroku Gaiden - Legend of Cornell (J) [!] */
+	{0xA5F667E1, 0xDA1FBD1F, 4, 0}, /* Derby Stallion 64 (J) [!] */
+	{0xA60ED171, 0x3D85D06E, 5, 0}, /* Spider-Man (U) [!] */
+	{0xA62230C3, 0xF0834488, 5, 0}, /* Dual Heroes (U) [!] */
+	{0xA6421764, 0xED1A13E9, 5, 0}, /* All-Star Baseball '99 (U) [f1] (PAL) */
+	{0xA6A99491, 0x52B4E765, 5, 0}, /* Wipeout 64 (U) [t1] */
 	{0xA6B6B413, 0x15D113CC, 1, 0}, /* MRC - Multi Racing Championship (J) [!] */
-	{0xA6FD0808, 0x6E6B3ECA, 0, 1}, /* Charlie Blast's Territory (U) [hI] */
-	{0xA7507855, 0x0D454C66, 0, 1}, /* Army Men - Sarge's Heroes (U) [t1] */
+	{0xA6FD0808, 0x6E6B3ECA, 5, 1}, /* Charlie Blast's Territory (U) [hI] */
+	{0xA7507855, 0x0D454C66, 5, 1}, /* Army Men - Sarge's Heroes (U) [t1] */
 	{0xA7941528, 0x61F1199D, 1, 0}, /* Chou Snobow Kids (J) [!] */
 	{0xA7D015F8, 0x2289AA43, 1, 0}, /* Star Fox 64 (U) (V1.0) [!] */
 	{0xA8275140, 0xB9B056E8, 2, 0}, /* Doraemon 3 - Nobita no Machi SOS! (J) [!] */
-	{0xA92D52E5, 0x1D26B655, 0, 1}, /* Flying Dragon (U) [!] */
-	{0xAA18B1A5, 0x07DB6AEB, 0, 1}, /* Resident Evil 2 (U) (V1.1) [!] */
-	{0xAA89A18D, 0x0FC2AFE6, 0, 1}, /* Gauntlet Legends (U) [f1] (PAL) */
+	{0xA83E101A, 0xE937B69D, 5, 0}, /* Doom 64 (U) (V1.0) [!] */
+	{0xA864A921, 0x99082CD0, 5, 0}, /* Namco Museum 64 (U) [t1] */
+	{0xA896AB1D, 0x27E73688, 5, 0}, /* Namco Museum 64 (U) [f1] (PAL) */
+	{0xA92D52E5, 0x1D26B655, 5, 1}, /* Flying Dragon (U) [!] */
+	{0xA92E0966, 0x341C3912, 5, 0}, /* 007 - The World is Not Enough (U) (Beta) [!] */
+	{0xA986ECC1, 0x50AC924B, 5, 0}, /* Micro Machines 64 Turbo (U) [t1] */
+	{0xA9895CD9, 0x7020016C, 5, 0}, /* NHL Pro 99 (E) [!] */
+	{0xA9A17EF3, 0xAB1F8703, 5, 0}, /* Blues Brothers 2000 (U) [f1] (PAL-NTSC) */
+	{0xAA18B1A5, 0x07DB6AEB, 3, 1}, /* Resident Evil 2 (U) (V1.1) [!] */
+	{0xAA1D215A, 0x91CBBE9A, 5, 0}, /* Super Bowling (U) [!] */
+	{0xAA7B0658, 0x9C96937B, 5, 0}, /* WCW Mayhem (E) [!] */
+	{0xAA89A18D, 0x0FC2AFE6, 5, 1}, /* Gauntlet Legends (U) [f1] (PAL) */
+	{0xAAD95AFC, 0xBB3A44AC, 5, 0}, /* Turok 2 - Seeds of Evil (U) (Kiosk Demo) (Gore On Hack) */
+	{0xAAE11F01, 0x2625A045, 5, 0}, /* NBA In the Zone 2 (J) [!] */
+	{0xAAE125A9, 0xC9274BC9, 4, 0}, /* Pokemon Puzzle League (U) [t2] */
 	{0xAB5E61C8, 0xA2FA7596, 1, 0}, /* Penny Racers (U) [hI] */
+	{0xAB7C101D, 0xEC58C8B0, 5, 0}, /* Bio F.R.E.A.K.S. (E) [!] */
+	{0xABB57137, 0x960F561D, 5, 0}, /* Blues Brothers 2000 (U) [t1][f1] (PAL-NTSC) */
 	{0xAC000A2B, 0x38E3A55C, 2, 0}, /* Neon Genesis Evangelion (J) [f1] (PAL) */
-	{0xAC062778, 0xDFADFCB8, 0, 1}, /* World Driver Championship (E) (M5) [!] */
-	{0xAC16400E, 0xCF5D071A, 0, 1}, /* California Speed (U) [!] */
-	{0xAC16460E, 0x46F60594, 0, 1}, /* California Speed (U) [f1] (Country Check) */
-	{0xAC5AA5C7, 0xA9B0CDC3, 0, 1}, /* Pokemon Stadium 2 (F) [!] */
+	{0xAC062778, 0xDFADFCB8, 5, 1}, /* World Driver Championship (E) (M5) [!] */
+	{0xAC16400E, 0xCF5D071A, 5, 1}, /* California Speed (U) [!] */
+	{0xAC16460E, 0x46F60594, 5, 1}, /* California Speed (U) [f1] (Country Check) */
+	{0xAC5AA5C7, 0xA9B0CDC3, 4, 1}, /* Pokemon Stadium 2 (F) [!] */
+	{0xAC8E4B32, 0xE7B47326, 5, 0}, /* Robotron 64 (U) [!] */
+	{0xAC976B38, 0xC3A9C97A, 5, 0}, /* Paperboy (E) [!] */
+	{0xAC9F7DA7, 0xA8C029D8, 5, 0}, /* San Francisco Rush - Extreme Racing (U) (M3) (V1.1) [!] */
 	{0xACBF6069, 0xEABEE162, 1, 0}, /* Chopper Attack (U) [b1] */
-	{0xACDCA0C6, 0x0F4C66F9, 0, 3}, /* WCW Nitro (U) [f2] (PAL) */
+	{0xACDCA0C6, 0x0F4C66F9, 5, 3}, /* WCW Nitro (U) [f2] (PAL) */
+	{0xACDE962F, 0xB2CBF87F, 5, 0}, /* NBA Pro 98 (E) [!] */
 	{0xAD197171, 0x04DB7E9E, 1, 0}, /* Starshot - Space Circus Fever (E) (M3) [t1] */
 	{0xAD199971, 0x1075F279, 1, 0}, /* Starshot - Space Circus Fever (E) (M3) [f2] (NTSC) */
 	{0xADA815BE, 0x6028622F, 1, 1}, /* Mario Party (J) [!] */
+	{0xADB9498B, 0xDAF28F55, 5, 0}, /* Turok - Rage Wars (U) (V1.0) [!] */
+	{0xADCDEC69, 0xD0179F38, 5, 0}, /* Micro Machines 64 Turbo (E) (M5) [t1] */
 	{0xADD78971, 0xA09C18CF, 1, 0}, /* Starshot - Space Circus Fever (E) (M3) [f3] (NTSC) */
-	{0xAE5E467C, 0xD7194A71, 0, 3}, /* Monster Truck Madness 64 (E) (M5) [f1] (NTSC) */
-	{0xAE90DBEB, 0x79B89123, 0, 1}, /* Hercules - The Legendary Journeys (E) (M6) [!] */
+	{0xADDD6241, 0xAA79B2F2, 5, 0}, /* Mortal Kombat Mythologies - Sub-Zero (U) [t2] (Endless Ice) */
+	{0xAE21569D, 0x5A5BC572, 5, 0}, /* Namco Museum 64 (U) [o1][f1] (PAL) */
+	{0xAE2D3A35, 0x24F0D41A, 5, 0}, /* Olympic Hockey Nagano '98 (E) (M4) [!] */
+	{0xAE4992C9, 0x9253B253, 5, 0}, /* NASCAR 99 (E) (M3) [!] */
+	{0xAE5B9465, 0xC54D6576, 4, 0}, /* Command & Conquer (E) (M2) [!] */
+	{0xAE5E467C, 0xD7194A71, 5, 3}, /* Monster Truck Madness 64 (E) (M5) [f1] (NTSC) */
+	{0xAE82687A, 0x9A3F388D, 5, 0}, /* F-1 Pole Position 64 (U) (M3) [!] */
+	{0xAE90DBEB, 0x79B89123, 5, 1}, /* Hercules - The Legendary Journeys (E) (M6) [!] */
 	{0xAEBE463E, 0xCC71464B, 1, 0}, /* AeroGauge (U) [!] */
 	{0xAEEF2F45, 0xF97E30F1, 1, 0}, /* Fighter Destiny 2 (U) [!] */
 	{0xAF13E2C2, 0x2D502822, 1, 0}, /* Lylat Wars (A) (M3) [t1] (Boost) */
 	{0xAF3E4E2D, 0x9C63E651, 2, 0}, /* Cruis'n World (E) [f3] (NTSC) */
 	{0xAF5F3773, 0xB29B2C9A, 2, 0}, /* Yoshi Story (J) [t2] (Health and Eggs) */
+	{0xAF61F386, 0x29F1112C, 3, 0}, /* 1080 Snowboarding (E) (M4) [f1] */
 	{0xAF754F7B, 0x1DD17381, 2, 0}, /* Excitebike 64 (U) (Kiosk Demo) [!] */
+	{0xAF8679B6, 0x5E1011BF, 5, 0}, /* G.A.S.P!! Fighter's NEXTream (J) [!] */
+	{0xAF981AB7, 0xAA1A0A7A, 3, 0}, /* Super Robot Taisen 64 (J) [f1] (PAL) */
 	{0xAF9DCC15, 0x1A723D88, 1, 0}, /* Indiana Jones and the Infernal Machine (U) [!] */
-	{0xAFBEB6F6, 0xB0E715DC, 0, 1}, /* War Gods (U) (Power Bar Hack) */
+	{0xAFBEB6F6, 0xB0E715DC, 5, 1}, /* War Gods (U) (Power Bar Hack) */
+	{0xAFDCF850, 0x5CCD80DE, 5, 0}, /* Nightmare Creatures (U) [t1] */
 	{0xAFF44E2D, 0x2ECB9679, 2, 0}, /* Cruis'n World (E) [b2] */
 	{0xB00903C9, 0x3916C146, 1, 0}, /* AeroGauge (J) (V1.0) (Kiosk Demo) [!] */
 	{0xB00E3829, 0x29F232D1, 0, 3}, /* Jikkyou Powerful Pro Yakyuu - Basic Ban 2001 (J) (V1.1) [!] */
 	{0xB0105C85, 0x6E5094B9, 1, 0}, /* Mission Impossible (U) [t1] */
 	{0xB0119B37, 0xB9774FD5, 1, 0}, /* Big Mountain 2000 (U) [t1] */
+	{0xB01A1DAB, 0x7F7827E3, 5, 0}, /* Doom 64 (U) (V1.0) [T+Bra1.0_Doom64BR] */
+	{0xB044B569, 0x373C1985, 3, 0}, /* Legend of Zelda, The - Ocarina of Time (E) (M3) (V1.0) [!] */
+	{0xB0667DED, 0xBB39A4B8, 5, 0}, /* Absolute Crap Intro #1 by Kid Stardust (PD) [b1] */
 	{0xB088FBB4, 0x441E4B1D, 1, 1}, /* Bass Hunter 64 (E) [!] */
-	{0xB0AC4321, 0x3F4DA1AF, 0, 3}, /* LEGO Racers (U) (M10) [b1][t1] */
-	{0xB19AD999, 0x7E585118, 0, 3}, /* Monster Truck Madness 64 (U) [!] */
-	{0xB20CC247, 0xB879579A, 0, 3}, /* HSV Adventure Racing (A) [f1] (NTSC) */
-	{0xB20F73B6, 0x2975FC34, 0, 1}, /* Army Men - Sarge's Heroes 2 (U) [!] */
-	{0xB210DF19, 0x98B58D1A, 0, 1}, /* Army Men - Sarge's Heroes (E) (M3) [!] */
+	{0xB0AC4321, 0x3F4DA1AF, 5, 3}, /* LEGO Racers (U) (M10) [b1][t1] */
+	{0xB0B4EDFF, 0xB2A20628, 3, 0}, /* F-ZERO X (U) [f1] */
+	{0xB121ED86, 0x883423F1, 5, 0}, /* Bust-A-Move 2 - Arcade Edition (E) [b1] */
+	{0xB19AD999, 0x7E585118, 5, 3}, /* Monster Truck Madness 64 (U) [!] */
+	{0xB1CF1114, 0x5E59B81D, 3, 0}, /* Major League Baseball Featuring Ken Griffey Jr. (U) [b1] */
+	{0xB2055FBD, 0x0BAB4E0C, 3, 0}, /* Legend of Zelda, The - Ocarina of Time (E) (M3) (V1.1) [!] */
+	{0xB20CC247, 0xB879579A, 5, 3}, /* HSV Adventure Racing (A) [f1] (NTSC) */
+	{0xB20F73B6, 0x2975FC34, 5, 1}, /* Army Men - Sarge's Heroes 2 (U) [!] */
+	{0xB210DF19, 0x98B58D1A, 5, 1}, /* Army Men - Sarge's Heroes (E) (M3) [!] */
 	{0xB2242748, 0xFFBD61DA, 0, 1}, /* 007 - Goldfinger */
-	{0xB24303F4, 0x9F7D2445, 0, 1}, /* Army Men - Sarge's Heroes 2 (U) [t1] */
+	{0xB24303F4, 0x9F7D2445, 5, 1}, /* Army Men - Sarge's Heroes 2 (U) [t1] */
 	{0xB244B30C, 0x72A648D8, 1, 0}, /* GoldenEye 007 (J) [t1] (Rapid Fire) */
+	{0xB2C6D27F, 0x2DA48CFD, 3, 0}, /* Ganbare Goemon - Mononoke Sugoroku (J) [!] */
+	{0xB3054F9F, 0x96B69EB5, 5, 0}, /* NBA In the Zone 2000 (E) [!] */
+	{0xB30ED978, 0x3003C9F9, 3, 0}, /* F-ZERO X (U) [!] */
 	{0xB31A9FBB, 0x26D03050, 1, 0}, /* Rocket - Robot on Wheels (U) [t1] */
 	{0xB3402554, 0x7340C004, 1, 0}, /* Cruis'n USA (U) (V1.2) [!] */
+	{0xB35FEBB0, 0x7427B204, 5, 0}, /* Holy Magic Century (F) */
 	{0xB36CF0BE, 0xA35F5C7B, 1, 0}, /* Super Mario 64 (J) [T+Kor1.0_Minio] */
+	{0xB3CD11F6, 0x60725EB0, 3, 0}, /* Virtual Pro Wrestling 64 (J) [f1] */
 	{0xB3D451C6, 0xE1CB58E2, 0, 1}, /* Bokujou Monogatari 2 (J) (V1.0) [!] */
+	{0xB443EB08, 0x4DB31193, 4, 0}, /* Legend of Zelda, The - Majora's Mask (U) (GC) */
+	{0xB44CAB74, 0x07029A29, 5, 0}, /* Superman (E) (M6) [!] */
+	{0xB5025BAD, 0xD32675FD, 4, 0}, /* Command & Conquer (G) [!] */
 	{0xB54CE881, 0xBCCB6126, 1, 0}, /* PGA European Tour (U) [!] */
-	{0xB58988E9, 0xB1FC4BE8, 0, 1}, /* Hydro Thunder (E) [!] */
+	{0xB58988E9, 0xB1FC4BE8, 5, 1}, /* Hydro Thunder (E) [!] */
+	{0xB6223A7B, 0x2139CEA6, 5, 0}, /* Bio F.R.E.A.K.S. (U) [b3] */
 	{0xB6306E99, 0xB63ED2B2, 2, 0}, /* Doraemon 2 - Nobita to Hikari no Shinden (J) [!] */
+	{0xB63200D4, 0xE36CF5AA, 4, 0}, /* Mega Man 64 (U) [t1][f1] (PAL-NTSC) */
+	{0xB6524461, 0xED6D04B1, 5, 0}, /* Dual Heroes (E) [!] */
+	{0xB66E0F7C, 0x2709C22F, 4, 0}, /* Jet Force Gemini (E) (M4) [f1] */
+	{0xB6835E54, 0x04A4A0D0, 5, 0}, /* John Romero's Daikatana (E) (M3) [f1] (NTSC) */
 	{0xB6951A94, 0x63C849AF, 2, 0}, /* Akumajou Dracula Mokushiroku - Real Action Adventure (J) [!] */
 	{0xB6A90FB4, 0xE2C235BA, 2, 1}, /* GT 64 - Championship Edition (E) (M3) [b1] */
-	{0xB6DB2595, 0xBC45273B, 0, 1}, /* Hydro Thunder (U) [b1][t1] */
-	{0xB6E549CE, 0xDC8134C0, 0, 1}, /* Pokemon Stadium (S) [!] */
+	{0xB6BE20A5, 0xFACAF66D, 5, 0}, /* Turok - Rage Wars (E) (M3) (Eng-Fre-Ita) [!] */
+	{0xB6D0CAA0, 0xE3F493C8, 5, 0}, /* NBA Jam 2000 (E) [!] */
+	{0xB6DB2595, 0xBC45273B, 5, 1}, /* Hydro Thunder (U) [b1][t1] */
+	{0xB6E549CE, 0xDC8134C0, 4, 1}, /* Pokemon Stadium (S) [!] */
 	{0xB6F68615, 0xF4E26039, 1, 0}, /* Mario Kart 64 (J) (V1.1) [b1][f1] (PAL) */
 	{0xB703EB23, 0x28AAE53A, 1, 0}, /* Star Soldier - Vanishing Earth (J) [!] */
 	{0xB70BAEE5, 0x3A5005A8, 1, 0}, /* F-1 World Grand Prix (F) [!] */
 	{0xB722133E, 0x5EECEC4D, 2, 0}, /* Star Wars Episode I - Racer (U) [t4] */
 	{0xB74388D7, 0x7DBD6DFB, 1, 0}, /* Dr. Mario 64 (U) [T+Jap1.0_Zoinkity] */
-	{0xB7CF2136, 0xFA0AA715, 0, 1}, /* Rush 2 - Extreme Racing USA (E) (M6) [!] */
+	{0xB754A584, 0xD3530516, 5, 0}, /* Re-Volt (U) [t1] */
+	{0xB771E0A9, 0x7B4A96E6, 3, 0}, /* Mario Golf 64 (J) (V1.0) [b1][f1] (PAL) */
+	{0xB7CF2136, 0xFA0AA715, 5, 1}, /* Rush 2 - Extreme Racing USA (E) (M6) [!] */
+	{0xB8B73263, 0x1492FC49, 5, 0}, /* Polaris SnoCross (U) [o1][t1] */
+	{0xB8C303FA, 0x544BB5FA, 5, 0}, /* Rayman 2 - The Great Escape (E) (M5) [f1] (NTSC) */
 	{0xB8F0BD03, 0x4479189E, 1, 0}, /* MRC - Multi Racing Championship (E) (M3) [!] */
 	{0xB9233DC7, 0x9CCF2D4C, 1, 0}, /* Rocket - Robot on Wheels (U) [f1] (PAL) */
 	{0xB98BA456, 0x5B2B76AF, 1, 1}, /* 64 de Hakken!! Tamagotchi Minna de Tamagotchi World (J) [!] */
-	{0xB9A9ECA2, 0x17AAE48E, 0, 1}, /* San Francisco Rush 2049 (U) [!] */
+	{0xB9A9ECA2, 0x17AAE48E, 5, 1}, /* San Francisco Rush 2049 (U) [!] */
 	{0xB9AF8CC6, 0xDEC9F19F, 1, 0}, /* Chameleon Twist (E) [!] */
-	{0xB9CDC5C3, 0x0D2F4668, 0, 1}, /* SmashRemix0.9.5b */
+	{0xB9CDC5C3, 0x0D2F4668, 3, 1}, /* SmashRemix0.9.5b */
 	{0xB9D36858, 0x559A8241, 1, 1}, /* Monopoly (U) [f1] (PAL) */
-	{0xBA6C293A, 0x9FAFA338, 0, 1}, /* Pokemon Snap (F) [!] */
+	{0xBA6C293A, 0x9FAFA338, 4, 1}, /* Pokemon Snap (F) [!] */
 	{0xBA780BA0, 0x0F21DB34, 1, 0}, /* Star Fox 64 (U) (V1.1) [!] */
-	{0xBB2D10F8, 0xB8ED4D23, 0, 1}, /* Pocket Monsters Snap (J) [b1] */
-	{0xBB53C809, 0x269594C6, 0, 3}, /* LEGO Racers (U) (M10) [b1][f1] (PAL) */
+	{0xBAE8E871, 0x35FF944E, 5, 0}, /* International Superstar Soccer 2000 (E) (M2) (Fre-Ita) [!] */
+	{0xBB2D10F8, 0xB8ED4D23, 4, 1}, /* Pocket Monsters Snap (J) [b1] */
+	{0xBB30B1A5, 0xFCF712CE, 5, 0}, /* Jeremy McGrath Supercross 2000 (U) [!] */
+	{0xBB53C809, 0x269594C6, 5, 3}, /* LEGO Racers (U) (M10) [b1][f1] (PAL) */
+	{0xBBC99D32, 0x117DAA80, 5, 0}, /* Twisted Edge Extreme Snowboarding (E) [b1] */
 	{0xBC3C9F6C, 0x93B3CB13, 1, 0}, /* Star Wars - Shadows of the Empire (U) (V1.0) [b1] */
 	{0xBC47A8BF, 0x5529DE0F, 2, 0}, /* Mario Tennis (U) [f1] (Save) */
-	{0xBC4F2AB8, 0xAA99E32E, 0, 1}, /* Toy Story 2 - Captain Buzz Lightyear auf Rettungsmission! (G) (V1.1) [!] */
-	{0xBC875B60, 0x8C993DF1, 0, 3}, /* Xena Warrior Princess - The Talisman of Fate (U) [f1] (PAL) */
+	{0xBC4F2AB8, 0xAA99E32E, 5, 1}, /* Toy Story 2 - Captain Buzz Lightyear auf Rettungsmission! (G) (V1.1) [!] */
+	{0xBC875B60, 0x8C993DF1, 5, 3}, /* Xena Warrior Princess - The Talisman of Fate (U) [f1] (PAL) */
+	{0xBC9B2CC3, 0x4ED04DA5, 4, 0}, /* StarCraft 64 (Beta) */
 	{0xBCB1F89F, 0x060752A2, 2, 0}, /* Hoshi no Kirby 64 (J) (V1.3) [!] */
-	{0xBCC83145, 0x6B7F5DA6, 0, 1}, /* Carmageddon 64 (E) (M4) (Eng-Spa-Fre-Ger) [f1] (NTSC) */
-	{0xBCEAF9B7, 0xF84FF876, 0, 1}, /* Duke Nukem - ZER0 H0UR (U) [b2] */
-	{0xBCFACCAA, 0xB814D8EF, 0, 1}, /* Bassmasters 2000 (U) [!] */
+	{0xBCC83145, 0x6B7F5DA6, 5, 1}, /* Carmageddon 64 (E) (M4) (Eng-Spa-Fre-Ger) [f1] (NTSC) */
+	{0xBCEAF9B7, 0xF84FF876, 5, 1}, /* Duke Nukem - ZER0 H0UR (U) [b2] */
+	{0xBCF33AAD, 0xBF3C37EC, 5, 0}, /* Mortal Kombat Trilogy (U) (V1.2) [t2] (All Attacks Hurt P1) */
+	{0xBCFACCAA, 0xB814D8EF, 5, 1}, /* Bassmasters 2000 (U) [!] */
 	{0xBD13F636, 0x02079573, 1, 0}, /* Lode Runner 3-D (U) [t1] */
-	{0xBD58346E, 0x67E74459, 0, 1}, /* Bug's Life, A (F) [f1] (NTSC) */
-	{0xBD8E0304, 0x33E3998A, 0, 1}, /* Ganbare Goemon - Derodero Douchuu Obake Tenkomori (J) [t1] */
+	{0xBD58346E, 0x67E74459, 5, 1}, /* Bug's Life, A (F) [f1] (NTSC) */
+	{0xBD636D6A, 0x5D1F54BA, 5, 0}, /* World Cup 98 (U) (M8) [!] */
+	{0xBD8E0304, 0x33E3998A, 3, 1}, /* Ganbare Goemon - Derodero Douchuu Obake Tenkomori (J) [t1] */
+	{0xBD8E206D, 0x98C35E1C, 4, 0}, /* Doubutsu no Mori (J) [!] */
 	{0xBDA75F12, 0xBDDC1661, 1, 0}, /* Star Wars - Shadows of the Empire (U) (V1.0) [b2] */
-	{0xBDA8F143, 0xB1AF2D62, 0, 1}, /* Quake II (U) [!] */
+	{0xBDA8F143, 0xB1AF2D62, 5, 1}, /* Quake II (U) [!] */
+	{0xBDF9766D, 0xBD068D70, 5, 0}, /* ECW Hardcore Revolution (U) [!] */
 	{0xBE0052C3, 0x2CA8CFB2, 2, 0}, /* GoldenEye X [h4] (6a) */
-	{0xBEADC61C, 0x8622D9F6, 0, 3}, /* Xena Warrior Princess - The Talisman of Fate (U) [t1] */
+	{0xBE37CDC8, 0xA88CB420, 5, 0}, /* South Park Rally (U) [t1] */
+	{0xBE5973E0, 0x89B0EDB8, 5, 0}, /* Top Gear Rally 2 (U) [!] */
+	{0xBE76EDFF, 0x20452D09, 5, 0}, /* NFL Quarterback Club 99 (U) [!] */
+	{0xBEADC61C, 0x8622D9F6, 5, 3}, /* Xena Warrior Princess - The Talisman of Fate (U) [t1] */
+	{0xBEBAB677, 0x51B0B5E4, 5, 0}, /* Top Gear Rally 2 (E) [!] */
+	{0xBF4317E2, 0x2DF987E2, 5, 0}, /* Rampage 2 - Universal Tour (U) [t1] */
 	{0xBF5D6D65, 0x3F4A9C03, 1, 0}, /* Chopper Attack (U) [b4] */
 	{0xBFA526B4, 0x0691E430, 1, 1}, /* Mischief Makers (U) (V1.1) [!] */
 	{0xBFE23884, 0xEF48EAAF, 1, 0}, /* Space Station Silicon Valley (J) [!] */
 	{0xC006E3C0, 0xA67B4BBB, 1, 0}, /* F-1 World Grand Prix (E) [!] */
-	{0xC0C85046, 0x61051B05, 0, 1}, /* Pokemon Snap (I) [!] */
+	{0xC00CA948, 0x8E60D34B, 5, 0}, /* South Park - Chef's Luv Shack (E) [!] */
+	{0xC0C85046, 0x61051B05, 4, 1}, /* Pokemon Snap (I) [!] */
+	{0xC0DE0747, 0xA2DF72D3, 5, 0}, /* Puzzle Bobble 64 (J) [!] */
+	{0xC0F6DB17, 0x80E0D532, 5, 0}, /* Armorines - Project S.W.A.R.M. (G) [!] */
 	{0xC1373DC8, 0xED88D197, 1, 0}, /* Super Mario 64 - Shindou Edition (J) [T+Kor1.0_Minio] */
-	{0xC151AD61, 0x280FFF22, 0, 1}, /* Toy Story 2 - Buzz Lightyear to the Rescue! (U) (V1.1) [!] */
-	{0xC16C421B, 0xA21580F7, 0, 3}, /* Disney's Donald Duck - Goin' Quackers (U) [!] */
+	{0xC1452553, 0x5D7B24D9, 5, 0}, /* Supercross 2000 (U) [!] */
+	{0xC151AD61, 0x280FFF22, 5, 1}, /* Toy Story 2 - Buzz Lightyear to the Rescue! (U) (V1.1) [!] */
+	{0xC16C421B, 0xA21580F7, 5, 3}, /* Disney's Donald Duck - Goin' Quackers (U) [!] */
+	{0xC19EA928, 0x226B2610, 5, 0}, /* South Park - Chef's Luv Shack (U) [f1] (Country Check) */
+	{0xC1D702BD, 0x6D416547, 3, 0}, /* Hoshi no Kirby 64 (J) (V1.0) [!] */
 	{0xC2751D1A, 0xF8C19BFF, 1, 0}, /* Snowboard Kids 2 (E) [!] */
-	{0xC27F7CEC, 0x85E0806F, 0, 1}, /* Mystical Ninja 2 Starring Goemon (E) (M3) [hI] */
+	{0xC27F7CEC, 0x85E0806F, 5, 1}, /* Mystical Ninja 2 Starring Goemon (E) (M3) [hI] */
+	{0xC29FF9E4, 0x264BFE7D, 5, 0}, /* Rampage - World Tour (U) [!] */
 	{0xC2E9AA9A, 0x475D70AA, 2, 0}, /* Banjo-Tooie (U) [!] */
 	{0xC3193C16, 0x53A19708, 2, 0}, /* Star Wars Episode I - Racer (U) [t1] */
+	{0xC34304AC, 0x2D79C021, 5, 0}, /* Mortal Kombat Mythologies - Sub-Zero (U) [!] */
 	{0xC3B6DE9D, 0x65D2DE76, 1, 0}, /* Mario Kart 64 (E) (V1.0) [!] */
 	{0xC3CA0BA3, 0x25397DC8, 1, 0}, /* Star Fox 64 (U) (V1.1) [t1] (Energy) */
+	{0xC3CD76FF, 0x9B9DCBDE, 5, 0}, /* Forsaken 64 (G) [!] */
+	{0xC3E7E29E, 0x5D7251CC, 5, 0}, /* Re-Volt (E) (M4) [!] */
+	{0xC3F19159, 0x65D2BC5A, 5, 0}, /* FIFA Soccer 64 (E) (M3) [!] */
+	{0xC43E23A7, 0x40B1681A, 5, 0}, /* All-Star Baseball '99 (U) [!] */
 	{0xC49ADCA2, 0xF1501B62, 2, 1}, /* GT 64 - Championship Edition (U) [!] */
+	{0xC52E0BC6, 0x56BC6556, 5, 0}, /* WinBack (J) (V1.1) [!] */
 	{0xC535091F, 0xD60CCF6C, 1, 1}, /* Body Harvest (U) [b1][t1] */
 	{0xC5674160, 0x0F5F453C, 2, 1}, /* Mario Party 3 (E) (M4) [!] */
+	{0xC5F020F3, 0x27B2CA73, 5, 0}, /* NHL Breakaway 98 (E) [f1] (NTSC) */
 	{0xC5F1DE79, 0x5D4BEB6E, 0, 1}, /* Nushi Tsuri 64 (J) (V1.1) [!] */
 	{0xC5F4865F, 0x03340B83, 1, 0}, /* Wave Race 64 (U) (V1.0) [t1] */
+	{0xC603175E, 0xACADF5EC, 5, 0}, /* Sinus (PD) */
 	{0xC63B1ADA, 0x9CEAEB08, 1, 1}, /* Mario Party 2 (U) [f2] (PAL) */
 	{0xC6C71B88, 0x6422C633, 1, 1}, /* Mario Party 2 (U) [f1] (PAL) */
+	{0xC71353BE, 0xAA09A6EE, 3, 0}, /* WWF WrestleMania 2000 (E) [!] */
+	{0xC7501968, 0x06533B11, 4, 0}, /* StarCraft 64 (E) [f1] (NTSC) */
 	{0xC76B18F6, 0xAAB1BDF3, 1, 0}, /* Mission Impossible (I) [f1] (NTSC) */
+	{0xC788DCAE, 0xBD03000A, 5, 0}, /* NBA Hangtime (E) [!] */
+	{0xC7C3086D, 0x93826E6E, 3, 0}, /* Legend of Zelda, The - Ocarina of Time (U) (V1.0) [T+Dut] */
+	{0xC7C98F8E, 0x42145DDE, 5, 0}, /* Hot Wheels Turbo Racing (U) [!] */
 	{0xC7F30CFA, 0xECB0FA36, 1, 0}, /* Star Wars - Rogue Squadron (U) (M3) (V1.1) [!] */
 	{0xC83CEB83, 0xFDC56219, 1, 0}, /* Penny Racers (E) [!] */
 	{0xC851961C, 0x78FCAAFA, 1, 3}, /* Pilotwings 64 (U) [!] */
-	{0xC8DC65EB, 0x3D8C8904, 0, 1}, /* Hydro Thunder (U) [!] */
-	{0xC8FEF05D, 0xDAA3407D, 0, 1}, /* World Driver Championship (U) [t1] */
+	{0xC8BB4DD9, 0xCC5F430B, 5, 0}, /* Quest 64 (U) [!] */
+	{0xC8DC65EB, 0x3D8C8904, 5, 1}, /* Hydro Thunder (U) [!] */
+	{0xC8FEF05D, 0xDAA3407D, 5, 1}, /* World Driver Championship (U) [t1] */
 	{0xC9176D39, 0xEA4779D1, 2, 0}, /* Banjo-Tooie (E) (M4) [!] */
 	{0xC9C3A987, 0x5810344C, 1, 0}, /* Mario Kart 64 (J) (V1.1) [!] */
-	{0xCA12B547, 0x71FA4EE4, 0, 1}, /* Pokemon Snap (U) [!] */
-	{0xCA2A7444, 0x71DAB71C, 0, 1}, /* California Speed (E) (Prototype) */
-	{0xCB93DB97, 0x7F5C63D5, 0, 1}, /* Toy Story 2 - Buzz L'eclair A La Rescousse! (F) [!] */
+	{0xCA12B547, 0x71FA4EE4, 4, 1}, /* Pokemon Snap (U) [!] */
+	{0xCA1BB86F, 0x41CCA5C5, 3, 0}, /* Hoshi no Kirby 64 (J) (V1.1) [!] */
+	{0xCA2A7444, 0x71DAB71C, 5, 1}, /* California Speed (E) (Prototype) */
+	{0xCB1ACDDE, 0xCF291DF2, 5, 0}, /* FIFA - Road to World Cup 98 (U) (M7) [!] */
+	{0xCB93DB97, 0x7F5C63D5, 5, 1}, /* Toy Story 2 - Buzz L'eclair A La Rescousse! (F) [!] */
 	{0xCBD83828, 0x6FDEBEDC, 1, 0}, /* Star Fox 64 (U) (V1.0) [f2] (PAL) */
 	{0xCBF72BBD, 0x5D1587B2, 2, 0}, /* Kirby 64 - The Crystal Shards (U) [t1] */
-	{0xCBFE69C7, 0xF2C0AB2A, 0, 1}, /* Disney's Tarzan (U) [!] */
+	{0xCBFE69C7, 0xF2C0AB2A, 5, 1}, /* Disney's Tarzan (U) [!] */
 	{0xCC3CC8B3, 0x0EC405A4, 1, 0}, /* F-1 World Grand Prix (E) (Prototype) [!] */
+	{0xCCDEAF02, 0x8AFC4B28, 5, 0}, /* Armorines - Project S.W.A.R.M. (E) [f1] (NTSC) */
 	{0xCCE336FE, 0x8F3975BC, 2, 0}, /* Yoshi's Story (U) (M2) [b3] */
-	{0xCCEB3858, 0x26952D97, 0, 1}, /* Toy Story 2 - Buzz Lightyear to the Rescue! (E) [!] */
+	{0xCCEB3858, 0x26952D97, 5, 1}, /* Toy Story 2 - Buzz Lightyear to the Rescue! (E) [!] */
+	{0xCCEDB696, 0xD3883DB4, 5, 0}, /* Shadowgate 64 - Trials Of The Four Towers (J) [b1] */
+	{0xCD094235, 0x88074B62, 3, 0}, /* Virtual Pro Wrestling 2 - Oudou Keishou (J) [!] */
 	{0xCD3C3CDF, 0x317793FA, 0, 1}, /* Nintama Rantarou 64 Game Gallery (J) [!] */
+	{0xCD538CE4, 0x618AFCF9, 5, 0}, /* Chameleon Twist 2 (U) [!] */
+	{0xCD5BEC0F, 0x86FD1008, 5, 0}, /* WWF - War Zone (U) [!] */
 	{0xCD7559AC, 0xB26CF5AE, 1, 0}, /* Banjo-Kazooie (U) (V1.1) [!] */
+	{0xCDB8B4D0, 0x8832352D, 4, 0}, /* Jet Force Gemini (U) [b2] */
+	{0xCDB998BE, 0x1024A5C8, 3, 0}, /* Major League Baseball Featuring Ken Griffey Jr. (E) [!] */
+	{0xCDCCFF87, 0x1D76A49E, 5, 0}, /* Magical Tetris Challenge (U) [b1][hI] */
 	{0xCE84793D, 0x27ECC1AD, 2, 1}, /* Donkey Kong 64 (U) [f1] (Save) */
-	{0xCEA8B54F, 0x7F21D503, 0, 3}, /* Wetrix (E) (M6) [!] */
+	{0xCEA8B54F, 0x7F21D503, 5, 3}, /* Wetrix (E) (M6) [!] */
 	{0xCED986FD, 0x3344AC38, 2, 1}, /* Donkey Kong 64 (U) [f3] */
+	{0xCEDCDE1E, 0x513A0502, 5, 0}, /* Bust-A-Move 2 - Arcade Edition (E) [!] */
 	{0xCF138879, 0x2A6144CB, 2, 1}, /* Densha de Go! 64 (J) [f1] (PAL) */
+	{0xCF84F45F, 0x00E4F6EB, 5, 0}, /* NBA Live 99 (E) (M5) [!] */
+	{0xCF8957AD, 0x96D57EA9, 5, 0}, /* Power Rangers - Lightspeed Rescue (U) [!] */
+	{0xCF8EC901, 0x7EC2C48D, 3, 0}, /* Legend of Zelda, The - Ocarina of Time (U) (V1.1) [b2] */
 	{0xCFE2CB31, 0x4D6B1E1D, 2, 0}, /* Parlor! Pro 64 - Pachinko Jikki Simulation Game (J) [!] */
+	{0xCFEAACE9, 0x1D532607, 5, 0}, /* Dexanoid R1 by Protest Design (PD) [f1] (PAL) */
+	{0xCFEF2CD6, 0xC9E973E6, 5, 0}, /* Top Gear Rally 2 (J) [!] */
+	{0xD0151AB0, 0xFE5CA14B, 5, 0}, /* John Romero's Daikatana (U) [!] */
 	{0xD03F0CCB, 0x11F19CDD, 2, 0}, /* Kobe Bryant in NBA Courtside (E) [f1] */
+	{0xD094B170, 0xD7C4B5CC, 5, 0}, /* NFL Blitz (U) [!] */
 	{0xD09BA538, 0x1C1A5489, 1, 1}, /* Top Gear Overdrive (E) [!] */
-	{0xD0A1FC5B, 0x2FB8074B, 0, 1}, /* Pokemon Stadium 2 (S) [!] */
+	{0xD0A1FC5B, 0x2FB8074B, 4, 1}, /* Pokemon Stadium 2 (S) [!] */
+	{0xD124DBB7, 0x7C9FF5E5, 5, 0}, /* Turok 3 - Shadow of Oblivion (E) (Beta) (2000-05-31) */
 	{0xD137A2CA, 0x62B65053, 0, 1}, /* Itoi Shigesato no Bass Tsuri No. 1 Kettei Ban! (J) [!] */
-	{0xD3D806FC, 0xB43AA2A8, 0, 3}, /* Monster Truck Madness 64 (E) (M5) [!] */
+	{0xD1A78A07, 0x52A3DD3E, 5, 0}, /* CyberTiger (E) [!] */
+	{0xD1F7D8AB, 0x293B0446, 5, 0}, /* Asteroids Hyper 64 (U) [!] */
+	{0xD21AF769, 0xDE1A0E3D, 5, 0}, /* South Park (B) [!] */
+	{0xD25C1211, 0x13EEBF67, 5, 0}, /* Turok 3 - Shadow of Oblivion (E) (Beta) (2000-07-10) */
+	{0xD2BE2F14, 0x38453788, 5, 0}, /* WWF Attitude (U) [!] */
+	{0xD2F75C12, 0xE89EB415, 5, 0}, /* Mortal Kombat Trilogy (U) (V1.0) [t3] (All Attacks Hurt P2) */
+	{0xD3D806FC, 0xB43AA2A8, 5, 3}, /* Monster Truck Madness 64 (E) (M5) [!] */
 	{0xD3DF2FEE, 0x8090B699, 1, 0}, /* Snowboard Kids 2 (U) [f1] (PAL) */
 	{0xD3E792A5, 0x05D39C97, 1, 0}, /* Star Wars - Shadows of the Empire (U) (V1.1) [b1] */
 	{0xD3F10E5D, 0x052EA579, 1, 0}, /* Hey You, Pikachu! (U) [!] */
 	{0xD3F52BA5, 0x1258EDFE, 2, 0}, /* Kirby 64 - The Crystal Shards (U) [f1] */
 	{0xD3F97D49, 0x6924135B, 2, 0}, /* Yoshi's Story (E) (M3) [!] */
-	{0xD4C45A1A, 0xF425B25E, 0, 3}, /* WCW Nitro (U) [!] */
+	{0xD43DA81F, 0x021E1E19, 3, 0}, /* Zelda no Densetsu - Toki no Ocarina (J) (V1.1) [!] */
+	{0xD48944D1, 0xB0D93A0E, 3, 0}, /* Mario Golf 64 (J) (V1.0) [!] */
+	{0xD4C45A1A, 0xF425B25E, 5, 3}, /* WCW Nitro (U) [!] */
 	{0xD4DD9982, 0xFDBA7B67, 2, 0}, /* Yoshi Story (J) [f4] */
-	{0xD51CF20D, 0x5534AF93, 0, 1}, /* Army Men - Sarge's Heroes (U) [b1] */
+	{0xD51CF20D, 0x5534AF93, 5, 1}, /* Army Men - Sarge's Heroes (U) [b1] */
 	{0xD5295672, 0x9CB57015, 1, 0}, /* Diddy Kong Racing (U) (M2) (V1.0) [b1] */
 	{0xD52FE29D, 0x8EA6A759, 1, 0}, /* Donchan Puzzle Hanabi de Doon! (Aleck64) */
-	{0xD543BCD6, 0x2BA5E256, 0, 1}, /* Gauntlet Legends (E) [!] */
-	{0xD614E5BF, 0xA76DBCC1, 0, 1}, /* Disney's Tarzan (E) [!] */
+	{0xD543BCD6, 0x2BA5E256, 5, 1}, /* Gauntlet Legends (E) [!] */
+	{0xD571C883, 0x822D3FCF, 5, 0}, /* Blues Brothers 2000 (E) (M6) [!] */
+	{0xD5898CAF, 0x6007B65B, 5, 0}, /* Operation WinBack (E) (M5) [!] */
+	{0xD5B2339C, 0xCABCCAED, 5, 0}, /* Buck Bumble (E) (M5) [!] */
+	{0xD5BDCD1D, 0x393AFE43, 5, 0}, /* Bust-A-Move 3 DX (E) [f2] (NTSC-Z64) */
+	{0xD614E5BF, 0xA76DBCC1, 5, 1}, /* Disney's Tarzan (E) [!] */
+	{0xD666593B, 0xD7A25C07, 4, 0}, /* Rockman Dash (J) [!] */
+	{0xD692CC5E, 0xEC58D072, 5, 0}, /* Iggy's Reckin' Balls (E) [!] */
+	{0xD6D29529, 0xD4EADEE4, 5, 0}, /* 77a by Count0 (POM '98) (PD) */
 	{0xD6FBA4A8, 0x6326AA2C, 1, 0}, /* Super Mario 64 - Shindou Edition (J) [!] */
-	{0xD7134F8D, 0xC11A00B5, 0, 1}, /* Madden NFL 2002 (U) [!] */
-	{0xD715CC70, 0x271CF5D6, 0, 1}, /* War Gods (E) [!] */
-	{0xD72FD14D, 0x1FED32C4, 0, 1}, /* Bottom of the 9th (U) [!] */
+	{0xD7134F8D, 0xC11A00B5, 5, 1}, /* Madden NFL 2002 (U) [!] */
+	{0xD715CC70, 0x271CF5D6, 5, 1}, /* War Gods (E) [!] */
+	{0xD72FD14D, 0x1FED32C4, 5, 1}, /* Bottom of the 9th (U) [!] */
 	{0xD741CD80, 0xACA9B912, 1, 1}, /* Top Gear Overdrive (U) [!] */
 	{0xD76333AC, 0x0CB6219D, 0, 1}, /* Bass Rush - ECOGEAR PowerWorm Championship (J) [!] */
-	{0xD7F73553, 0x1347659F, 0, 1}, /* Pokemon Stadium (G) [f1] */
+	{0xD7C762B6, 0xF83D9642, 5, 0}, /* Buck Bumble (J) [!] */
+	{0xD7F73553, 0x1347659F, 4, 1}, /* Pokemon Stadium (G) [f1] */
 	{0xD8059804, 0x92739B11, 2, 0}, /* Doraemon 3 - Nobita no Machi SOS! (J) [f1] (PAL-NTSC) */
 	{0xD81963C7, 0x4271A3AA, 1, 0}, /* Chameleon Twist (U) (V1.1) [!] */
 	{0xD83045C8, 0xF29D3A36, 1, 0}, /* AeroGauge (E) (M3) [!] */
 	{0xD83BB920, 0xCC406416, 0, 1}, /* Nushi Tsuri 64 (J) (V1.0) [!] */
 	{0xD84C17CA, 0x13F8F651, 1, 0}, /* Diddy Kong Racing (E) (M3) (V1.1) [f1] (Z64) */
+	{0xD84EEA84, 0x45B2F1B4, 5, 0}, /* Shadowgate 64 - Trials Of The Four Towers (E) [!] */
 	{0xD852E238, 0x0E52A960, 1, 0}, /* Chopper Attack (E) [t1] */
 	{0xD85C4E29, 0x88E276AF, 1, 0}, /* Bomberman Hero (E) [!] */
+	{0xD89261A9, 0xB1A2C9AF, 5, 0}, /* WWF Attitude (U) [f1] (PAL) */
+	{0xD8928E46, 0x965CE432, 5, 0}, /* Batman Beyond - Return of the Joker (U) [o1][t1] */
+	{0xD89BE2F8, 0x99C97ADF, 5, 0}, /* NFL Quarterback Club 98 (U) [!] */
 	{0xD89E0E55, 0xB17AA99A, 1, 0}, /* Starshot - Space Circus Fever (E) (M3) [!] */
+	{0xD8C74049, 0x29CDD8C4, 5, 0}, /* 007 - The World is Not Enough (E) [T+Spa1.0.1_IlDucci] */
+	{0xD9EDD54D, 0x6BB8E274, 5, 0}, /* All-Star Baseball '99 (E) [!] */
+	{0xD9F75C12, 0xA8859B59, 5, 0}, /* Mortal Kombat Trilogy (U) (V1.0) [!] */
+	{0xD9FECC50, 0xD3AA8423, 5, 0}, /* Mortal Kombat Trilogy (U) (V1.0) [t5] (2x Aggressor) */
+	{0xDA0E5024, 0x969ED261, 5, 0}, /* Castlevania (E) (M3) [t1] */
 	{0xDA233397, 0xFF46DF64, 1, 0}, /* Monaco Grand Prix (U) [f1] (PAL) */
 	{0xDA573DB9, 0x9442D273, 1, 0}, /* Bomberman Hero (U) [b2] */
+	{0xDAA66890, 0xED4CCD04, 5, 0}, /* Dark Rift (U) [t1] */
+	{0xDAA6CA7D, 0x56AA4394, 3, 0}, /* F-ZERO X (E) [b2] */
+	{0xDAA76993, 0xD8ACF77C, 5, 0}, /* Pong by Oman (PD) */
 	{0xDACDE68E, 0x7381B3C9, 1, 0}, /* Super Mario 64 (U) (Enable Hidden Scroller Hack) */
 	{0xDAE38851, 0x484862DF, 1, 0}, /* Star Fox 64 (U) (V1.1) [T+Spa1.3_Blade133bo] */
-	{0xDB7184C9, 0xF53AC14A, 0, 1}, /* Hercules - The Legendary Journeys (U) [t1][f1] (PAL-NTSC) */
-	{0xDC36626A, 0x3F3770CB, 0, 1}, /* Duke Nukem - ZER0 H0UR (E) [!] */
-	{0xDC41E81E, 0xAC36CAD1, 0, 1}, /* Bassmasters 2000 (U) [f1] (PAL) */
+	{0xDB6E353B, 0x205B0C53, 5, 0}, /* Mortal Kombat 4 (U) [b2] */
+	{0xDB7184C9, 0xF53AC14A, 5, 1}, /* Hercules - The Legendary Journeys (U) [t1][f1] (PAL-NTSC) */
+	{0xDB833E34, 0x63548286, 5, 0}, /* Automobili Lamborghini (U) [b4] */
+	{0xDBF4EA9D, 0x333E82C0, 5, 0}, /* Snowboard Kids (U) [!] */
+	{0xDC36626A, 0x3F3770CB, 5, 1}, /* Duke Nukem - ZER0 H0UR (E) [!] */
+	{0xDC3BAA59, 0x0ABB456A, 5, 0}, /* Wayne Gretzky's 3D Hockey (U) (V1.1) [!] */
+	{0xDC41E81E, 0xAC36CAD1, 5, 1}, /* Bassmasters 2000 (U) [f1] (PAL) */
 	{0xDCB6EAFA, 0xC6BBCFA3, 1, 3}, /* Wetrix (J) [!] */
 	{0xDCBC50D1, 0x09FD1AA3, 1, 0}, /* GoldenEye 007 (U) [!] */
-	{0xDD26FDA1, 0xCB4A6BE3, 0, 1}, /* Super Smash Bros. (A) [!] */
+	{0xDCBE12CD, 0xFCCB5E58, 5, 0}, /* VNES64 + Galaga (PD) */
+	{0xDCCEDB8F, 0xBA79BEDE, 5, 0}, /* Hybrid Heaven (E) (M3) [f1] (NTSC) */
+	{0xDD10BC7E, 0xF900B351, 5, 0}, /* Vigilante 8 - 2nd Offence (E) [!] */
+	{0xDD26FDA1, 0xCB4A6BE3, 3, 1}, /* Super Smash Bros. (A) [!] */
+	{0xDD318CE2, 0xB73798BA, 3, 0}, /* Waialae Country Club - True Golf Classics (U) (V1.1) [!] */
+	{0xDDBA4DE5, 0xB107004A, 5, 0}, /* Mupen64Plus Demo by Marshallh (GPL) */
 	{0xDDD93C85, 0xDAE381E8, 1, 0}, /* Star Soldier - Vanishing Earth (U) [!] */
 	{0xDDD982EF, 0x3B0D6FEC, 1, 0}, /* Star Soldier - Vanishing Earth (U) [t1] */
 	{0xDDEF1333, 0xE7209D07, 1, 0}, /* Bomberman Hero - Mirian Oujo wo Sukue! (J) [b2] */
 	{0xDDF460CC, 0x3CA634C0, 2, 0}, /* Perfect Dark (U) (V1.0) [!] */
-	{0xDEB78BBA, 0x52F6BD9D, 0, 1}, /* Madden NFL 99 (U) [!] */
+	{0xDE4E5E2E, 0xDCD0615D, 3, 0}, /* Hybrid Heaven (J) [f1] (PAL) */
+	{0xDEB78BBA, 0x52F6BD9D, 5, 1}, /* Madden NFL 99 (U) [!] */
 	{0xDED0DD9A, 0xE78225A7, 1, 0}, /* Mickey's Speedway USA (E) (M5) [!] */
-	{0xDEE584A2, 0x0F161187, 0, 1}, /* Destruction Derby 64 (U) [!] */
-	{0xDEE596AB, 0xAF3B7AE7, 0, 1}, /* WCW-nWo Revenge (U) [!] */
-	{0xDF09D625, 0x1791C87D, 0, 1}, /* Madden NFL 99 (U) (V1.1) [!] */
+	{0xDEE584A2, 0x0F161187, 5, 1}, /* Destruction Derby 64 (U) [!] */
+	{0xDEE596AB, 0xAF3B7AE7, 3, 1}, /* WCW-nWo Revenge (U) [!] */
+	{0xDF09D625, 0x1791C87D, 5, 1}, /* Madden NFL 99 (U) (V1.1) [!] */
 	{0xDF0C666A, 0x1F52B368, 2, 1}, /* Mario Party 3 (U) [f3] */
+	{0xDF331A18, 0x5FD4E044, 5, 0}, /* NASCAR 2000 (U) [!] */
 	{0xDF574191, 0x9EB5123D, 1, 0}, /* Earthworm Jim 3D (U) [!] */
 	{0xDFD784AD, 0xAE426603, 1, 0}, /* All Star Tennis '99 (E) (M5) [!] */
 	{0xDFE61153, 0xD76118E6, 2, 0}, /* Cruis'n World (U) [!] */
-	{0xDFF227D9, 0x0D4D8169, 0, 1}, /* Bug's Life, A (G) [!] */
-	{0xE0044E9E, 0xCD659D0D, 0, 1}, /* Pocket Monsters Snap (J) (VC) [!] */
+	{0xDFF227D9, 0x0D4D8169, 5, 1}, /* Bug's Life, A (G) [!] */
+	{0xE0044E9E, 0xCD659D0D, 4, 1}, /* Pocket Monsters Snap (J) (VC) [!] */
+	{0xE0144180, 0x650B78C9, 5, 0}, /* Tony Hawk's Pro Skater (U) (V1.1) [!] */
 	{0xE09DAF6C, 0x8A2B86F4, 1, 0}, /* GoldenEye 007 (U) [t1] (Rapid Fire) */
 	{0xE0A79F8C, 0x32CC97FA, 0, 1}, /* Jikkyou World Soccer 3 (J) [!] */
-	{0xE0C4F72F, 0x769E1506, 0, 1}, /* Tigger's Honey Hunt (E) (M7) [!] */
+	{0xE0B92B94, 0x80E87CBD, 5, 0}, /* Turok 2 - Seeds of Evil (E) [!] */
+	{0xE0B92B94, 0xB9A7E025, 5, 0}, /* Turok 2 - Seeds of Evil (U) (V1.1) [!] */
+	{0xE0C4F72F, 0x769E1506, 4, 1}, /* Tigger's Honey Hunt (E) (M7) [!] */
+	{0xE13AE2DC, 0x4FB65CE8, 5, 0}, /* Eltale Monsters (J) [!] */
 	{0xE185E291, 0x4E50766D, 1, 0}, /* All Star Tennis '99 (U) [!] */
+	{0xE1AAA925, 0x27C9C94B, 4, 0}, /* Pokemon Puzzle League (U) [t1] */
+	{0xE1EF93F7, 0x14908B0B, 5, 0}, /* Magical Tetris Challenge (G) [!] */
 	{0xE2A32049, 0x46E8F8E2, 2, 0}, /* Cruis'n World (U) [b1] */
-	{0xE2D37CF0, 0xF57E4EAE, 0, 1}, /* International Superstar Soccer 64 (E) [!] */
+	{0xE2BC82A2, 0x591CD694, 5, 0}, /* Vigilante 8 (F) [!] */
+	{0xE2D37CF0, 0xF57E4EAE, 5, 1}, /* International Superstar Soccer 64 (E) [!] */
+	{0xE328B4FA, 0x004A28E1, 5, 0}, /* Bust-A-Move 3 DX (E) [!] */
 	{0xE340A49C, 0x74318D41, 1, 0}, /* Baku Bomberman (J) [!] */
+	{0xE36166C2, 0x8613A2E5, 5, 0}, /* Michael Owens WLS 2000 (E) [!] */
 	{0xE378B28A, 0x0CA18BCC, 1, 0}, /* Lode Runner 3-D (E) (M5) [b1] */
+	{0xE3AB4ED0, 0x83040DD2, 5, 0}, /* NFL Quarterback Club 2000 (U) [!] */
+	{0xE3BD221D, 0x3C0834D3, 5, 0}, /* Scooby-Doo! - Classic Creep Capers (E) [!] */
 	{0xE3CCFE36, 0x398FBC75, 2, 0}, /* Yoshi Story (J) [b1] */
+	{0xE3D6A795, 0x2A1C5D3C, 5, 0}, /* Knockout Kings 2000 (E) [!] */
 	{0xE402430D, 0xD2FCFC9D, 1, 0}, /* Diddy Kong Racing (U) (M2) (V1.1) [!] */
 	{0xE436467A, 0x82DE8F9B, 1, 0}, /* Indy Racing 2000 (U) [!] */
-	{0xE43C9765, 0x05B1C1BE, 0, 1}, /* Wonder Project J2 - Koruro no Mori no Jozet (J) [!] */
+	{0xE43C9765, 0x05B1C1BE, 5, 1}, /* Wonder Project J2 - Koruro no Mori no Jozet (J) [!] */
 	{0xE470469D, 0xE105C984, 1, 0}, /* Mario Kart 64 (E) (V1.0) (Super W00ting Hack) */
-	{0xE48E01F5, 0xE6E51F9B, 0, 1}, /* Carmageddon 64 (E) (M4) (Eng-Spa-Fre-Ita) [!] */
+	{0xE48E01F5, 0xE6E51F9B, 5, 1}, /* Carmageddon 64 (E) (M4) (Eng-Spa-Fre-Ita) [!] */
+	{0xE4906679, 0x9F243F05, 5, 0}, /* Magical Tetris Challenge (E) [!] */
 	{0xE4B08007, 0xA602FF33, 2, 0}, /* Perfect Dark (E) (M5) [!] */
+	{0xE4B35E4C, 0x1AC45CC9, 5, 0}, /* Midway's Greatest Arcade Hits Volume 1 (U) [!] */
+	{0xE4C44FDA, 0x98532F4A, 5, 0}, /* Analogue Test Utility by WT_Riker (POM '99) (PD) */
+	{0xE584FE34, 0x9D91B1E2, 5, 0}, /* Sporting Clays by Charles Doty (PD) */
 	{0xE5B7F405, 0x2C4462BF, 2, 1}, /* Excitebike 64 (U) (V1.0) [f1] */
+	{0xE600831E, 0x59F422A8, 5, 0}, /* NBA Jam 99 (E) [!] */
 	{0xE606EE26, 0x8783EC43, 2, 0}, /* Yoshi's Story (U) (M2) [t2] (Health and Eggs) */
-	{0xE6B339F6, 0x22AE6901, 0, 1}, /* Nuclear Strike 64 (U) [f1] (PAL) */
-	{0xE6BA0A06, 0x8A3D2C2F, 0, 1}, /* Hexen (U) [t1] */
+	{0xE616B5BC, 0xC9658B88, 5, 0}, /* Iggy's Reckin' Balls (U) [!] */
+	{0xE61CFF0A, 0xCE1C0D71, 3, 0}, /* New Tetris, The (E) [!] */
+	{0xE6419BC5, 0x69011DE3, 3, 0}, /* Ogre Battle 64 - Person of Lordly Caliber (U) (V1.0) [!] */
+	{0xE655B42D, 0xF22370DD, 5, 0}, /* Ready 2 Rumble Boxing (U) [t1] (P1 Untouchable) */
+	{0xE688A5B8, 0xB14B3F18, 5, 0}, /* Twisted Edge Extreme Snowboarding (E) [!] */
+	{0xE6896018, 0x6013AD31, 5, 0}, /* Gex 3 - Deep Cover Gecko (U) [t1] */
+	{0xE68A000E, 0x639166DD, 5, 0}, /* Gex 64 - Enter the Gecko (E) [!] */
+	{0xE68A9F6E, 0x24FB3315, 5, 0}, /* Gex 3 - Deep Cover Gecko (U) [f1] (PAL) */
+	{0xE6A95A4F, 0xBAD2EA23, 5, 0}, /* Aidyn Chronicles - The First Mage (U) (V1.0) [!] */
+	{0xE6B339F6, 0x22AE6901, 5, 1}, /* Nuclear Strike 64 (U) [f1] (PAL) */
+	{0xE6BA0A06, 0x8A3D2C2F, 5, 1}, /* Hexen (U) [t1] */
+	{0xE6FCB468, 0xCFAC7528, 5, 0}, /* Magical Tetris Challenge Featuring Mickey (J) [b1] */
 	{0xE73C7C4F, 0xAF93B838, 1, 0}, /* Baku Bomberman 2 (J) [!] */
-	{0xE78F66E6, 0x754ABDF5, 0, 1}, /* NBA Showtime - NBA on NBC (U) [f1] (Country Check) */
+	{0xE7428718, 0x97751A86, 4, 0}, /* Legend of Zelda, The - Majora's Mask (E) (M4) (V1.0) [f1] */
+	{0xE78F66E6, 0x754ABDF5, 5, 1}, /* NBA Showtime - NBA on NBC (U) [f1] (Country Check) */
+	{0xE7D20193, 0xC1158E93, 5, 0}, /* Hot Wheels Turbo Racing (E) (M3) [!] */
+	{0xE820670A, 0xA99ED0EF, 5, 0}, /* Armorines - Project S.W.A.R.M. (U) [t1] */
+	{0xE8522F04, 0x43FA513A, 5, 0}, /* Buck Bumble (U) [b2] */
 	{0xE857ED95, 0x6028F9AF, 2, 0}, /* Star Wars Episode I - Racer (E) [T+Spa1.0.2_IlDucci] */
+	{0xE8761702, 0x26AD5DBE, 3, 0}, /* Mario Golf (U) [b1] */
+	{0xE896092B, 0xDC244D4E, 5, 0}, /* Wheel of Fortune (U) [!] */
 	{0xE8B3F63D, 0xE5A997B1, 2, 0}, /* GoldenEye X [h3] (5e Cloudless) */
-	{0xE9219533, 0x13FBAFBD, 0, 1}, /* Ready 2 Rumble Boxing - Round 2 (U) [!] */
-	{0xE972B385, 0x7668D414, 0, 1}, /* Tigger's Honey Hunt (U) [t1] */
+	{0xE8C95AFC, 0x35D121DA, 5, 0}, /* Turok 2 - Seeds of Evil (E) (Kiosk Demo) [!] */
+	{0xE8DBC96A, 0xDAC9E2EE, 5, 0}, /* Hybrid Heaven (U) [t1] */
+	{0xE8FC8EA1, 0x9F738391, 5, 0}, /* CyberTiger (U) [!] */
+	{0xE9219533, 0x13FBAFBD, 5, 1}, /* Ready 2 Rumble Boxing - Round 2 (U) [!] */
+	{0xE972B385, 0x7668D414, 4, 1}, /* Tigger's Honey Hunt (U) [t1] */
+	{0xE97955C6, 0xBC338D38, 4, 0}, /* Legend of Zelda, The - Majora's Mask (E) (M4) (V1.0) [!] */
 	{0xE9C8E262, 0xA1D5FACA, 1, 0}, /* Diddy Kong Racing (U) (M2) (V1.0) [f3] */
-	{0xEA06F8C3, 0x07C2DEED, 0, 1}, /* Shadow Man (F) [!] */
-	{0xEA6D4C3F, 0x13837E54, 0, 1}, /* Super Smash Bros. (U) [f4] (GameShark) */
+	{0xEA06F8C3, 0x07C2DEED, 5, 1}, /* Shadow Man (F) [!] */
+	{0xEA090572, 0x192F9673, 5, 0}, /* Armorines - Project S.W.A.R.M. (U) [f1] (PAL) */
+	{0xEA630EC7, 0x2B2F37F3, 4, 0}, /* Command & Conquer (E) (M2) [f1] (Z64) */
+	{0xEA6D4C3F, 0x13837E54, 3, 1}, /* Super Smash Bros. (U) [f4] (GameShark) */
+	{0xEA71056A, 0xE4214847, 5, 0}, /* Vigilante 8 (U) [!] */
+	{0xEAB7B429, 0xBAC92C57, 5, 0}, /* Ready 2 Rumble Boxing (U) [!] */
+	{0xEAC07419, 0x0F9F72A0, 4, 0}, /* Ken Griffey Jr.'s Slugfest (U) [f4] (Nosave-Z64) */
 	{0xEAE6ACE2, 0x020B4384, 1, 1}, /* Star Wars Episode I - Battle for Naboo (E) [!] */
 	{0xEAF8B4FB, 0xF12FEA81, 2, 0}, /* Kirby 64 - The Crystal Shards (widescreen hack) */
-	{0xEB38F792, 0x190EA246, 0, 1}, /* Madden NFL 2001 (U) [!] */
+	{0xEB38F792, 0x190EA246, 5, 1}, /* Madden NFL 2001 (U) [!] */
+	{0xEB499C8F, 0xCD4567B6, 5, 0}, /* NBA Live 2000 (E) (M4) [!] */
+	{0xEB7709E2, 0x27A91031, 5, 0}, /* NFL Blitz 2001 (U) [f1] (PAL-NTSC) */
 	{0xEBA949DC, 0x39BAECBD, 1, 0}, /* Mission Impossible (I) [!] */
-	{0xEC0F690D, 0x32A7438C, 0, 1}, /* Pocket Monsters Snap (J) [!] */
+	{0xEBEEA8DB, 0xF2ECB23C, 5, 0}, /* NBA Jam 2000 (U) [!] */
+	{0xEBF5F6B7, 0xC956D739, 5, 0}, /* SD Hiryuu no Ken Densetsu (J) [!] */
+	{0xEBFE2397, 0xFF74DA34, 5, 0}, /* Space Invaders (U) [!] */
+	{0xEC0F690D, 0x32A7438C, 4, 1}, /* Pocket Monsters Snap (J) [!] */
+	{0xEC417312, 0xEB31DE5F, 4, 0}, /* Zelda no Densetsu - Mujura no Kamen (J) (V1.0) [!] */
 	{0xEC58EABF, 0xAD7C7169, 2, 1}, /* Donkey Kong 64 (U) [!] */
 	{0xEC6F66AC, 0x618EF742, 1, 0}, /* Tom and Jerry in Fists of Furry (E) (M6) [f1] (NTSC) */
+	{0xEC7011B7, 0x7616D72B, 3, 0}, /* Zelda no Densetsu - Toki no Ocarina (J) (V1.0) [!] */
+	{0xEC986EA9, 0xEB463E4A, 3, 0}, /* F-ZERO X (E) [b3] */
 	{0xED567D0F, 0x38B08915, 1, 1}, /* Mario Party 2 (J) [!] */
-	{0xEDD6E031, 0x68136013, 0, 1}, /* Rush 2 - Extreme Racing USA (U) [!] */
-	{0xEDF419A8, 0xBF1904CC, 0, 3}, /* Beetle Adventure Racing! (U) (M3) [!] */
-	{0xEDFB6B01, 0x8893F62C, 0, 1}, /* Hydro Thunder (E) [f1] (NTSC) */
+	{0xED98957E, 0x8242DCAC, 5, 0}, /* WinBack - Covert Operations (U) [!] */
+	{0xEDD6E031, 0x68136013, 5, 1}, /* Rush 2 - Extreme Racing USA (U) [!] */
+	{0xEDF419A8, 0xBF1904CC, 5, 3}, /* Beetle Adventure Racing! (U) (M3) [!] */
+	{0xEDFB6B01, 0x8893F62C, 5, 1}, /* Hydro Thunder (E) [f1] (NTSC) */
 	{0xEE08C602, 0x6BC2D5A6, 1, 0}, /* PGA European Tour (E) (M5) [!] */
 	{0xEE4A0E33, 0x8FD588C9, 2, 1}, /* GT 64 - Championship Edition (E) (M3) [!] */
-	{0xEE4FD7C2, 0x9CF1D938, 0, 1}, /* Pocket Monsters Stadium Kin Gin (J) [!] */
-	{0xEFCEAF00, 0x22094848, 0, 1}, /* Pokemon Stadium 2 (I) [!] */
-	{0xF00F2D4E, 0x340FAAF4, 0, 1}, /* Carmageddon 64 (U) [!] */
-	{0xF050746C, 0x247B820B, 0, 3}, /* Road Rash 64 (U) [!] */
+	{0xEE4FD7C2, 0x9CF1D938, 4, 1}, /* Pocket Monsters Stadium Kin Gin (J) [!] */
+	{0xEE7AF9EC, 0xA750B2D3, 4, 0}, /* Zelda no Densetsu - Mujura no Kamen (J) (V1.0) [f1] */
+	{0xEE802DC4, 0x690BD57D, 5, 0}, /* Extreme-G (J) [!] */
+	{0xEEE48FAF, 0x6A92BAFF, 3, 0}, /* Legend of Zelda, The - Ocarina of Time (E) (M3) (V1.0) [f1] (zpfc) */
+	{0xEEF7DE23, 0x57E4FEA9, 5, 0}, /* Superman (U) (M3) [f1] (PAL) */
+	{0xEF9E9714, 0xC03B2C7D, 5, 0}, /* Tonic Trouble (U) (V1.1) [!] */
+	{0xEFCEAF00, 0x22094848, 4, 1}, /* Pokemon Stadium 2 (I) [!] */
+	{0xEFDF9140, 0xA4168D6B, 5, 0}, /* Top Gear Rally 2 (Beta) */
+	{0xF00F2D4E, 0x340FAAF4, 5, 1}, /* Carmageddon 64 (U) [!] */
+	{0xF034001A, 0xAE47ED06, 3, 0}, /* Legend of Zelda, The - Ocarina of Time - Master Quest (U) (GC) [!] */
+	{0xF03C24CA, 0xC5237BCC, 5, 0}, /* Clay Fighter 63 1-3 (U) [!] */
+	{0xF04A729C, 0x19971680, 5, 0}, /* Rugrats - Scavenger Hunt (U) [f1] (PAL) */
+	{0xF050746C, 0x247B820B, 5, 3}, /* Road Rash 64 (U) [!] */
 	{0xF050D644, 0xB5A5CED1, 1, 1}, /* In-Fisherman Bass Hunter 64 (U) [f1] (PAL) */
+	{0xF0C5F320, 0xB22773CA, 5, 0}, /* NHL Breakaway 99 (U) [b2] */
+	{0xF1301043, 0xFD80541A, 5, 0}, /* Wayne Gretzky's 3D Hockey (J) [!] */
+	{0xF163A242, 0xF2449B3B, 4, 0}, /* Star Twins (J) [!] */
+	{0xF1850C35, 0xACE07912, 5, 0}, /* Micro Machines 64 Turbo (U) [!] */
+	{0xF23CA406, 0xEC2ACE78, 5, 0}, /* Bust-A-Move '99 (U) [f1] (PAL) */
 	{0xF255D6F1, 0xB65D6728, 1, 1}, /* Airboarder 64 (J) [b1][t1] */
-	{0xF2A653CB, 0x60633B3B, 0, 1}, /* Elmo's Letter Adventure (U) [!] */
+	{0xF2A653CB, 0x60633B3B, 5, 1}, /* Elmo's Letter Adventure (U) [!] */
+	{0xF2F75C36, 0x36637257, 5, 0}, /* Mortal Kombat Trilogy (U) (V1.0) [t2] (All Attacks Hurt P1) */
+	{0xF35D5335, 0xB7667CB7, 5, 0}, /* Castlevania (U) (V1.1) [!] */
+	{0xF35D5F95, 0x8AFE3D69, 5, 0}, /* Castlevania (U) (V1.0) [!] */
 	{0xF3700A53, 0x4795C23D, 1, 0}, /* All Star Tennis '99 (E) (M5) [f4] (NTSC) */
 	{0xF389A35A, 0x17785562, 1, 0}, /* Diddy Kong Racing (J) [f1] (Z64) */
+	{0xF3996B67, 0x3A3030FA, 5, 0}, /* NBA Jam 2000 (U) [f1] (PAL) */
+	{0xF3C5BF9B, 0x160F33E2, 5, 0}, /* Rayman 2 - The Great Escape (U) (M5) [!] */
+	{0xF3DD35BA, 0x4152E075, 3, 0}, /* Legend of Zelda, The - Ocarina of Time (U) (GC) [!] */
+	{0xF3F2F385, 0x6E490C7F, 5, 0}, /* Super Bowling (J) [!] */
+	{0xF41B6343, 0xC10661E6, 5, 0}, /* International Superstar Soccer '98 (E) [!] */
+	{0xF43B45BA, 0x2F0E9B6F, 3, 0}, /* Zelda no Densetsu - Toki no Ocarina GC URA (J) (GC) [!] */
 	{0xF4520439, 0x753A6281, 1, 0}, /* Wild Choppers (J) [b2] */
 	{0xF468118C, 0xE32EE44E, 2, 0}, /* PD Ultraman Battle Collection 64 (J) [!] */
-	{0xF478D8B3, 0x9716DD6D, 0, 3}, /* LEGO Racers (E) (M10) [!] */
+	{0xF478D8B3, 0x9716DD6D, 5, 3}, /* LEGO Racers (E) (M10) [!] */
+	{0xF4B64159, 0x46FC16CF, 5, 0}, /* Bike Race '98 V1.2 by NAN (PD) */
 	{0xF4CBE92C, 0xB392ED12, 1, 0}, /* Lylat Wars (E) (M3) [!] */
 	{0xF5237301, 0x99E3EE93, 1, 0}, /* Glover (E) (M3) [!] */
-	{0xF5360FBE, 0x2BF1691D, 0, 1}, /* Mystical Ninja Starring Goemon (E) [!] */
+	{0xF5360FBE, 0x2BF1691D, 5, 1}, /* Mystical Ninja Starring Goemon (E) [!] */
+	{0xF5363349, 0xDBF9D21B, 5, 0}, /* Deadly Arts (U) [!] */
 	{0xF568D51E, 0x7E49BA1E, 1, 0}, /* Bomberman 64 (U) [!] */
+	{0xF5733C67, 0x17A3973A, 5, 0}, /* FIFA - Road to World Cup 98 - World Cup heno Michi (J) [!] */
 	{0xF5C21403, 0x8FCA0710, 2, 1}, /* Donkey Kong 64 (U) (Kiosk Demo) [b1] */
-	{0xF63B89CE, 0x4582D57D, 0, 1}, /* Bug's Life, A (I) [!] */
+	{0xF5C5866D, 0x052713D9, 5, 0}, /* Vigilante 8 - 2nd Offense (U) [!] */
+	{0xF611F4BA, 0xC584135C, 3, 0}, /* Zelda no Densetsu - Toki no Ocarina GC (J) (GC) [!] */
+	{0xF63B89CE, 0x4582D57D, 5, 1}, /* Bug's Life, A (I) [!] */
 	{0xF6621BFB, 0x186D11A6, 1, 0}, /* Star Fox 64 (U) (V1.0) [t3] (No Damage-Unbreakable Wings) */
 	{0xF667DC04, 0x86510A81, 1, 0}, /* Lylat Wars (E) (M3) [f2] (NTSC) */
 	{0xF6E3494A, 0xE4EC8933, 1, 0}, /* Kakutou Denshou - F-Cup Maniax (J) [f1] (PAL) */
-	{0xF774EAEE, 0xF0D8B13E, 0, 1}, /* Fushigi no Dungeon - Fuurai no Shiren 2 - Oni Shuurai! Shiren Jou! (J) [!] */
-	{0xF795ACE1, 0x8DEDE03C, 0, 1}, /* Pokemon Snap (A) [f1] (GameShark) */
-	{0xF7FE28F6, 0xC3F2ACC3, 0, 1}, /* War Gods (U) [!] */
+	{0xF774EAEE, 0xF0D8B13E, 3, 1}, /* Fushigi no Dungeon - Fuurai no Shiren 2 - Oni Shuurai! Shiren Jou! (J) [!] */
+	{0xF795ACE1, 0x8DEDE03C, 4, 1}, /* Pokemon Snap (A) [f1] (GameShark) */
+	{0xF7B1C8E8, 0x70536D3E, 5, 0}, /* Liner V1.02 by Colin Phillipps of Memir (PD) */
+	{0xF7F52DB8, 0x2195E636, 3, 0}, /* Zelda no Densetsu - Toki no Ocarina - Zelda Collection Version (J) (GC) [!] */
+	{0xF7FE28F6, 0xC3F2ACC3, 5, 1}, /* War Gods (U) [!] */
 	{0xF8009DB0, 0x6B291823, 2, 1}, /* City-Tour GP - Zennihon GT Senshuken (J) [!] */
+	{0xF82C85BE, 0xDEB717E2, 5, 0}, /* FIFA 99 (E) (M8) [hI] */
+	{0xF82DD377, 0x8C3FB347, 5, 0}, /* TG Rally 2 (E) [!] */
+	{0xF8B1C7C7, 0x1EFCA431, 3, 0}, /* Legend of Zelda, The - Ocarina of Time (U) (V1.0) [T+Rus1.0beta2_Sergey Anton] */
 	{0xF908CA4C, 0x36464327, 1, 0}, /* Killer Instinct Gold (U) (V1.2) [!] */
+	{0xF921961E, 0xE09D8B11, 4, 0}, /* Command & Conquer (U) [b1] */
+	{0xF96E28F7, 0x421A4285, 5, 0}, /* Mortal Kombat 4 (U) [b1] */
 	{0xF9864452, 0x890A5EA3, 2, 0}, /* Perfect Dark (E) (Debug) (2000-04-26) [!] */
 	{0xF9D411E3, 0x7CB29BC0, 2, 1}, /* Excitebike 64 (U) (V1.1) [!] */
+	{0xF9F75B92, 0xAFEC042B, 5, 0}, /* Mortal Kombat Trilogy (U) (V1.0) [t1] (Hit Anywhere) */
+	{0xF9FC3090, 0xFF014EC2, 5, 0}, /* World Cup 98 (E) (M8) [!] */
+	{0xFA5A3DFF, 0xB4C9CDB9, 5, 0}, /* Clay Fighter - Sculptor's Cut (U) [!] */
 	{0xFA8C4571, 0xBBE7F9C0, 1, 0}, /* Mickey's Speedway USA (U) [!] */
-	{0xFB3C48D0, 0x8D28F69F, 0, 1}, /* Charlie Blast's Territory (E) [!] */
+	{0xFB3C48D0, 0x8D28F69F, 5, 1}, /* Charlie Blast's Territory (E) [!] */
 	{0xFB453D58, 0xAD565422, 2, 0}, /* Perfect Dark Plus [h1] */
-	{0xFB816989, 0x6F442541, 0, 1}, /* SmashRemix1.1.0 */
-	{0xFB816D35, 0x3FC67AFF, 0, 1}, /* SmashRemix1.1.1 */
+	{0xFB610592, 0x898A9705, 5, 0}, /* Hybrid Heaven (U) [f1] (PAL) */
+	{0xFB816989, 0x6F442541, 3, 1}, /* SmashRemix1.1.0 */
+	{0xFB816D35, 0x3FC67AFF, 3, 1}, /* SmashRemix1.1.1 */
 	{0xFBB9F1FA, 0x6BF88689, 1, 1}, /* Duck Dodgers Starring Daffy Duck (U) (M3) [!] */
 	{0xFC70E270, 0x658EA161, 1, 0}, /* Space Station Silicon Valley (U) (V1.1) (M7) [f1] (FBMLSelect Fix v1.2) */
 	{0xFC70E272, 0x08FFE7AA, 1, 0}, /* Space Station Silicon Valley (E) (M7) [!] */
-	{0xFCBCCB21, 0x72903C6B, 0, 1}, /* Mystical Ninja Starring Goemon (U) [!] */
-	{0xFD0E716E, 0xFB029C8E, 0, 1}, /* SmashRemix1.0.0 */
+	{0xFC74D475, 0x9A0278AB, 5, 0}, /* Powerpuff Girls, The - Chemical X-Traction (U) [!] */
+	{0xFC7797BF, 0x4A95E83C, 5, 0}, /* Automobili Lamborghini (E) [!] */
+	{0xFC8BED44, 0xD640D904, 5, 0}, /* Aidyn Chronicles - The First Mage (U) (Beta) (2000-05-09) */
+	{0xFCB2955B, 0xB302626D, 5, 0}, /* NASCAR 99 (U) [b2] */
+	{0xFCBCCB21, 0x72903C6B, 5, 1}, /* Mystical Ninja Starring Goemon (U) [!] */
+	{0xFCE0D799, 0x65316C54, 5, 0}, /* Knife Edge - Nose Gunner (U) [!] */
+	{0xFD0E716E, 0xFB029C8E, 3, 1}, /* SmashRemix1.0.0 */
+	{0xFD2FC875, 0x3BD10D89, 5, 0}, /* Rampage 2 - Universal Tour (U) [t2] */
 	{0xFD73F775, 0x9724755A, 1, 0}, /* Diddy Kong Racing (E) (M3) (V1.0) [!] */
 	{0xFD8F6875, 0x42608FDC, 1, 1}, /* Star Wars Episode I - Battle for Naboo (U) [t1] */
+	{0xFDA245D2, 0xA74A3D47, 5, 0}, /* Extreme-G (U) [!] */
 	{0xFDAA963C, 0xFDCCD971, 1, 0}, /* AeroGauge (U) [f1] (PAL) */
+	{0xFDD248B2, 0x569A020E, 5, 0}, /* F-1 Pole Position 64 (E) (M3) [!] */
 	{0xFDF95D15, 0x618546CA, 2, 0}, /* GoldenEye X [h2] (5e Clouds) */
-	{0xFDFC3328, 0xA0B2BA23, 0, 1}, /* SmashRemix1.0.1 */
+	{0xFDFC3328, 0xA0B2BA23, 3, 1}, /* SmashRemix1.0.1 */
+	{0xFE05840B, 0x9393320C, 5, 0}, /* Turok 2 - Seeds of Evil (G) [!] */
 	{0xFE24AC63, 0x1B41AA17, 1, 0}, /* Star Wars - Teikoku no Kage (J) [!] */
-	{0xFE4B6B43, 0x081D29A7, 0, 1}, /* Triple Play 2000 (U) [!] */
-	{0xFE5DC5D4, 0xE1815BE5, 0, 1}, /* Nuclear Strike 64 (U) [t1] */
-	{0xFE667A12, 0x0D2195AD, 0, 1}, /* Pocket Monsters Stadium 2 (J) [f1] */
+	{0xFE4B6B43, 0x081D29A7, 5, 1}, /* Triple Play 2000 (U) [!] */
+	{0xFE5DC5D4, 0xE1815BE5, 5, 1}, /* Nuclear Strike 64 (U) [t1] */
+	{0xFE667A12, 0x0D2195AD, 4, 1}, /* Pocket Monsters Stadium 2 (J) [f1] */
 	{0xFE94E570, 0xE4873A9C, 1, 0}, /* Fighter's Destiny (G) [!] */
+	{0xFEB72E1D, 0x5BD2C925, 5, 0}, /* NFL Blitz 2000 (U) (V1.0) [f1] (PAL) */
 	{0xFECE2B85, 0x331406D1, 1, 0}, /* Super Mario 64 (U) [t3] */
 	{0xFEE97010, 0x4E94A9A0, 2, 0}, /* RR64 - Ridge Racer 64 (E) [!] */
 	{0xFEF9D364, 0xFBD6D06E, 1, 0}, /* Banjo-Kazooie (U) (V1.0) [b6] */
+	{0xFF14C1DA, 0x167FDE92, 5, 0}, /* Duke Nukem 64 (E) (Beta) */
 	{0xFF2F2FB4, 0xD161149A, 1, 0}, /* Cruis'n USA (U) (V1.0) [!] */
+	{0xFF44EDC4, 0x1AAE9213, 5, 0}, /* Mortal Kombat Mythologies - Sub-Zero (E) [!] */
 	{0xFFCAA7C1, 0x68858537, 1, 0}, /* Star Fox 64 (J) (V1.0) [!] */
 };
 const unsigned int rift64_gamedb_count = sizeof(rift64_gamedb) / sizeof(rift64_gamedb[0]);

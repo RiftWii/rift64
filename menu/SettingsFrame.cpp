@@ -30,6 +30,20 @@
 #include "../libgui/MessageBox.h"
 //#include "../main/timers.h"
 #include "../main/wii64config.h"
+#ifdef RIFT64
+#include "../main/rift64_game_profile.h"
+static char defaultSaveLabel[32];
+static char defaultSaveTitle[] = "Default Native Save Type";
+static void RefreshDefaultSaveType()
+{
+	snprintf(defaultSaveLabel, sizeof(defaultSaveLabel), "%s", rift64_save_type_name(defaultSaveType));
+}
+static void CycleDefaultSaveType()
+{
+	defaultSaveType = (defaultSaveType + 1) % (RIFT64_SAVE_FLASHRAM + 1);
+	RefreshDefaultSaveType();
+}
+#endif
 
 extern "C" {
 #include "../gc_input/controller.h"
@@ -94,11 +108,19 @@ void Func_DeleteSaves();
 void Func_ReturnFromSettingsFrame();
 
 
+#ifdef RIFT64
+#define NUM_FRAME_BUTTONS 49
+#else
 #define NUM_FRAME_BUTTONS 48
+#endif
 #define NUM_TAB_BUTTONS 5
 #define FRAME_BUTTONS settingsFrameButtons
 #define FRAME_STRINGS settingsFrameStrings
+#ifdef RIFT64
+#define NUM_FRAME_TEXTBOXES 18
+#else
 #define NUM_FRAME_TEXTBOXES 17
+#endif
 #define FRAME_TEXTBOXES settingsFrameTextBoxes
 
 static char FRAME_STRINGS[46][23] =
@@ -224,7 +246,12 @@ struct ButtonInfo
 	{	NULL,	BTN_A_SEL,	FRAME_STRINGS[38],	375.0,	192.0,	 75.0,	 43.0,	42,	46,	45,	45,	Func_AutoSaveYes,		Func_ReturnFromSettingsFrame }, // Auto Save Native Saves: Yes
 	{	NULL,	BTN_A_SEL,	FRAME_STRINGS[39],	470.0,	192.0,	 75.0,	 43.0,	43,	46,	44,	44,	Func_AutoSaveNo,		Func_ReturnFromSettingsFrame }, // Auto Save Native Saves: No
 	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[44],	365.0,	252.0,	190.0,	 43.0,	44,	47,	-1,	-1,	Func_CopySaves,			Func_ReturnFromSettingsFrame }, // Copy Saves
+#ifdef RIFT64
+	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[45],	365.0,	312.0,	190.0,	43.0,	46,	48,	-1,	-1,	Func_DeleteSaves,	Func_ReturnFromSettingsFrame },
+	{	NULL,	BTN_A_NRM,	defaultSaveLabel,	365.0,	372.0,	190.0,	43.0,	47,	 4,	-1,	-1,	CycleDefaultSaveType,	Func_ReturnFromSettingsFrame },
+#else
 	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[45],	365.0,	312.0,	190.0,	 43.0,	46,	 4,	-1,	-1,	Func_DeleteSaves,		Func_ReturnFromSettingsFrame }, // Delete Saves
+#endif
 };
 
 struct TextBoxInfo
@@ -259,6 +286,9 @@ struct TextBoxInfo
 	//TextBoxes for Saves Tab (starts at textBox[14])
 	{	NULL,	FRAME_STRINGS[42],	 50.0,	143.0,	 0.88,	false }, // Auto Load Native Saves: Yes/No
 	{	NULL,	FRAME_STRINGS[43],	 50.0,	203.0,	 0.88,	false }, // Auto Save Native Saves: Yes/No
+#ifdef RIFT64
+	{ NULL, defaultSaveTitle, 50.0, 383.0, 0.88, false },
+#endif
 };
 
 SettingsFrame::SettingsFrame()
@@ -428,12 +458,15 @@ void SettingsFrame::activateSubmenu(int submenu)
 			}
 			break;
 		case SUBMENU_SAVES:
+#ifdef RIFT64
+			RefreshDefaultSaveType();
+#endif
 			setDefaultFocus(FRAME_BUTTONS[4].button);
 			for (int i = 0; i < NUM_TAB_BUTTONS; i++)
 			{
 				FRAME_BUTTONS[i].button->setVisible(true);
 				FRAME_BUTTONS[i].button->setNextFocus(menu::Focus::DIRECTION_DOWN, FRAME_BUTTONS[42].button);
-				FRAME_BUTTONS[i].button->setNextFocus(menu::Focus::DIRECTION_UP, FRAME_BUTTONS[47].button);
+				FRAME_BUTTONS[i].button->setNextFocus(menu::Focus::DIRECTION_UP, FRAME_BUTTONS[NUM_FRAME_BUTTONS - 1].button);
 				FRAME_BUTTONS[i].button->setActive(true);
 			}
 			for (int i = 15; i < NUM_FRAME_TEXTBOXES; i++)

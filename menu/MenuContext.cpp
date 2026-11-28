@@ -109,6 +109,9 @@ void MenuContext::setActiveFrame(int frameIndex)
 		title = "Browse ROMs";
 		break;
 	case FRAME_CURRENTROM:
+#ifdef RIFT64
+		currentRomFrame->refreshGameSettings();
+#endif
 		currentActiveFrame = currentRomFrame;
 		title = "Current ROM";
 		break;

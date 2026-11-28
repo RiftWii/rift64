@@ -46,6 +46,7 @@ int saveMempak(fileBrowser_file* savepath);
 
 int loadSram(fileBrowser_file* savepath);
 int saveSram(fileBrowser_file* savepath);
+void reset_sram(void);
 
 int loadFlashram(fileBrowser_file* savepath);
 int saveFlashram(fileBrowser_file* savepath);

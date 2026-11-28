@@ -71,6 +71,10 @@ static unsigned long erase_offset, write_pointer;
 BOOL flashramWritten = FALSE;
 
 int loadFlashram(fileBrowser_file* savepath){
+#ifdef RIFT64
+	if (!rom_has_save_type(RIFT64_SAVE_FLASHRAM))
+		return 0;
+#endif
 	int i, result = 0;
 	fileBrowser_file saveFile;
 	memcpy(&saveFile, savepath, sizeof(fileBrowser_file));
@@ -95,6 +99,10 @@ int loadFlashram(fileBrowser_file* savepath){
 }
 
 int saveFlashram(fileBrowser_file* savepath){
+#ifdef RIFT64
+	if (!rom_has_save_type(RIFT64_SAVE_FLASHRAM))
+		return 0;
+#endif
   if(!flashramWritten) return 0;
 	fileBrowser_file saveFile;
 	memcpy(&saveFile, savepath, sizeof(fileBrowser_file));
@@ -119,6 +127,10 @@ void save_flashram_infos(char *buf)
 void load_flashram_infos(char *buf)
 {
    memcpy(&use_flashram , buf+0 , 4);
+#ifdef RIFT64
+   if (ROM_SETTINGS.saveType != RIFT64_SAVE_AUTO)
+      use_flashram = ROM_SETTINGS.saveType == RIFT64_SAVE_FLASHRAM ? 1 : -1;
+#endif
    memcpy(&mode         , buf+4 , 4);
    memcpy(&status       , buf+8 , 8);
    memcpy(&erase_offset , buf+16, 4);

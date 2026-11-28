@@ -68,6 +68,7 @@ typedef struct _rom_settings
 {
    char goodname[256];
    char isEEPROM16k;
+   unsigned char saveType, legacyEepromType;
 } rom_settings;
 extern rom_settings ROM_SETTINGS;
 
@@ -75,5 +76,22 @@ int init_byte_swap(unsigned int magicWord);
 
 void countrycodestring(unsigned short countrycode, char *string);
 char *saveregionstr();
+
+#ifdef RIFT64
+#include "rift64_game_profile.h"
+extern Rift64GameProfile rom_profile;
+Rift64GameProfile rom_resolve_game_settings(Rift64GameProfile profile);
+const char* rom_eeprom_extension(void);
+
+static inline bool rom_has_save_type(unsigned int type)
+{
+	const unsigned int active = ROM_SETTINGS.saveType;
+	if (active == RIFT64_SAVE_AUTO)
+		return true;
+	if (type == RIFT64_EEPROM_4K)
+		return active == RIFT64_EEPROM_4K || active == RIFT64_EEPROM_16K;
+	return active == type;
+}
+#endif
 
 #endif

@@ -11,14 +11,17 @@ extern "C" {
 #endif
 
 enum {
-	RIFT64_EEPROM_UNKNOWN = 0,
-	RIFT64_EEPROM_4K = 1,
-	RIFT64_EEPROM_16K = 2
+	RIFT64_SAVE_AUTO = 0,
+	RIFT64_EEPROM_4K,
+	RIFT64_EEPROM_16K,
+	RIFT64_SAVE_SRAM,
+	RIFT64_SAVE_FLASHRAM,
+	RIFT64_SAVE_NONE
 };
 
 typedef struct {
 	unsigned int crc1, crc2;
-	unsigned char eeprom;      // RIFT64_EEPROM_*
+	unsigned char saveType;    // RIFT64_SAVE_* or RIFT64_EEPROM_*
 	unsigned char countPerOp;  // 0: the player's setting
 } Rift64GameEntry;
 

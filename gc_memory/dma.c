@@ -68,7 +68,16 @@ static unsigned char sram[0x8000] __attribute__((aligned(32)));
 
 BOOL sramWritten = FALSE;
 
+void reset_sram(void)
+{
+	memset(sram, 0, 0x8000);
+}
+
 int loadSram(fileBrowser_file* savepath){
+#ifdef RIFT64
+	if (!rom_has_save_type(RIFT64_SAVE_SRAM))
+		return 0;
+#endif
 	int i, result = 0;
 	fileBrowser_file saveFile;
 	memcpy(&saveFile, savepath, sizeof(fileBrowser_file));
@@ -94,6 +103,10 @@ int loadSram(fileBrowser_file* savepath){
 }
 
 int saveSram(fileBrowser_file* savepath){
+#ifdef RIFT64
+	if (!rom_has_save_type(RIFT64_SAVE_SRAM))
+		return 0;
+#endif
   if(!sramWritten) return 0;
 	fileBrowser_file saveFile;
 	memcpy(&saveFile, savepath, sizeof(fileBrowser_file));
@@ -116,7 +129,11 @@ void dma_pi_read()
 	if (pi_register.pi_cart_addr_reg >= 0x08000000 &&
 	    pi_register.pi_cart_addr_reg < 0x08010000)
 	  {
+#ifdef RIFT64
+	     if (use_flashram != 1 && rom_has_save_type(RIFT64_SAVE_SRAM))
+#else
 	     if (use_flashram != 1)
+#endif
 	       {
 
 		  sramWritten = TRUE;
@@ -128,6 +145,9 @@ void dma_pi_read()
 		  use_flashram = -1;
 	       }
 	     else
+#ifdef RIFT64
+	     if (rom_has_save_type(RIFT64_SAVE_FLASHRAM))
+#endif
 	       dma_write_flashram();
 	  }
 //	else
@@ -193,7 +213,11 @@ void dma_pi_write()
 	if (pi_register.pi_cart_addr_reg >= 0x08000000 &&
 	    pi_register.pi_cart_addr_reg < 0x08010000)
 	  {
+#ifdef RIFT64
+	     if (use_flashram != 1 && rom_has_save_type(RIFT64_SAVE_SRAM))
+#else
 	     if (use_flashram != 1)
+#endif
 	       {
 
 		  for (i=0; i<(pi_register.pi_wr_len_reg & 0xFFFFFE)+2; i++)
@@ -202,6 +226,9 @@ void dma_pi_write()
 		  use_flashram = -1;
 	       }
 	     else
+#ifdef RIFT64
+	     if (rom_has_save_type(RIFT64_SAVE_FLASHRAM))
+#endif
 	       dma_read_flashram();
 	  }
 	else if (pi_register.pi_cart_addr_reg >= 0x06000000 &&
