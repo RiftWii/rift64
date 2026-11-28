@@ -771,6 +771,11 @@ static void Initialise (void){
 	// Init PS GQRs so I can load signed/unsigned chars/shorts as PS values
 	CAST_SetGQR2(GQR_TYPE_U8, 8);
 	CAST_SetGQR3(GQR_TYPE_U16, 16);
+#ifdef RIFT64
+	// libogc-rice initialized GQR7 at startup. glN64's paired-single
+	// matrix loader needs it for the signed integer halves of N64 matrices.
+	CAST_SetGQR7(GQR_TYPE_S16, 0);
+#endif
 }
 
 void video_mode_init(GXRModeObj *videomode,unsigned int *fb1, unsigned int *fb2)
