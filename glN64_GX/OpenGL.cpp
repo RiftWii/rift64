@@ -58,6 +58,11 @@
 #include "Textures.h"
 #include "Combiner.h"
 #include "VI.h"
+#if defined(RIFT64) && defined(__GX__)
+extern "C" {
+#include "../main/rom.h"
+}
+#endif
 
 #ifndef GL_BGR
 #define GL_BGR GL_BGR_EXT
@@ -1960,6 +1965,12 @@ void OGL_GXinitDlist()
 //		VIDEO_WaitVSync();
 
 	OGL.frameBufferTextures = glN64_useFrameBufferTextures;
+#ifdef RIFT64
+	// SM64 Multiplayer Splitscreen updates its two viewports separately.
+	// Restore the color image before drawing so the other half stays visible.
+	if (ROM_HEADER.CRC1 == 0x13cd0830 && ROM_HEADER.CRC2 == 0x3ccf65e9)
+		OGL.frameBufferTextures = true;
+#endif
 	OGL.enable2xSaI = glN64_use2xSaiTextures;
 	OGL.forceBilinear = glN64_use2xSaiTextures;
 

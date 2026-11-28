@@ -228,7 +228,7 @@ glN64_GX/Config_linux.o:		glN64_GX/Config_linux.cpp
 				$(CXX) $(CFLAGS) $(GTK_FLAGS) -D__LINUX__ -D__GX__ -c -o $@ $<
 
 glN64_GX/OpenGL.o:			glN64_GX/OpenGL.cpp
-				$(CXX) $(CFLAGS) -D__LINUX__ -D__GX__ -c -o $@ $<
+				$(CXX) $(CFLAGS) $(RIFT64_INCLUDE) -D__LINUX__ -D__GX__ -c -o $@ $<
 
 glN64_GX/N64.o:			glN64_GX/N64.cpp
 				$(CXX) $(CFLAGS) -D__LINUX__ -D__GX__ -c -o $@ $<
