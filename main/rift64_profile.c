@@ -14,6 +14,7 @@
 // counters and a timed capture that can be copied off the console.
 static struct {
 	uint64_t start;
+	uint64_t firstSubmission;
 	uint64_t ticks[RIFT_SECTION_COUNT];
 	uint64_t calls[RIFT_SECTION_COUNT];
 	uint64_t counters[RIFT_COUNTER_COUNT];
@@ -50,8 +51,11 @@ void rift64_profile_end(enum Rift64ProfileSection section, uint64_t start)
 {
 	if (start && sample.active)
 	{
-		sample.ticks[section] += gettime() - start;
+		const uint64_t end = gettime();
+		sample.ticks[section] += end - start;
 		++sample.calls[section];
+		if (section == RIFT_GX && !sample.firstSubmission)
+			sample.firstSubmission = end;
 	}
 }
 
@@ -107,11 +111,18 @@ void rift64_profile_vi(void)
 	if (!sample.active)
 		return;
 	++sample.viCount;
-	if ((sample.viCount & 15) == 0 && ticks_to_microsecs(gettime() - sample.start) >= 5000000)
-	{
-		// Keep trying at VI checkpoints if the storage device was unavailable.
-		if (write_sample(gettime() - sample.start))
-			sample.active = 0;
-	}
+	if (sample.viCount & 15)
+		return;
+
+	const uint64_t now = gettime();
+	const uint64_t elapsed = now - sample.start;
+	// Large ROMs can spend the first five seconds in IPL and loading.
+	// Include startup work and allow five seconds of rendering, with a cap
+	// so games that do not submit GX primitives still produce a report.
+	const bool sampledRendering = sample.firstSubmission &&
+		ticks_to_microsecs(now - sample.firstSubmission) >= 5000000;
+	if ((sampledRendering || ticks_to_microsecs(elapsed) >= 15000000) &&
+	    write_sample(elapsed))
+		sample.active = 0;
 }
 #endif
