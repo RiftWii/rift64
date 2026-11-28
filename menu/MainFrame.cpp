@@ -30,6 +30,7 @@
 #include "../libgui/CursorManager.h"
 #include "../libgui/MessageBox.h"
 #include "../main/wii64config.h"
+#include "../riftwii/rift64_return.h"
 #ifdef DEBUGON
 # include <debug.h>
 #endif
@@ -55,20 +56,22 @@ void Func_CurrentROM();
 void Func_Settings();
 void Func_Credits();
 void Func_ExitToLoader();
+void Func_ReturnToRiftWii();
 void Func_PlayGame();
 
-#define NUM_MAIN_BUTTONS 6
+#define NUM_MAIN_BUTTONS 7
 #define FRAME_BUTTONS mainFrameButtons
 #define FRAME_STRINGS mainFrameStrings
 
-char FRAME_STRINGS[7][20] =
+char FRAME_STRINGS[8][20] =
 	{ "Load ROM",
 	  "Current ROM",
 	  "Settings",
 	  "Credits",
 	  "Quit",
 	  "Play Game",
-	  "Resume Game"};
+	  "Resume Game",
+	  "Return to RiftWii"};
 
 
 struct ButtonInfo
@@ -88,12 +91,14 @@ struct ButtonInfo
 	ButtonFunc		returnFunc;
 } FRAME_BUTTONS[NUM_MAIN_BUTTONS] =
 { //	button	buttonStyle	buttonString		x		y		width	height	Up	Dwn	Lft	Rt	clickFunc				returnFunc
-	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[0],	315.0,	 60.0,	200.0,	56.0,	 5,	 1,	-1,	-1,	Func_LoadROM,			NULL }, // Load ROM
-	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[1],	315.0,	120.0,	200.0,	56.0,	 0,	 2,	-1,	-1,	Func_CurrentROM,		NULL }, // Current ROM
-	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[2],	315.0,	180.0,	200.0,	56.0,	 1,	 3,	-1,	-1,	Func_Settings,			NULL }, // Settings
-	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[3],	315.0,	240.0,	200.0,	56.0,	 2,	 4,	-1,	-1,	Func_Credits,			NULL }, // Credits
-	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[4],	315.0,	300.0,	200.0,	56.0,	 3,	 5,	-1,	-1,	Func_ExitToLoader,		NULL }, // Exit to Loader
-	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[5],	315.0,	360.0,	200.0,	56.0,	 4,	 0,	-1,	-1,	Func_PlayGame,			NULL }, // Play/Resume Game
+//Rift64: seven buttons, 48 high and 54 apart, inside the TV-safe area (y 24 to 456). Play/Resume stays index 5, which Func_PlayGame relabels.
+	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[0],	305.0,	 52.0,	220.0,	48.0,	 5,	 1,	-1,	-1,	Func_LoadROM,	NULL }, // Load ROM
+	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[1],	305.0,	106.0,	220.0,	48.0,	 0,	 2,	-1,	-1,	Func_CurrentROM,	NULL }, // Current ROM
+	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[2],	305.0,	160.0,	220.0,	48.0,	 1,	 3,	-1,	-1,	Func_Settings,	NULL }, // Settings
+	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[3],	305.0,	214.0,	220.0,	48.0,	 2,	 6,	-1,	-1,	Func_Credits,	NULL }, // Credits
+	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[4],	305.0,	322.0,	220.0,	48.0,	 6,	 5,	-1,	-1,	Func_ExitToLoader,	NULL }, // Exit to Loader
+	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[5],	305.0,	376.0,	220.0,	48.0,	 4,	 0,	-1,	-1,	Func_PlayGame,	NULL }, // Play/Resume Game
+	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[7],	305.0,	268.0,	220.0,	48.0,	 3,	 4,	-1,	-1,	Func_ReturnToRiftWii,	NULL }, // Return to RiftWii (Rift64; index 6, above Quit)
 };
 
 MainFrame::MainFrame()
@@ -188,6 +193,19 @@ void Func_ExitToLoader()
 {
 	if(menu::MessageBox::getInstance().askMessage("Are you sure you want to exit to loader?"))
 		shutdown = 2;
+}
+
+// Rift64: back to RiftWii itself, whatever loader started this emulator.
+// Gui::draw fades out and calls rift64_return_to_riftwii (shutdown 3).
+void Func_ReturnToRiftWii()
+{
+	if(!rift64_riftwii_found())
+	{
+		menu::MessageBox::getInstance().setMessage("RiftWii wasn't found: no apps/riftwii/boot.dol on the SD card or USB drive, and no RiftWii channel.");
+		return;
+	}
+	if(menu::MessageBox::getInstance().askMessage("Return to RiftWii?"))
+		shutdown = 3;
 }
 
 extern "C" {

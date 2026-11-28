@@ -37,6 +37,7 @@ extern "C" {
 }
 
 extern char shutdown;
+extern "C" void rift64_return_to_riftwii(void);
 
 namespace menu {
 
@@ -92,6 +93,12 @@ void Gui::draw()
 	if (LoadingBar::getInstance().getActive()) LoadingBar::getInstance().drawLoadingBar(*gfx);
 	Cursor::getInstance().drawCursor(*gfx);
 
+#ifdef RIFT64_TEST_RETURN
+	// Test build only (make RIFT64_TEST_RETURN=1): presses Return to RiftWii
+	// by itself two seconds in, for Dolphin runs without a controller.
+	static int rift64TestFrames = 0;
+	if(!shutdown && ++rift64TestFrames == 120) shutdown = 3;
+#endif
 	if(shutdown)
 	{
 		Cursor::getInstance().setFreezeAction(true);
@@ -112,6 +119,8 @@ void Gui::draw()
 			VIDEO_SetBlack(true);
 			VIDEO_Flush();
 		 	VIDEO_WaitForFlush();
+			if(shutdown==3)	//Rift64: Return to RiftWii; goes on to the loader only if it can't
+				rift64_return_to_riftwii();
 			if(shutdown==1)	//Power off System
 				SYS_ResetSystem(SYS_POWEROFF, 0, 0);
 			else			//Return to Loader

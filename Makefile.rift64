@@ -20,9 +20,15 @@ CFLAGS += -Wno-error=incompatible-pointer-types -Wno-error=int-conversion
 CONLYFLAGS = -std=gnu11 $(RIFT64_INCLUDE)
 # libogc-rice's extras that libogc2 lacks (rift64_compat.h), for C and C++.
 RIFT64_INCLUDE = -DRIFT64
+ifdef RIFT64_TEST_RETURN
+RIFT64_INCLUDE += -DRIFT64_TEST_RETURN
+endif
 CXXFLAGS += $(RIFT64_INCLUDE) -Wno-narrowing
 
 OBJ		=main/rom_gc.o \
+		riftwii/rift64_return.o \
+		riftwii/dolboot.o \
+		riftwii/dolfar.o \
 		main/main_gc-menu2.o \
 		main/gc_dvd.o \
 		main/ROM-Cache-MEM2.o \
@@ -191,6 +197,10 @@ menu/MenuResources.o:	menu/MenuResources.s
 
 main/dsi_handler.o:		main/dsi_handler.s
 				$(CC) -x assembler-with-cpp $(CFLAGS) -D_LANGUAGE_ASSEMBLY -c -o $@ $<
+
+# Rift64: RiftWii's DOL starter (riftwii/), for Return to RiftWii.
+riftwii/dolfar.o:		riftwii/dolfar.S
+				$(CC) -x assembler-with-cpp $(CFLAGS) -c -o $@ $<
 
 gc_input/main.o:		gc_input/input.c
 				$(CC) $(CFLAGS) $(CONLYFLAGS) -c -o $@ $<
