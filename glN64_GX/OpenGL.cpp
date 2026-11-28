@@ -50,6 +50,7 @@
 #include <stdio.h>
 #include "glN64.h"
 #include "OpenGL.h"
+#include "../main/rift64_profile.h"
 #include "Types.h"
 #include "N64.h"
 #include "gSP.h"
@@ -1219,6 +1220,7 @@ void OGL_DrawTriangles()
 	if (OGL.GXpolyOffset) CntTriPolyOffset += OGL.numTriangles;
 #endif
 
+	RIFT_PROFILE_BEGIN(gxStart);
 	GX_Begin(GX_TRIANGLES, GX_VTXFMT0, OGL.numVertices);
 	for (int i = 0; i < OGL.numVertices; i++) {
 		if(OGL.GXuseCombW)
@@ -1232,7 +1234,11 @@ void OGL_DrawTriangles()
 		GXcol.g = GXcastf32u8(OGL.vertices[i].color.g);
 		GXcol.b = GXcastf32u8(OGL.vertices[i].color.b);
 		GXcol.a = GXcastf32u8(OGL.vertices[i].color.a);
-		GX_Color4u8(GXcol.r, GXcol.g, GXcol.b, GXcol.a); 
+		// The Wii is big-endian. Submit the same RGBA8 FIFO bytes in one
+		// word store instead of four individual byte stores per vertex.
+		u32 rgba;
+		memcpy(&rgba, &GXcol, sizeof(rgba));
+		GX_Color1u32(rgba);
 //		if (combiner.usesT0) GX_TexCoord2f32(OGL.vertices[i].s0,OGL.vertices[i].t0);
 //		if (combiner.usesT1) GX_TexCoord2f32(OGL.vertices[i].s1,OGL.vertices[i].t1);
 		if (combiner.usesT0) GX_TexCoord2f32(OGL.vertices[i].s0,OGL.vertices[i].t0);
@@ -1246,6 +1252,7 @@ void OGL_DrawTriangles()
 #endif // GLN64_SDLOG
 	}
 	GX_End();
+	RIFT_PROFILE_END(RIFT_GX, gxStart);
 #endif // __GX__
 	OGL.numTriangles = OGL.numVertices = 0;
 }
@@ -1325,6 +1332,7 @@ void OGL_DrawLine( SPVertex *vertices, int v0, int v1, float width )
 	GX_SetVtxAttrFmt(GX_VTXFMT0, GX_VA_POS, GX_POS_XYZ, GX_F32, 0);
 	GX_SetVtxAttrFmt(GX_VTXFMT0, GX_VA_CLR0, GX_CLR_RGBA, GX_RGBA8, 0);
 	GX_SetVtxAttrFmt(GX_VTXFMT0, GX_VA_TEX2, GX_TEX_ST, GX_F32, 0);
+	RIFT_PROFILE_BEGIN(gxStart);
 	GX_Begin(GX_LINES, GX_VTXFMT0, 2);
 		for (int i = 0; i < 2; i++)
 		{
@@ -1348,6 +1356,7 @@ void OGL_DrawLine( SPVertex *vertices, int v0, int v1, float width )
 			GX_TexCoord2f32(0.0f,0.0f);
 		}
 	GX_End();
+	RIFT_PROFILE_END(RIFT_GX, gxStart);
 #endif // __GX__
 }
 
@@ -1416,6 +1425,7 @@ void OGL_DrawRect( int ulx, int uly, int lrx, int lry, float *color )
 	GX_SetVtxAttrFmt(GX_VTXFMT0, GX_VA_POS, GX_POS_XYZ, GX_F32, 0);
 	GX_SetVtxAttrFmt(GX_VTXFMT0, GX_VA_CLR0, GX_CLR_RGBA, GX_RGBA8, 0);
 	GX_SetVtxAttrFmt(GX_VTXFMT0, GX_VA_TEX2, GX_TEX_ST, GX_F32, 0);
+	RIFT_PROFILE_BEGIN(gxStart);
 	GX_Begin(GX_QUADS, GX_VTXFMT0, 4);	//TODO: This may fail for G_ZS_PRIM... log and fix, maybe with guOrtho
 //		GX_Position3f32( ulx, uly, (gDP.otherMode.depthSource == G_ZS_PRIM) ? gDP.primDepth.z : gSP.viewport.nearz );
 		GX_Position3f32( ulx, uly, gSP.viewport.nearz );
@@ -1434,6 +1444,7 @@ void OGL_DrawRect( int ulx, int uly, int lrx, int lry, float *color )
 		GX_Color4u8(GXcol.r, GXcol.g, GXcol.b, GXcol.a); 
 		GX_TexCoord2f32(0.0f,0.0f);
 	GX_End();
+	RIFT_PROFILE_END(RIFT_GX, gxStart);
 
 	OGL.GXupdateMtx = true;
 
@@ -1740,6 +1751,7 @@ void OGL_DrawTexturedRect( float ulx, float uly, float lrx, float lry, float uls
 	GX_SetVtxAttrFmt(GX_VTXFMT0, GX_VA_TEX0, GX_TEX_ST, GX_F32, 0);
 	GX_SetVtxAttrFmt(GX_VTXFMT0, GX_VA_TEX1, GX_TEX_ST, GX_F32, 0);
 	GX_SetVtxAttrFmt(GX_VTXFMT0, GX_VA_TEX2, GX_TEX_ST, GX_F32, 0);
+	RIFT_PROFILE_BEGIN(gxStart);
 	GX_Begin(GX_QUADS, GX_VTXFMT0, 4);
 		GX_Position3f32( rect[0].x, rect[0].y, rect[0].z );
 		GX_Color4u8( GXcol.r, GXcol.g, GXcol.b, GXcol.a ); 
@@ -1778,6 +1790,7 @@ void OGL_DrawTexturedRect( float ulx, float uly, float lrx, float lry, float uls
 		}
 		GX_TexCoord2f32( 0.0, 0.0 );
 	GX_End();
+	RIFT_PROFILE_END(RIFT_GX, gxStart);
 #endif // __GX__
 
 #ifndef __GX__

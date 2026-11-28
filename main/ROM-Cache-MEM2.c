@@ -29,6 +29,7 @@
 #include <ogc/video.h>
 #include "../gc_memory/MEM2.h"
 #include "ROM-Cache.h"
+#include "rift64_profile.h"
 #include "rom.h"
 #include "gczip.h"
 #include "wii_vm.h"
@@ -79,6 +80,7 @@ static char* rom_page(u32 offset)
 		return ROMCache + (slotPlusOne - 1) * ROM_PAGE_SIZE;
 	}
 
+	RIFT_PROFILE_BEGIN(missStart);
 	u32 victim = 0;
 	for (u32 slot = 1; slot < ROM_PAGE_COUNT && ROMPages[victim].used; ++slot)
 	{
@@ -97,12 +99,16 @@ static char* rom_page(u32 offset)
 	clearerr(ROMStream);
 	if (fseek(ROMStream, start, SEEK_SET) != 0 ||
 	    fread(destination, 1, length, ROMStream) != length)
+	{
+		RIFT_PROFILE_END(RIFT_ROM_MISS, missStart);
 		return NULL;
+	}
 	byte_swap(destination, length);
 
 	ROMPages[victim].page = page;
 	ROMPages[victim].used = ++ROMPageClock;
 	ROMPageDirectory[page] = victim + 1;
+	RIFT_PROFILE_END(RIFT_ROM_MISS, missStart);
 	return destination;
 }
 

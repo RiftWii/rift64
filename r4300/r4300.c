@@ -31,6 +31,7 @@
 #include "../config.h"
 #include "../main/ROM-Cache.h"
 #include "r4300.h"
+#include "../main/rift64_profile.h"
 #include "ops.h"
 #include "../gc_memory/memory.h"
 #include "exception.h"
@@ -1921,6 +1922,7 @@ void cpu_init(void){
 void cpu_deinit(void){
 	// No need to check these if we were in the pure interp
 	if(dynacore != 2 && !cpu_inited){
+		RIFT_PROFILE_COUNT(RIFT_CACHE_FLUSH);
 		for (i=0; i<0x100000; i++) {
   		PowerPC_block* temp_block = blocks_get(i);
 		if (temp_block) {

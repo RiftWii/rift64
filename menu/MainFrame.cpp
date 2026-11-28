@@ -29,6 +29,7 @@
 #include "../libgui/CursorManager.h"
 #include "../libgui/MessageBox.h"
 #include "../main/wii64config.h"
+#include "../main/rift64_profile.h"
 #include "../riftwii/rift64_return.h"
 #ifdef DEBUGON
 # include <debug.h>
@@ -287,7 +288,13 @@ void Func_PlayGame()
 #endif
 	new_frame();
 	new_vi();
+#ifdef RIFT64_PROFILE
+	rift64_profile_start();
+#endif
 	go();
+#ifdef RIFT64_PROFILE
+	rift64_profile_finish();
+#endif
 #ifdef DEBUGON
 	_break();
 #endif

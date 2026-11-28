@@ -32,6 +32,7 @@
 #include "../Recomp-Cache.h"
 #include "Recompile.h"
 #include "Wrappers.h"
+#include "../../main/rift64_profile.h"
 #ifdef RIFT64
 #include "../../main/ROM-Cache.h"
 #endif
@@ -139,13 +140,17 @@ void dynarec(unsigned int address){
 #else
 			dst_block->mips_code = fast_mem_access(paddr & ~0xFFF);
 #endif
+			RIFT_PROFILE_COUNT(RIFT_RECOMP_MISS);
+			RIFT_PROFILE_BEGIN(compileStart);
 			start_section(COMPILER_SECTION);
 			func = recompile_block(dst_block, address);
 			end_section(COMPILER_SECTION);
+			RIFT_PROFILE_END(RIFT_COMPILE, compileStart);
 #ifdef RIFT64
 			dst_block->mips_code = NULL;
 #endif
 		} else {
+			RIFT_PROFILE_COUNT(RIFT_RECOMP_HIT);
 #ifdef USE_RECOMP_CACHE
 			RecompCache_Update(func);
 #endif
@@ -161,7 +166,9 @@ void dynarec(unsigned int address){
 			RecompCache_Link(last_func, link_branch, func, code);
 		clear_freed_funcs();
 		
+		RIFT_PROFILE_BEGIN(runStart);
 		interp_addr = address = dyna_run(func, code);
+		RIFT_PROFILE_END(RIFT_RECOMPILED, runStart);
 
 		if(!noCheckInterrupt){
 			last_addr = interp_addr;
@@ -180,10 +187,12 @@ unsigned int decodeNInterpret(MIPS_instr mips, unsigned int pc,
                               int isDelaySlot){
 	delay_slot = isDelaySlot; // Make sure we set delay_slot properly
 	PC->addr = interp_addr = pc;
+	RIFT_PROFILE_BEGIN(fallbackStart);
 	start_section(INTERP_SECTION);
 	prefetch_opcode(mips);
 	interp_ops[MIPS_GET_OPCODE(mips)]();
 	end_section(INTERP_SECTION);
+	RIFT_PROFILE_END(RIFT_FALLBACK, fallbackStart);
 	delay_slot = 0;
 
 	if(interp_addr != pc + 4) noCheckInterrupt = 1;
@@ -228,7 +237,10 @@ void invalidate_func(unsigned int addr){
 		PowerPC_block* block = blocks_get(addr>>12);
 		PowerPC_func* func = find_func(&block->funcs, addr);
 		if(func)
+		{
+			RIFT_PROFILE_COUNT(RIFT_FUNCTION_INVALIDATED);
 			RecompCache_Free(func->start_addr);
+		}
 	}
 }
 

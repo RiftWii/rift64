@@ -30,6 +30,15 @@ RIFT64_INCLUDE += -DRIFT64_TEST_ARGS
 endif
 CXXFLAGS += $(RIFT64_INCLUDE) -Wno-narrowing
 
+ifeq ($(RIFT64_PROFILE),1)
+CFLAGS += -DRIFT64_PROFILE
+PROFILE_OBJ = main/rift64_profile.o
+PROFILE_MODE = 1
+else
+PROFILE_MODE = 0
+endif
+PROFILE_STAMP = main/.rift64-profile-$(PROFILE_MODE).o
+
 OBJ		=main/rom_gc.o \
 		riftwii/rift64_return.o \
 		main/rift64_gamedb.o \
@@ -302,7 +311,16 @@ glN64_GX/F3DWRUS.o:		glN64_GX/F3DWRUS.cpp
 glN64_GX/F3DCBFD.o:		glN64_GX/F3DCBFD.cpp
 				$(CXX) $(CFLAGS) -D__LINUX__ -D__GX__ -c -o $@ $<
 
-rift64.elf:	$(OBJ) $(OBJ_INPUT) $(OBJ_GLN64_GX) $(OBJ_AUDIO) $(OBJ_RSPHLE) $(OBJ_PPC)
+# Switching the profiling flag must recompile the instrumented units.
+$(PROFILE_STAMP):
+	rm -f main/.rift64-profile-0.o main/.rift64-profile-1.o
+	touch $@
+
+main/timers.o main/ROM-Cache-MEM2.o gc_memory/dma.o menu/MainFrame.o \
+r4300/r4300.o r4300/ppc/Wrappers.o r4300/ppc/Recompile.o r4300/Recomp-Cache-Heap.o \
+rsp_hle/hle.o glN64_GX/OpenGL.o glN64_GX/VI.o: $(PROFILE_STAMP)
+
+rift64.elf:	$(OBJ) $(OBJ_INPUT) $(OBJ_GLN64_GX) $(OBJ_AUDIO) $(OBJ_RSPHLE) $(OBJ_PPC) $(PROFILE_OBJ)
 		$(LD) $^ $(RIFT64_EXTRA_OBJ) $(LDFLAGS) $(LIB) -o $@
 		elf2dol rift64.elf rift64.dol
 

@@ -36,6 +36,7 @@
 #include "../Invalid_Code.h"
 #include "../interupt.h"
 #include "Recompile.h"
+#include "../../main/rift64_profile.h"
 #include "../Recomp-Cache.h"
 #include "Register-Cache.h"
 #include "Wrappers.h"
@@ -525,6 +526,7 @@ static void genJumpPad(void){
 }
 
 void invalidate_block(PowerPC_block* ppc_block){
+	RIFT_PROFILE_COUNT(RIFT_BLOCK_INVALIDATED);
 	// Free the code for all the functions in this block
 	PowerPC_func_node* free_tree(PowerPC_func_node* node){
 		if(!node) return NULL;

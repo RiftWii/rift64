@@ -7,6 +7,7 @@
 #include <ogc/timesupp.h>
 #include "rom.h"
 #include "timers.h"
+#include "rift64_profile.h"
 #include "../r4300/r4300.h"
 #include "../gui/DEBUG.h"
 
@@ -124,7 +125,9 @@ void new_vi(void) {
 				CalculatedTime = CounterTime + (double)VILimitMicroseconds * (double)VI_Counter;
 				time = (int)(CalculatedTime - CurrentFPSTime);
 				if (time>0&&time<1000000) {
+					RIFT_PROFILE_BEGIN(waitStart);
 					usleep(time);
+					RIFT_PROFILE_END(RIFT_VI_WAIT, waitStart);
 				}
 				CurrentFPSTime = CurrentFPSTime + time;
 			}
@@ -148,4 +151,7 @@ void new_vi(void) {
 
 	LastFPSTime = CurrentFPSTime ;
     end_section(IDLE_SECTION);
+#ifdef RIFT64_PROFILE
+	rift64_profile_vi();
+#endif
 }

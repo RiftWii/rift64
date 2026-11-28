@@ -28,6 +28,7 @@
 #include "glN64.h"
 #include "Types.h"
 #include "VI.h"
+#include "../main/rift64_profile.h"
 #include "OpenGL.h"
 #include "N64.h"
 #include "gSP.h"
@@ -230,7 +231,9 @@ void VI_GX_clearEFB(){
 	GX_SetZMode(GX_ENABLE,GX_ALWAYS,GX_TRUE);
 	GX_SetCopyClear ((GXColor){0,0,0,255}, GX_MAX_Z24);
 	GX_CopyDisp (VI.xfb[VI.which_fb]+GX_xfb_offset, GX_TRUE);	//clear the EFB before executing new Dlist
+	RIFT_PROFILE_BEGIN(displayWait);
 	GX_DrawDone(); //Wait until EFB->XFB copy is complete
+	RIFT_PROFILE_END(RIFT_GX_WAIT, displayWait);
 }
 
 extern timers Timers;

@@ -31,6 +31,7 @@
 #include "ppc/Wrappers.h"
 #include "Invalid_Code.h"
 #include "Recomp-Cache.h"
+#include "../main/rift64_profile.h"
 #include "ARAM-blocks.h"
 
 typedef struct _meta_node {
@@ -198,6 +199,7 @@ static inline void update_lru(PowerPC_func* func){
 }
 
 static void release(int minNeeded){
+	RIFT_PROFILE_COUNT(RIFT_CACHE_EVICTION);
 	// Frees alloc'ed blocks so that at least minNeeded bytes are available
 	int toFree = minNeeded * 2; // Free 2x what is needed
 	// Restore the heap properties to pop the LRU

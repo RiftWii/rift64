@@ -41,6 +41,7 @@
 #include "memory.h"
 #include "../main/rom.h"
 #include "../main/ROM-Cache.h"
+#include "../main/rift64_profile.h"
 #include "../main/guifuncs.h"
 #include "../r4300/r4300.h"
 #include "../r4300/interupt.h"
@@ -119,6 +120,23 @@ int saveSram(fileBrowser_file* savepath){
 	return 1;
 }
 
+static void invalidate_pi_code(u32 start, u32 length)
+{
+	if (!length)
+		return;
+
+	RIFT_PROFILE_BEGIN(invalidateStart);
+	const u32 end = start + length;
+	// Compiled function bounds are MIPS word-aligned. Visit each touched
+	// instruction and both aliases once, including any partial endpoint.
+	for (u32 address = start & ~3u; address < end; address += 4)
+	{
+		invalidate_func(address + 0x80000000);
+		invalidate_func(address + 0xa0000000);
+	}
+	RIFT_PROFILE_END(RIFT_PI_INVALIDATE, invalidateStart);
+}
+
 void dma_pi_read()
 {
    unsigned long longueur;
@@ -185,17 +203,8 @@ void dma_pi_read()
 
    ROMCache_write(rdramb + pi_register.pi_dram_addr_reg, i, longueur);
 
-   if(!interpcore)
-     {
-	for (i=0; i<longueur; i++)
-	  {
-	     unsigned long rom_address1 = pi_register.pi_cart_addr_reg+i+0x80000000;
-	     unsigned long rom_address2 = pi_register.pi_cart_addr_reg+i+0xa0000000;
-
-	     invalidate_func(rom_address1);
-	     invalidate_func(rom_address2);
-	  }
-     }
+   if (!interpcore)
+      invalidate_pi_code(pi_register.pi_cart_addr_reg, longueur);
 
    pi_register.read_pi_status_reg |= 3;
    update_count();
@@ -274,17 +283,8 @@ void dma_pi_write()
    ROMCache_read(rdramb + pi_register.pi_dram_addr_reg, i, longueur);
 #endif
 
-   if(!interpcore)
-     {
-	for (i=0; i<longueur; i++)
-	  {
-	     unsigned long rdram_address1 = pi_register.pi_dram_addr_reg+i+0x80000000;
-	     unsigned long rdram_address2 = pi_register.pi_dram_addr_reg+i+0xa0000000;
-
-	     invalidate_func(rdram_address1);
-	     invalidate_func(rdram_address2);
-	  }
-     }
+   if (!interpcore)
+      invalidate_pi_code(pi_register.pi_dram_addr_reg, longueur);
 
    // Set the RDRAM memory size when copying main ROM code
    // (This is just a convenient way to run this code once at the beginning)

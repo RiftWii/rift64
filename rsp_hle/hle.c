@@ -32,6 +32,7 @@
 #include "hle_internal.h"
 #include "memory.h"
 #include "ucodes.h"
+#include "../main/rift64_profile.h"
 
 #define min(a,b) (((a) < (b)) ? (a) : (b))
 
@@ -108,6 +109,10 @@ void hle_init(struct hle_t* hle,
 
 void hle_execute(struct hle_t* hle)
 {
+#ifdef RIFT64_PROFILE
+    const uint32_t taskType = is_task(hle) ? *dmem_u32(hle, TASK_TYPE) : 0;
+    const uint64_t taskStart = (taskType == 1 || taskType == 2) ? rift64_profile_begin() : 0;
+#endif
     uint32_t uc_start = *dmem_u32(hle, TASK_UCODE);
     uint32_t uc_dstart = *dmem_u32(hle, TASK_UCODE_DATA);
     uint32_t uc_dsize = *dmem_u32(hle, TASK_UCODE_DATA_SIZE);
@@ -140,6 +145,12 @@ void hle_execute(struct hle_t* hle)
     }
 
     info->uc_pfunc(hle);
+#ifdef RIFT64_PROFILE
+    if (taskType == 1)
+        RIFT_PROFILE_END(RIFT_RSP_GRAPHICS, taskStart);
+    else if (taskType == 2)
+        RIFT_PROFILE_END(RIFT_RSP_AUDIO, taskStart);
+#endif
 }
 
 /* local functions */
