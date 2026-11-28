@@ -26,7 +26,7 @@
 /* decodeNInterpret(MIPS_instr, unsigned int PC):
 	1) Saves state
 	2) Calls prefetch_opcode(instr)               (Decodes)
-	3) Calls interp_ops[MIPS_GET_OPCODE(instr)]() (Interprets)
+	3) Calls interpret_prefetched_opcode() (Interprets)
 	4) Restores state
  */
 unsigned int decodeNInterpret();

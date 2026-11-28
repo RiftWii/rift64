@@ -64,7 +64,15 @@ static long skip;
 
 void prefetch();
 
-/*static*/ void (*interp_ops[64])(void);
+static void (*interp_ops[64])(void);
+
+void interpret_prefetched_opcode(void)
+{
+   interp_ops[(op >> 26) & 0x3F]();
+   // Discard writes to $zero after each instruction, including a delay slot.
+   // Loads into $zero still access memory and can raise exceptions.
+   reg[0] = 0;
+}
 
 extern unsigned long next_vi;
 
@@ -125,7 +133,7 @@ static void JR()
    interp_addr+=4;
    delay_slot=1;
    prefetch();
-   interp_ops[((op >> 26) & 0x3F)]();
+   interpret_prefetched_opcode();
    update_count();
    delay_slot=0;
    interp_addr = local_rs32;
@@ -140,7 +148,7 @@ static void JALR()
    interp_addr+=4;
    delay_slot=1;
    prefetch();
-   interp_ops[((op >> 26) & 0x3F)]();
+   interpret_prefetched_opcode();
    update_count();
    delay_slot=0;
    if (!skip_jump)
@@ -542,7 +550,7 @@ static void BLTZ()
    interp_addr+=4;
    delay_slot=1;
    prefetch();
-   interp_ops[((op >> 26) & 0x3F)]();
+   interpret_prefetched_opcode();
    update_count();
    delay_slot=0;
    if (local_rs < 0)
@@ -572,7 +580,7 @@ static void BGEZ()
    interp_addr+=4;
    delay_slot=1;
    prefetch();
-   interp_ops[((op >> 26) & 0x3F)]();
+   interpret_prefetched_opcode();
    update_count();
    delay_slot=0;
    if (local_rs >= 0)
@@ -604,7 +612,7 @@ static void BLTZL()
 	interp_addr+=4;
 	delay_slot=1;
 	prefetch();
-	interp_ops[((op >> 26) & 0x3F)]();
+	interpret_prefetched_opcode();
 	update_count();
 	delay_slot=0;
 	interp_addr += (local_immediate-1)*4;
@@ -637,7 +645,7 @@ static void BGEZL()
 	interp_addr+=4;
 	delay_slot=1;
 	prefetch();
-	interp_ops[((op >> 26) & 0x3F)]();
+	interpret_prefetched_opcode();
 	update_count();
 	delay_slot=0;
 	interp_addr += (local_immediate-1)*4;
@@ -671,7 +679,7 @@ static void BLTZAL()
 	interp_addr+=4;
 	delay_slot=1;
 	prefetch();
-	interp_ops[((op >> 26) & 0x3F)]();
+	interpret_prefetched_opcode();
 	update_count();
 	delay_slot=0;
 	if(local_rs < 0)
@@ -706,7 +714,7 @@ static void BGEZAL()
 	interp_addr+=4;
 	delay_slot=1;
 	prefetch();
-	interp_ops[((op >> 26) & 0x3F)]();
+	interpret_prefetched_opcode();
 	update_count();
 	delay_slot=0;
 	if(local_rs >= 0)
@@ -743,7 +751,7 @@ static void BLTZALL()
 	     interp_addr+=4;
 	     delay_slot=1;
 	     prefetch();
-	     interp_ops[((op >> 26) & 0x3F)]();
+	     interpret_prefetched_opcode();
 	     update_count();
 	     delay_slot=0;
 	     interp_addr += (local_immediate-1)*4;
@@ -781,7 +789,7 @@ static void BGEZALL()
 	     interp_addr+=4;
 	     delay_slot=1;
 	     prefetch();
-	     interp_ops[((op >> 26) & 0x3F)]();
+	     interpret_prefetched_opcode();
 	     update_count();
 	     delay_slot=0;
 	     interp_addr += (local_immediate-1)*4;
@@ -1256,7 +1264,7 @@ static void BC1F()
    interp_addr+=4;
    delay_slot=1;
    prefetch();
-   interp_ops[((op >> 26) & 0x3F)]();
+   interpret_prefetched_opcode();
    update_count();
    delay_slot=0;
    if ((FCR31 & 0x800000)==0)
@@ -1285,7 +1293,7 @@ static void BC1T()
    interp_addr+=4;
    delay_slot=1;
    prefetch();
-   interp_ops[((op >> 26) & 0x3F)]();
+   interpret_prefetched_opcode();
    update_count();
    delay_slot=0;
    if ((FCR31 & 0x800000)!=0)
@@ -1316,7 +1324,7 @@ static void BC1FL()
 	interp_addr+=4;
 	delay_slot=1;
 	prefetch();
-	interp_ops[((op >> 26) & 0x3F)]();
+	interpret_prefetched_opcode();
 	update_count();
 	delay_slot=0;
 	interp_addr += (local_immediate-1)*4;
@@ -1349,7 +1357,7 @@ static void BC1TL()
 	interp_addr+=4;
 	delay_slot=1;
 	prefetch();
-	interp_ops[((op >> 26) & 0x3F)]();
+	interpret_prefetched_opcode();
 	update_count();
 	delay_slot=0;
 	interp_addr += (local_immediate-1)*4;
@@ -2239,7 +2247,7 @@ static void J()
    interp_addr+=4;
    delay_slot=1;
    prefetch();
-   interp_ops[((op >> 26) & 0x3F)]();
+   interpret_prefetched_opcode();
    update_count();
    delay_slot=0;
    interp_addr = naddr;
@@ -2266,7 +2274,7 @@ static void JAL()
    interp_addr+=4;
    delay_slot=1;
    prefetch();
-   interp_ops[((op >> 26) & 0x3F)]();
+   interpret_prefetched_opcode();
    update_count();
    delay_slot=0;
    if (!skip_jump)
@@ -2302,7 +2310,7 @@ static void BEQ()
    interp_addr+=4;
    delay_slot=1;
    prefetch();
-   interp_ops[((op >> 26) & 0x3F)]();
+   interpret_prefetched_opcode();
    update_count();
    delay_slot=0;
    if (local_rs == local_rt)
@@ -2333,7 +2341,7 @@ static void BNE()
    interp_addr+=4;
    delay_slot=1;
    prefetch();
-   interp_ops[((op >> 26) & 0x3F)]();
+   interpret_prefetched_opcode();
    update_count();
    delay_slot=0;
    if (local_rs != local_rt)
@@ -2363,7 +2371,7 @@ static void BLEZ()
    interp_addr+=4;
    delay_slot=1;
    prefetch();
-   interp_ops[((op >> 26) & 0x3F)]();
+   interpret_prefetched_opcode();
    update_count();
    delay_slot=0;
    if (local_rs <= 0)
@@ -2393,7 +2401,7 @@ static void BGTZ()
    interp_addr+=4;
    delay_slot=1;
    prefetch();
-   interp_ops[((op >> 26) & 0x3F)]();
+   interpret_prefetched_opcode();
    update_count();
    delay_slot=0;
    if (local_rs > 0)
@@ -2493,7 +2501,7 @@ static void BEQL()
 	interp_addr+=4;
 	delay_slot=1;
 	prefetch();
-	interp_ops[((op >> 26) & 0x3F)]();
+	interpret_prefetched_opcode();
 	update_count();
 	delay_slot=0;
 	interp_addr += (local_immediate-1)*4;
@@ -2531,7 +2539,7 @@ static void BNEL()
 	interp_addr+=4;
 	delay_slot=1;
 	prefetch();
-	interp_ops[((op >> 26) & 0x3F)]();
+	interpret_prefetched_opcode();
 	update_count();
 	delay_slot=0;
 	interp_addr += (local_immediate-1)*4;
@@ -2568,7 +2576,7 @@ static void BLEZL()
 	interp_addr+=4;
 	delay_slot=1;
 	prefetch();
-	interp_ops[((op >> 26) & 0x3F)]();
+	interpret_prefetched_opcode();
 	update_count();
 	delay_slot=0;
 	interp_addr += (local_immediate-1)*4;
@@ -2605,7 +2613,7 @@ static void BGTZL()
 	interp_addr+=4;
 	delay_slot=1;
 	prefetch();
-	interp_ops[((op >> 26) & 0x3F)]();
+	interpret_prefetched_opcode();
 	update_count();
 	delay_slot=0;
 	interp_addr += (local_immediate-1)*4;
@@ -3179,7 +3187,7 @@ static void SD()
    check_memory();
 }
 
-/*static*/ void (*interp_ops[64])(void) =
+static void (*interp_ops[64])(void) =
 {
    SPECIAL, REGIMM, J   , JAL  , BEQ , BNE , BLEZ , BGTZ ,
    ADDI   , ADDIU , SLTI, SLTIU, ANDI, ORI , XORI , LUI  ,
@@ -3267,7 +3275,7 @@ void pure_interpreter()
 	//if(interp_addr == 0x80000194) _break();
 	//if (Count > 0x2000000) printf("inter:%x,%x\n", interp_addr,op);
 	//if ((Count+debug_count) > 0xabaa2c) stop=1;
-	interp_ops[((op >> 26) & 0x3F)]();
+	interpret_prefetched_opcode();
 
 	//Count = (unsigned long)Count + 2;
 	//if (interp_addr == 0x80000180) last_addr = interp_addr;
@@ -3291,7 +3299,7 @@ void interprete_section(unsigned long addr)
 	compare_core();
 #endif
 	PC->addr = interp_addr;
-	interp_ops[((op >> 26) & 0x3F)]();
+	interpret_prefetched_opcode();
 #ifdef DBG
 	PC->addr = interp_addr;
 	if (debugger_mode) update_debugger();

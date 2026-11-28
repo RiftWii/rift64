@@ -78,6 +78,7 @@ void cpu_init(void);
 void cpu_deinit(void);
 void go();
 void pure_interpreter();
+void interpret_prefetched_opcode(void);
 void compare_core();
 inline void jump_to_func();
 void update_count();

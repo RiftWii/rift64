@@ -39,7 +39,6 @@
 
 extern int stop;
 extern unsigned long instructionCount;
-extern void (*interp_ops[64])(void);
 inline unsigned long update_invalid_addr(unsigned long addr);
 unsigned int dyna_check_cop1_unusable(unsigned int, int);
 unsigned int dyna_mem(unsigned int, unsigned int, int, memType, unsigned int, int);
@@ -190,7 +189,7 @@ unsigned int decodeNInterpret(MIPS_instr mips, unsigned int pc,
 	RIFT_PROFILE_BEGIN(fallbackStart);
 	start_section(INTERP_SECTION);
 	prefetch_opcode(mips);
-	interp_ops[MIPS_GET_OPCODE(mips)]();
+	interpret_prefetched_opcode();
 	end_section(INTERP_SECTION);
 	RIFT_PROFILE_END(RIFT_FALLBACK, fallbackStart);
 	delay_slot = 0;
