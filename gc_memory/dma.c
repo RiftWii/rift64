@@ -212,6 +212,34 @@ void dma_pi_read()
    return;
 }
 
+#ifdef RIFT64
+static bool rom_uses_unaligned_pi_reads(void)
+{
+   // These releases request odd ROM offsets in their level scripts.
+   // Preserve the byte address for them, like Project64's Unaligned DMA setting.
+   static const struct {
+      u32 crc1;
+      u32 crc2;
+   } compatible_roms[] = {
+      {0x4a46d24b, 0x718d3def}, // Super Mario Meltdown 1.5
+      {0x5950aebc, 0xc23eeed7}, // Ztar Attack Rebooted
+      {0x9424e499, 0xd25adbf4}, // Mario - Escape from the Jail
+      {0xaf44bc6a, 0xe22ecb38}, // SM64 - Decades Later 1.0.4
+      {0xc2567895, 0xde066558}, // Star Revenge 3.5 VoCD 1.3.2
+      {0xc83b1367, 0x06bf6796}, // 4th of July 64
+      {0xfaade031, 0x7ba332dc}, // Super Mario Star Road 1.01
+   };
+
+   for (unsigned int index = 0; index < sizeof(compatible_roms) / sizeof(compatible_roms[0]); ++index)
+     {
+        if (ROM_HEADER.CRC1 == compatible_roms[index].crc1 &&
+            ROM_HEADER.CRC2 == compatible_roms[index].crc2)
+           return true;
+     }
+   return false;
+}
+#endif
+
 void dma_pi_write()
 {
    unsigned long longueur;
@@ -263,7 +291,12 @@ void dma_pi_write()
      }
 
    longueur = (pi_register.pi_wr_len_reg & 0xFFFFFE)+2;
-   i = (pi_register.pi_cart_addr_reg-0x10000000)&0xFFFFFFE;
+   const u32 romOffset = pi_register.pi_cart_addr_reg - 0x10000000;
+   i = romOffset & ~1u;
+#ifdef RIFT64
+   if ((romOffset & 1u) && romOffset < (u32)rom_length && rom_uses_unaligned_pi_reads())
+      i = romOffset;
+#endif
    longueur = (i + longueur) > rom_length ?
      (rom_length - i) : longueur;
    longueur = (pi_register.pi_dram_addr_reg + longueur) > MEMMASK ?
