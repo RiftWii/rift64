@@ -241,7 +241,11 @@ void dma_pi_write()
 	return;
      }
 
+#ifdef RIFT64
+   ROMCache_read_dma(rdramb + pi_register.pi_dram_addr_reg, i, longueur);
+#else
    ROMCache_read(rdramb + pi_register.pi_dram_addr_reg, i, longueur);
+#endif
 
    if(!interpcore)
      {

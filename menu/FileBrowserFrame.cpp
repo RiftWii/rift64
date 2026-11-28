@@ -524,6 +524,9 @@ void fileBrowserFrame_LoadFile(int i)
     		case ROM_CACHE_ERROR_READ:
 			    strcpy(feedback_string,"A read error occured");
 			    break;
+			  case ROM_CACHE_NEEDS_RAW_FAT:
+			   strcpy(feedback_string,"This large ROM needs an uncompressed file on SD or USB");
+			    break;
 			  case ROM_CACHE_INVALID_ROM:
 			   strcpy(feedback_string,"Invalid ROM type");
 			    break;

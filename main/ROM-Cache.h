@@ -38,6 +38,12 @@ void ROMCache_write(u8* ram_src, u32 rom_offset, u32 length);
 int ROMCache_load(fileBrowser_file* file);
 // WARNING: Not necessarily valid after another ROMCache call
 void* ROMCache_pointer(u32 rom_offset);
+#ifdef RIFT64
+#include <stdbool.h>
+void ROMCache_read_dma(u8* ram_dest, u32 rom_offset, u32 length);
+void* ROMCache_code(u32 rom_offset);
+bool ROMCache_take_read_error(void);
+#endif
 
 /* Byteswapping stuff */
 extern int rom_byte_swap;
@@ -49,6 +55,7 @@ void byte_swap(char* buffer, unsigned int length);
 
 #define ROM_CACHE_ERROR_READ  -1
 #define ROM_CACHE_INVALID_ROM -2
+#define ROM_CACHE_NEEDS_RAW_FAT -3
 
 #endif
 

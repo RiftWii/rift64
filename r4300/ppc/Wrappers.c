@@ -32,6 +32,9 @@
 #include "../Recomp-Cache.h"
 #include "Recompile.h"
 #include "Wrappers.h"
+#ifdef RIFT64
+#include "../../main/ROM-Cache.h"
+#endif
 
 extern int stop;
 extern unsigned long instructionCount;
@@ -122,10 +125,26 @@ void dynarec(unsigned int address){
 		if(!func || !func->code_addr[(address-func->start_addr)>>2]){
 			/*sprintf(txtbuffer, "code at %08x is not compiled\n", address);
 			DEBUG_print(txtbuffer, DBG_USBGECKO);*/
+#ifdef RIFT64
+			const u32 physical = paddr & 0x1ffff000;
+			if (physical >= 0x10000000)
+				dst_block->mips_code = ROMCache_code(physical - 0x10000000);
+			else
+				dst_block->mips_code = (MIPS_instr*)fast_mem_access(paddr & ~0xfff);
+			if (!dst_block->mips_code)
+			{
+				stop = 1;
+				break;
+			}
+#else
 			dst_block->mips_code = fast_mem_access(paddr & ~0xFFF);
+#endif
 			start_section(COMPILER_SECTION);
 			func = recompile_block(dst_block, address);
 			end_section(COMPILER_SECTION);
+#ifdef RIFT64
+			dst_block->mips_code = NULL;
+#endif
 		} else {
 #ifdef USE_RECOMP_CACHE
 			RecompCache_Update(func);

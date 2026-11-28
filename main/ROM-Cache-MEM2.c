@@ -32,12 +32,86 @@
 #include "rom.h"
 #include "gczip.h"
 #include "wii_vm.h"
+#ifdef RIFT64
+#include "../fileBrowser/fileBrowser-DVD.h"
+#endif
 
 void LoadingBar_showBar(float percent, const char* string);
 
 static char* ROMCache = ROMCACHE_LO;
 static unsigned int ROMCacheSize = ROMCACHE_SIZE;
 static bool ROMUsesVM;
+
+#ifdef RIFT64
+// 64 KiB pages are a multiple of the FAT sector and libogc2 DMA alignment.
+// Wii64's ARAM cache also keeps a resident set. Here FAT owns the backing
+// file and the page directory gives consecutive CPU reads constant-time hits.
+#define ROM_PAGE_SIZE (64 * KB)
+#define ROM_PAGE_COUNT (ROMCACHE_SIZE / ROM_PAGE_SIZE)
+#define ROM_PAGE_DIRECTORY_SIZE (INT_MAX / ROM_PAGE_SIZE + 1)
+
+static FILE* ROMStream;
+static u16 ROMPageDirectory[ROM_PAGE_DIRECTORY_SIZE];
+static struct
+{
+	u32 page;
+	u64 used;
+} ROMPages[ROM_PAGE_COUNT];
+static u64 ROMPageClock;
+static u32 previousDmaEnd;
+static bool streamReadFailed;
+extern int stop;
+
+bool ROMCache_take_read_error(void)
+{
+	const bool failed = streamReadFailed;
+	streamReadFailed = false;
+	return failed;
+}
+
+static char* rom_page(u32 offset)
+{
+	const u32 page = offset / ROM_PAGE_SIZE;
+	const u32 slotPlusOne = ROMPageDirectory[page];
+	if (slotPlusOne != 0)
+	{
+		ROMPages[slotPlusOne - 1].used = ++ROMPageClock;
+		return ROMCache + (slotPlusOne - 1) * ROM_PAGE_SIZE;
+	}
+
+	u32 victim = 0;
+	for (u32 slot = 1; slot < ROM_PAGE_COUNT && ROMPages[victim].used; ++slot)
+	{
+		if (ROMPages[slot].used < ROMPages[victim].used)
+			victim = slot;
+	}
+
+	const u32 start = page * ROM_PAGE_SIZE;
+	const u32 remaining = (u32)rom_length - start;
+	const u32 length = remaining < ROM_PAGE_SIZE ? remaining : ROM_PAGE_SIZE;
+	char* destination = ROMCache + victim * ROM_PAGE_SIZE;
+	if (ROMPages[victim].used)
+		ROMPageDirectory[ROMPages[victim].page] = 0;
+	ROMPages[victim].used = 0;
+
+	clearerr(ROMStream);
+	if (fseek(ROMStream, start, SEEK_SET) != 0 ||
+	    fread(destination, 1, length, ROMStream) != length)
+		return NULL;
+	byte_swap(destination, length);
+
+	ROMPages[victim].page = page;
+	ROMPages[victim].used = ++ROMPageClock;
+	ROMPageDirectory[page] = victim + 1;
+	return destination;
+}
+
+static void report_stream_read_error(void)
+{
+	streamReadFailed = true;
+	stop = 1;
+}
+#endif
 
 void ROMCache_init(fileBrowser_file* file)
 {
@@ -88,6 +162,14 @@ void ROMCache_init(fileBrowser_file* file)
 
 void ROMCache_deinit()
 {
+#ifdef RIFT64
+	if (ROMStream)
+	{
+		fclose(ROMStream);
+		ROMStream = NULL;
+	}
+	streamReadFailed = false;
+#endif
 	// A failed VM_Init leaves no mapping for VM_Deinit to release.
 	if (ROMUsesVM)
 	{
@@ -99,16 +181,103 @@ void ROMCache_deinit()
 
 void* ROMCache_pointer(u32 rom_offset)
 {
+#ifdef RIFT64
+	// A caller uses this pointer immediately. Compilation takes its own snapshot.
+	if (rom_offset >= (u32)rom_length || (u32)rom_length - rom_offset < sizeof(u32))
+		return NULL;
+	if (ROMStream)
+	{
+		char* page = rom_page(rom_offset);
+		if (!page)
+		{
+			report_stream_read_error();
+			return NULL;
+		}
+		return page + rom_offset % ROM_PAGE_SIZE;
+	}
+#endif
 	return ROMCache + rom_offset;
 }
 
 void ROMCache_read(u8* ram_dest, u32 rom_offset, u32 length)
 {
+#ifdef RIFT64
+	u32 available = rom_offset < (u32)rom_length ? (u32)rom_length - rom_offset : 0;
+	if (available < length)
+	{
+		memset(ram_dest + available, 0, length - available);
+		length = available;
+	}
+
+	if (ROMStream)
+	{
+		// The emulator executes PI transfers synchronously. The next lookup
+		// starts after the current page's bytes have reached RDRAM.
+		while (length)
+		{
+			const char* page = rom_page(rom_offset);
+			if (!page)
+			{
+				memset(ram_dest, 0, length);
+				report_stream_read_error();
+				return;
+			}
+			const u32 pageOffset = rom_offset % ROM_PAGE_SIZE;
+			const u32 space = ROM_PAGE_SIZE - pageOffset;
+			const u32 count = length < space ? length : space;
+			memcpy(ram_dest, page + pageOffset, count);
+			ram_dest += count;
+			rom_offset += count;
+			length -= count;
+		}
+		return;
+	}
+	if (!length)
+		return;
+#endif
 	memcpy(ram_dest, ROMCache + rom_offset, length);
 }
 
+#ifdef RIFT64
+void ROMCache_read_dma(u8* ram_dest, u32 rom_offset, u32 length)
+{
+	ROMCache_read(ram_dest, rom_offset, length);
+	if (!ROMStream || !length || streamReadFailed)
+		return;
+
+	const u32 end = rom_offset + length;
+	const bool sequential = rom_offset == previousDmaEnd;
+	previousDmaEnd = end;
+	const u32 nextPage = (end + ROM_PAGE_SIZE - 1) & ~(ROM_PAGE_SIZE - 1);
+	// Warm the successor while a sequence is close to a page boundary.
+	if (sequential && nextPage < (u32)rom_length && nextPage - end <= ROM_PAGE_SIZE / 2)
+		rom_page(nextPage);
+}
+
+void* ROMCache_code(u32 rom_offset)
+{
+	if (!ROMStream && rom_offset < (u32)rom_length &&
+	    (u32)rom_length - rom_offset >= 4096)
+		return ROMCache + rom_offset;
+
+	if (rom_offset >= (u32)rom_length)
+		return NULL;
+
+	// PPC compilation can visit other memory handlers. It owns this block
+	// until recompile_block returns, even if they evict the original page.
+	static u8 instructions[4096] __attribute__((aligned(32)));
+	ROMCache_read(instructions, rom_offset, sizeof(instructions));
+	return streamReadFailed ? NULL : instructions;
+}
+#endif
+
 void ROMCache_write(u8* ram_src, u32 rom_offset, u32 length)
 {
+#ifdef RIFT64
+	// Stream-backed cartridges are read-only. Keep the original file intact.
+	if (ROMStream)
+		return;
+#endif
 	memcpy(ROMCache + rom_offset, ram_src, length);
 }
 
@@ -188,6 +357,29 @@ static int load_rom_data(fileBrowser_file* file, u32 inputSize, bool compressed)
 	return finished && loaded == (u32)rom_length ? 0 : ROM_CACHE_ERROR_READ;
 }
 
+#ifdef RIFT64
+static int open_rom_stream(fileBrowser_file* file, u32 magic)
+{
+	if (init_byte_swap(magic) == BYTE_SWAP_BAD ||
+	    (rom_byte_swap == BYTE_SWAP_BYTE && (rom_length & 1)) ||
+	    (rom_byte_swap == BYTE_SWAP_HALF && (rom_length & 3)))
+		return ROM_CACHE_INVALID_ROM;
+
+	ROMStream = fopen(file->name, "rb");
+	if (!ROMStream)
+		return ROM_CACHE_ERROR_READ;
+
+	// Read directly into aligned MEM2 pages. The last partial sector can
+	// use libfat's own sector buffer.
+	setvbuf(ROMStream, NULL, _IONBF, 0);
+	memset(ROMPages, 0, sizeof(ROMPages));
+	memset(ROMPageDirectory, 0, sizeof(ROMPageDirectory));
+	ROMPageClock = 0;
+	previousDmaEnd = UINT_MAX;
+	return rom_page(0) ? 0 : ROM_CACHE_ERROR_READ;
+}
+#endif
+
 static int load_rom(fileBrowser_file* file)
 {
 	PKZIPHEADER pkzip;
@@ -226,6 +418,20 @@ static int load_rom(fileBrowser_file* file)
 
 	if (outputSize > ROMCacheSize)
 	{
+#ifdef RIFT64
+		const bool fat = strncmp(file->name, "sd:/", 4) == 0 ||
+		                 strncmp(file->name, "fat:/", 5) == 0;
+		if (fat && !compressed)
+		{
+			u32 magic;
+			memcpy(&magic, &pkzip, sizeof(magic));
+			return open_rom_stream(file, magic);
+		}
+		// Raw FAT files support random access. Large deflated ZIP entries
+		// need an index or extraction before they can be streamed.
+		if (romFile_readFile != fileBrowser_DVD_readFile)
+			return ROM_CACHE_NEEDS_RAW_FAT;
+#endif
 		void* mapping = VM_Init(outputSize, ROMCACHE_SIZE);
 		if (mapping == NULL)
 			return ROM_CACHE_ERROR_READ;
@@ -244,7 +450,13 @@ static int load_rom(fileBrowser_file* file)
 int ROMCache_load(fileBrowser_file* file)
 {
 	const int result = load_rom(file);
+#ifdef RIFT64
+	// A FAT stream has its own handle. Release the browser's probe handle.
+	if (romFile_deinit)
+		romFile_deinit(file);
+#else
 	if (result != 0)
 		romFile_deinit(file);
+#endif
 	return result;
 }

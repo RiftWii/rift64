@@ -47,6 +47,9 @@ extern "C" {
 #include "../fileBrowser/fileBrowser-CARD.h"
 #include "../fileBrowser/fileBrowser-SMB.h"
 #include "../main/gc_dvd.h"
+#ifdef RIFT64
+#include "../main/ROM-Cache.h"
+#endif
 }
 #include <ogc/dvd.h>
 
@@ -358,6 +361,13 @@ void Func_PlayGame()
 	menu::Focus::getInstance().clearPrimaryFocus();
 	// Rift64: a game RiftWii started goes back to RiftWii when the player
 	// leaves it, after its save; a failed save stays here to be seen.
+#ifdef RIFT64
+	if (ROMCache_take_read_error())
+	{
+		menu::MessageBox::getInstance().setMessage("Could not read the ROM. Check the SD card or USB drive and reload the game.");
+		return;
+	}
+#endif
 	if(launchedByRiftWii && !saveFailed) shutdown = 3;
 }
 

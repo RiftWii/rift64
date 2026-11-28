@@ -151,5 +151,6 @@ unsigned long virtual_to_physical_address(unsigned long addresse, int w)
 
 int probe_nop(unsigned long address)
 {
-   return *fast_mem_access(address) == 0;
+   const unsigned long* instruction = fast_mem_access(address);
+   return instruction && *instruction == 0;
 }

@@ -3076,22 +3076,38 @@ void read_rom()
 	rom_written = 0;
      }
    else
+#ifdef RIFT64
+     ROMCache_read((u8*)&word, address & 0xFFFFFFF, sizeof(word));
+#else
      word = *(unsigned long *)ROMCache_pointer(address & 0xFFFFFFF);
+#endif
 }
 
 void read_romb()
 {
+#ifdef RIFT64
+   ROMCache_read((u8*)&byte, address & 0xFFFFFFF, sizeof(byte));
+#else
    byte = *(unsigned char *)ROMCache_pointer(address & 0xFFFFFFF);
+#endif
 }
 
 void read_romh()
 {
+#ifdef RIFT64
+   ROMCache_read((u8*)&hword, address & 0xFFFFFFF, sizeof(hword));
+#else
    hword = *(unsigned short *)ROMCache_pointer(address & 0xFFFFFFF);
+#endif
 }
 
 void read_romd()
 {
+#ifdef RIFT64
+   ROMCache_read((u8*)&dword, address & 0xFFFFFFF, sizeof(dword));
+#else
    dword = *(unsigned long long *)ROMCache_pointer(address & 0xFFFFFFF);
+#endif
 }
 
 void write_rom()
