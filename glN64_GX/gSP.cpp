@@ -1078,13 +1078,106 @@ void gSPInterpolateVertex( SPVertex *dest, f32 percent, SPVertex *first, SPVerte
 	dest->t = first->t + percent * (second->t - first->t);
 }
 
+// Rift64: about half of a scene's triangles face away or lie outside the
+// scissor box. The GPU drops them too, but only after the CPU has prepared
+// and sent all three vertices, which was most of the graphics time in
+// vertex-heavy games. Drop them here instead, the way the RSP does. Only
+// triangles the GPU would cull anyway are dropped:
+// - facing: the cull mode is the one OGL_UpdateCullFace gives GX, and the
+//   winding is the sign of the homogeneous determinant, which equals the
+//   sign of the screen area when all three w are positive (a triangle that
+//   crosses the camera plane is always kept);
+// - scissor: every vertex is more than a pixel past the same edge of the
+//   scissor box, through the same viewport mapping GX uses.
+static struct
+{
+	f32 vscale0, vscale1, vtrans0, vtrans1;
+	f32 ulx, uly, lrx, lry;
+	// In clip space (multiply by w): x < left * w is left of the box, etc.
+	f32 left, right, top, bottom;
+	bool valid;
+} cullBounds;
+
+static void UpdateCullBounds()
+{
+	cullBounds.vscale0 = gSP.viewport.vscale[0];
+	cullBounds.vscale1 = gSP.viewport.vscale[1];
+	cullBounds.vtrans0 = gSP.viewport.vtrans[0];
+	cullBounds.vtrans1 = gSP.viewport.vtrans[1];
+	cullBounds.ulx = gDP.scissor.ulx;
+	cullBounds.uly = gDP.scissor.uly;
+	cullBounds.lrx = gDP.scissor.lrx;
+	cullBounds.lry = gDP.scissor.lry;
+	cullBounds.valid = cullBounds.vscale0 != 0.0f && cullBounds.vscale1 != 0.0f;
+	if (!cullBounds.valid)
+		return;
+
+	// Screen x = vtrans0 + ndc * vscale0; screen y = vtrans1 - ndc * vscale1.
+	const f32 margin = 1.0f;
+	const f32 ndcLeft = (gDP.scissor.ulx - margin - cullBounds.vtrans0) / cullBounds.vscale0;
+	const f32 ndcRight = (gDP.scissor.lrx + margin - cullBounds.vtrans0) / cullBounds.vscale0;
+	const f32 ndcTop = (cullBounds.vtrans1 - (gDP.scissor.uly - margin)) / cullBounds.vscale1;
+	const f32 ndcBottom = (cullBounds.vtrans1 - (gDP.scissor.lry + margin)) / cullBounds.vscale1;
+	// A negative scale mirrors the image; keep left < right and bottom < top in NDC.
+	cullBounds.left = min( ndcLeft, ndcRight );
+	cullBounds.right = max( ndcLeft, ndcRight );
+	cullBounds.bottom = min( ndcTop, ndcBottom );
+	cullBounds.top = max( ndcTop, ndcBottom );
+}
+
+static inline bool CullBoundsCurrent()
+{
+	return cullBounds.vscale0 == gSP.viewport.vscale[0] && cullBounds.vscale1 == gSP.viewport.vscale[1] &&
+	       cullBounds.vtrans0 == gSP.viewport.vtrans[0] && cullBounds.vtrans1 == gSP.viewport.vtrans[1] &&
+	       cullBounds.ulx == gDP.scissor.ulx && cullBounds.uly == gDP.scissor.uly &&
+	       cullBounds.lrx == gDP.scissor.lrx && cullBounds.lry == gDP.scissor.lry;
+}
+
+static inline bool TriangleCulled( const SPVertex &a, const SPVertex &b, const SPVertex &c )
+{
+	// Written so that a NaN w keeps the triangle.
+	if (!(a.w > 0.0f && b.w > 0.0f && c.w > 0.0f))
+		return false;
+
+	if (gSP.geometryMode & G_CULL_BOTH)
+	{
+		const f32 determinant = a.x * (b.y * c.w - c.y * b.w)
+		                      - a.y * (b.x * c.w - c.x * b.w)
+		                      + a.w * (b.x * c.y - c.x * b.y);
+		const f32 facing = determinant * 1;
+		// OGL_UpdateCullFace: G_CULL_BACK wins when both bits are set.
+		if (gSP.geometryMode & G_CULL_BACK)
+		{
+			if (facing < 0.0f)
+				return true;
+		}
+		else if (facing > 0.0f)
+			return true;
+	}
+
+	if (!CullBoundsCurrent())
+		UpdateCullBounds();
+	if (!cullBounds.valid)
+		return false;
+	if (a.x < cullBounds.left * a.w && b.x < cullBounds.left * b.w && c.x < cullBounds.left * c.w)
+		return true;
+	if (a.x > cullBounds.right * a.w && b.x > cullBounds.right * b.w && c.x > cullBounds.right * c.w)
+		return true;
+	if (a.y < cullBounds.bottom * a.w && b.y < cullBounds.bottom * b.w && c.y < cullBounds.bottom * c.w)
+		return true;
+	if (a.y > cullBounds.top * a.w && b.y > cullBounds.top * b.w && c.y > cullBounds.top * c.w)
+		return true;
+	return false;
+}
+
 void gSPTriangle( s32 v0, s32 v1, s32 v2 )
 {
 	if ((u32)v0 < 80 && (u32)v1 < 80 && (u32)v2 < 80)
 	{
 		if (gSP.vertices[v0].occluded && gSP.vertices[v1].occluded && gSP.vertices[v2].occluded)
 			return;
-		OGL_AddTriangle( gSP.vertices, v0, v1, v2 );
+		if (!TriangleCulled( gSP.vertices[v0], gSP.vertices[v1], gSP.vertices[v2] ))
+			OGL_AddTriangle( gSP.vertices, v0, v1, v2 );
 	}
 #ifdef DEBUG
 	else
