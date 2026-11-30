@@ -3913,14 +3913,19 @@ static int MFC0(MIPS_instr mips){
 // Rift64: games turn interrupts off and on around almost every OS call
 // (osDisableInt/osRestoreInt), and Doom 64 and 1080 Snowboarding do it
 // hundreds of thousands of times a second. Sending each Status write to the
-// interpreter was most of their CPU time. Store it directly unless it could
-// matter right now: the FPU register mode changes, or interrupts end up
-// enabled while one is waiting (in Cause or in the MI). Those still go to
-// the interpreter, which sets the FPU pointers or takes the interrupt.
-// A timer event that falls due is taken at the block's next count check.
+// interpreter was most of their CPU time. Store it directly when the
+// interpreter's extra work would change nothing: the FPU register mode
+// stays, no MI interrupt is pending and Cause does not show one (so
+// check_interupt() would leave Cause alone), and if interrupts end up
+// enabled, nothing in Cause is let through. Everything else still goes to
+// the interpreter, which sets the FPU pointers, updates Cause or takes the
+// interrupt. An event that is already due also goes to the interpreter,
+// which handles it at this instruction (a following Compare write in the
+// same block would otherwise drop a due timer interrupt).
+static void genCallInterpKeepEntry(MIPS_instr);
 static int genMTC0Status(MIPS_instr mips){
 	PowerPC_instr ppc;
-	PowerPC_instr *toSlowFpuMode, *toStoreDisabled, *toSlowCause, *toSlowMI, *toDone;
+	PowerPC_instr *toSlowFpuMode, *toStoreDisabled, *toSlowCause, *toSlowMI, *toSlowCauseMI, *toSlowEventDue, *toDone;
 	PowerPC_instr *store, *slowPath, *done;
 	int rrt, mi;
 
@@ -3937,6 +3942,58 @@ static int genMTC0Status(MIPS_instr mips){
 	GEN_ANDIS(ppc, R0, R0, 0x0400);
 	set_next_dst(ppc);
 	toSlowFpuMode = get_curr_dst();
+	set_next_dst(PPC_NOP);
+
+	// An event due by this instruction (the interpreter's update_count()
+	// and gen_interupt()): Count now is Count + instructions since
+	// last_addr times count_per_op, as genUpdateCount computes it.
+	GEN_LIS(ppc, R2, get_src_pc()>>16);
+	set_next_dst(ppc);
+	GEN_LWZ(ppc, R0, SDAREL(last_addr), R13);
+	set_next_dst(ppc);
+	GEN_ORI(ppc, R2, R2, get_src_pc());
+	set_next_dst(ppc);
+	GEN_SUBF(ppc, R0, R0, R2);
+	set_next_dst(ppc);
+	GEN_SRWI(ppc, R0, R0, 2);
+	set_next_dst(ppc);
+	GEN_MULLI(ppc, R0, R0, count_per_op_game);
+	set_next_dst(ppc);
+	GEN_LWZ(ppc, R2, SDAREL(Count), R13);
+	set_next_dst(ppc);
+	GEN_ADD(ppc, R0, R0, R2);
+	set_next_dst(ppc);
+	GEN_LWZ(ppc, R2, SDAREL(next_interupt), R13);
+	set_next_dst(ppc);
+	GEN_CMPL(ppc, CR0, R2, R0);
+	set_next_dst(ppc);
+	toSlowEventDue = get_curr_dst();
+	set_next_dst(PPC_NOP);
+
+	// An MI interrupt pending: Cause needs updating
+	mi = mapRegisterTemp();
+	GEN_LIS(ppc, mi, extractUpper16(&MI_register.mi_intr_reg));
+	set_next_dst(ppc);
+	GEN_LWZ(ppc, R0, extractLower16(&MI_register.mi_intr_reg), mi);
+	set_next_dst(ppc);
+	GEN_LIS(ppc, mi, extractUpper16(&MI_register.mi_intr_mask_reg));
+	set_next_dst(ppc);
+	GEN_LWZ(ppc, mi, extractLower16(&MI_register.mi_intr_mask_reg), mi);
+	set_next_dst(ppc);
+	GEN_AND(ppc, R0, R0, mi);
+	set_next_dst(ppc);
+	GEN_CMPI(ppc, CR0, R0, 0);
+	set_next_dst(ppc);
+	toSlowMI = get_curr_dst();
+	set_next_dst(PPC_NOP);
+	unmapRegisterTemp(mi);
+
+	// Cause still shows an MI interrupt (IP2): Cause needs updating
+	GEN_LWZ(ppc, R0, SDAREL(reg_cop0) + 13*4, R13);
+	set_next_dst(ppc);
+	GEN_ANDI(ppc, R0, R0, 0x0400);
+	set_next_dst(ppc);
+	toSlowCauseMI = get_curr_dst();
 	set_next_dst(PPC_NOP);
 
 	// Interrupts stay off unless IE is set and EXL/ERL are clear
@@ -3957,24 +4014,6 @@ static int genMTC0Status(MIPS_instr mips){
 	toSlowCause = get_curr_dst();
 	set_next_dst(PPC_NOP);
 
-	// Or an MI interrupt not yet copied into Cause?
-	mi = mapRegisterTemp();
-	GEN_LIS(ppc, mi, extractUpper16(&MI_register.mi_intr_reg));
-	set_next_dst(ppc);
-	GEN_LWZ(ppc, R0, extractLower16(&MI_register.mi_intr_reg), mi);
-	set_next_dst(ppc);
-	GEN_LIS(ppc, mi, extractUpper16(&MI_register.mi_intr_mask_reg));
-	set_next_dst(ppc);
-	GEN_LWZ(ppc, mi, extractLower16(&MI_register.mi_intr_mask_reg), mi);
-	set_next_dst(ppc);
-	GEN_AND(ppc, R0, R0, mi);
-	set_next_dst(ppc);
-	GEN_CMPI(ppc, CR0, R0, 0);
-	set_next_dst(ppc);
-	toSlowMI = get_curr_dst();
-	set_next_dst(PPC_NOP);
-	unmapRegisterTemp(mi);
-
 	// Fast path: just store Status
 	store = get_curr_dst();
 	GEN_STW(ppc, rrt, SDAREL(reg_cop0) + 12*4, R13);
@@ -3983,7 +4022,9 @@ static int genMTC0Status(MIPS_instr mips){
 	set_next_dst(PPC_NOP);
 
 	slowPath = get_curr_dst();
-	genCallInterp(mips);
+	// Not genCallInterp: its reset_code_addr() would make the slow path this
+	// instruction's entry, and a jump here would never take the fast one.
+	genCallInterpKeepEntry(mips);
 	done = get_curr_dst();
 
 	GEN_BNE(ppc, CR0, store - toStoreDisabled, 0, 0);
@@ -3994,6 +4035,11 @@ static int genMTC0Status(MIPS_instr mips){
 	*toSlowCause = ppc;
 	GEN_BNE(ppc, CR0, slowPath - toSlowMI, 0, 0);
 	*toSlowMI = ppc;
+	GEN_BNE(ppc, CR0, slowPath - toSlowCauseMI, 0, 0);
+	*toSlowCauseMI = ppc;
+	// next_interupt <= Count, unsigned, as the interpreter tests it
+	GEN_BLE(ppc, CR0, slowPath - toSlowEventDue, 0, 0);
+	*toSlowEventDue = ppc;
 	GEN_B(ppc, done - toDone, 0, 0);
 	*toDone = ppc;
 	return INTERPRETED;
@@ -5514,10 +5560,22 @@ static int (*gen_ops[64])(MIPS_instr) =
 
 
 
+static void genCallInterpEntry(MIPS_instr mips, int newEntry);
+
 static void genCallInterp(MIPS_instr mips){
+	genCallInterpEntry(mips, 1);
+}
+
+// For an instruction whose own entry point was already set by its caller.
+static void genCallInterpKeepEntry(MIPS_instr mips){
+	genCallInterpEntry(mips, 0);
+}
+
+static void genCallInterpEntry(MIPS_instr mips, int newEntry){
 	PowerPC_instr ppc = NEW_PPC_INSTR();
 	flushRegisters();
-	reset_code_addr();
+	if (newEntry)
+		reset_code_addr();
 	// Pass in whether this instruction is in the delay slot
 	GEN_LI(ppc, R5, isDelaySlot);
 	set_next_dst(ppc);
