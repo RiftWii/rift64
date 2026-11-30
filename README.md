@@ -28,6 +28,8 @@ games in, and it also runs on its own from the Homebrew Channel.
    | Classic Controller | Home, or Home or 1 + 2 on its Wii Remote |
    | Wii Remote and Nunchuk | 1 + 2 |
 
+USB GameCube adapters work on Wii and Wii U, including the Wii U's front ports. Their pads act as GameCube controllers (X + Y for the menu).
+
 Your game saves itself when you go back to the menu. **Current ROM** has
 save states, a restart button and this game's own settings.
 
@@ -84,6 +86,8 @@ by Extrems, which comes from Wii64 / Cube64 (tehpola, sepp256, emu_kidid and
 the Wii64 team) and Mupen64. Most of their code is "GPL version 2 or any
 later version" ([LICENCE.TXT](LICENCE.TXT)); each file's header says which
 applies. The old Wii64 readme is in [README](README).
+
+The GameCube adapter driver comes from RiftWii and is based on [wup-028-bslug](https://github.com/Chadderz121/wup-028-bslug) by Alex Chadwick (MIT).
 
 Rift64's logo, icons and menu "R" are its own, drawn by
 `tools/make_branding.py` and `tools/make_logo_model.py`; they're in

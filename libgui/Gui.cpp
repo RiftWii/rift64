@@ -29,6 +29,7 @@
 #include "MenuSkin.h"
 #include <unistd.h>
 #include "../main/wii64config.h"
+#include "../riftwii/rift64_return.h"
 
 extern "C" {
 #include "../gc_input/controller.h"
@@ -38,7 +39,6 @@ extern "C" {
 }
 
 extern char shutdown;
-extern "C" void rift64_return_to_riftwii(void);
 
 namespace menu {
 
@@ -129,6 +129,7 @@ void Gui::draw()
 		 	VIDEO_WaitForFlush();
 			if(shutdown==3)	//Rift64: Return to RiftWii; goes on to the loader only if it can't
 				rift64_return_to_riftwii();
+			rift64_prepare_exit();
 			if(shutdown==1)	//Power off System
 				SYS_ResetSystem(SYS_POWEROFF, 0, 0);
 			else			//Return to Loader

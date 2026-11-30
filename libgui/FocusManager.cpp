@@ -69,7 +69,7 @@ void Focus::updateFocus()
 	{
 		for (int i=0; i<4; i++)
 		{
-			previousButtonsGC[i] = PAD_ButtonsHeld(i);
+			previousButtonsGC[i] = Input::getInstance().gcButtonsHeld(i);
 #ifdef HW_RVL
 			previousButtonsWii[i] = WPAD_ButtonsHeld(i);
 #endif
@@ -79,7 +79,7 @@ void Focus::updateFocus()
 
 	for (int i=0; i<4; i++)
 	{
-		u16 currentButtonsGC = PAD_ButtonsHeld(i);
+		u16 currentButtonsGC = Input::getInstance().gcButtonsHeld(i);
 #ifdef HW_RVL
 		u32 currentButtonsWii = WPAD_ButtonsHeld(i);
 #endif

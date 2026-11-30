@@ -11,6 +11,9 @@
 #include "rift64_profile.h"
 #ifdef RIFT64
 #include "ROM-Cache.h"
+#include "wii64config.h"
+#include "../riftwii/gcadapter.h"
+#include "../gc_input/controller.h"
 #endif
 #include "../r4300/r4300.h"
 #include "../gui/DEBUG.h"
@@ -100,6 +103,11 @@ void new_vi(void)
 		ResetTimer();
 		return;
 	}
+
+#ifdef RIFT64
+	if (gcadapter_poll() && padAutoAssign == PADAUTOASSIGN_AUTOMATIC)
+		auto_assign_controllers();
+#endif
 
 	start_section(IDLE_SECTION);
 	u64 now = gettime();

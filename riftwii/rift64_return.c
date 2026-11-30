@@ -13,14 +13,18 @@
 
 #include <fat.h>
 #include <gccore.h>
+#include <ogc/usb.h>
 #include <ogc/usbstorage.h>
 #include <sdcard/wiisd_io.h>
 #include <stdio.h>
 #include <string.h>
 
+#include "../fileBrowser/fileBrowser.h"
+#include "../fileBrowser/fileBrowser-libfat.h"
 #include "../gc_memory/MEM2.h"
 #include "../main/ROM-Cache.h"
 #include "dolboot.h"
+#include "gcadapter.h"
 
 #define RIFTWII_CHANNEL 0x0001000155465457ULL  // 00010001 "UFTW"
 
@@ -85,9 +89,28 @@ static void release_staging(void* data) { (void)data; }
 // Everything written so far (saves, settings) reaches the cards before
 // another program takes over.
 static void unmount_all(void) {
-    fatUnmount("sd");
-    fatUnmount("fat");
-    for (unsigned i = 0; i < sizeof(places) / sizeof(places[0]); ++i) fatUnmount(places[i].own_mount);
+    fatUnmount("sd:");
+    fatUnmount("fat:");
+    for (unsigned i = 0; i < sizeof(places) / sizeof(places[0]); ++i) {
+        char mount[16];
+        snprintf(mount, sizeof(mount), "%s:", places[i].own_mount);
+        fatUnmount(mount);
+    }
+}
+
+void rift64_prepare_exit(void) {
+    static bool prepared;
+    if (prepared) return;
+    prepared = true;
+
+    gcadapter_stop();
+    ROMCache_deinit();
+    pauseRemovalThread();
+    unmount_all();
+    USBStorage_Deinitialize();
+    // The DOL handoff keeps IOS. Close libogc's HID host and its pending
+    // list request after storage is done, so RiftWii can initialize USB.
+    USB_Deinitialize();
 }
 
 void rift64_return_to_riftwii(void) {
@@ -102,11 +125,11 @@ void rift64_return_to_riftwii(void) {
         // the emulator left of MEM2, is not started here; the channel is
         // tried next.
         if (!dol || !dolboot_valid(dol, size)) continue;
-        unmount_all();
+        rift64_prepare_exit();
         dolboot_run(dol, places[i].argv0);
     }
     if (channel_installed()) {
-        unmount_all();
+        rift64_prepare_exit();
         WII_Initialize();
         WII_LaunchTitle(RIFTWII_CHANNEL);
     }

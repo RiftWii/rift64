@@ -28,6 +28,9 @@
 #include <ogc/si.h>
 #include <ogc/pad.h>
 #include "controller.h"
+#ifdef RIFT64
+#include "../riftwii/gcadapter.h"
+#endif
 
 enum {
 	STICK_AS_ANALOG = 1, SUBSTICK_AS_ANALOG = 2, BUTTON_AS_ANALOG = 3,
@@ -74,21 +77,29 @@ static button_t menu_combos[] = {
 	{ 3, PAD_BUTTON_START|PAD_BUTTON_Z, "Start+Z" },
 };
 
-static unsigned int getButtons(int Control){
-	return PAD_ButtonsHeld(Control);
+static int si_available(int Control) {
+	u32 type = SI_Probe(Control);
+	return type == SI_GC_CONTROLLER || type == SI_GC_WAVEBIRD || type == SI_GC_STEERING;
 }
 
-static int available(int Control) {
-	u32 type;
-	type = SI_Probe(Control);
-	if(type == SI_GC_CONTROLLER || type == SI_GC_WAVEBIRD || type == SI_GC_STEERING){
-		controller_GC.available[Control] = 1;
-		return 1;
-	} else {
-		controller_GC.available[Control] = 0;
-		return 0;
-	}
+#ifdef RIFT64
+static unsigned int adapter_buttons(const gcad_pad* pad) {
+	unsigned int held = pad->buttons;
+
+	// Match the virtual direction and trigger bits in libogc2's PAD_ScanPads.
+	if(pad->stick_x < INT8_MIN / 2)    held |= PAD_STICK_LEFT;
+	if(pad->stick_x > INT8_MAX / 2)    held |= PAD_STICK_RIGHT;
+	if(pad->stick_y < INT8_MIN / 2)    held |= PAD_STICK_DOWN;
+	if(pad->stick_y > INT8_MAX / 2)    held |= PAD_STICK_UP;
+	if(pad->substick_x < INT8_MIN / 2) held |= PAD_SUBSTICK_LEFT;
+	if(pad->substick_x > INT8_MAX / 2) held |= PAD_SUBSTICK_RIGHT;
+	if(pad->substick_y < INT8_MIN / 2) held |= PAD_SUBSTICK_DOWN;
+	if(pad->substick_y > INT8_MAX / 2) held |= PAD_SUBSTICK_UP;
+	if(pad->trigger_l > UINT8_MAX / 2) held |= PADEX_TRIGGER_L;
+	if(pad->trigger_r > UINT8_MAX / 2) held |= PADEX_TRIGGER_R;
+	return held;
 }
+#endif
 
 static int _GetKeys(int Control, BUTTONS * Keys, controller_config_t* config)
 {
@@ -103,10 +114,27 @@ static int _GetKeys(int Control, BUTTONS * Keys, controller_config_t* config)
 #else
 	const u32 port = PAD_CHAN0_BIT >> Control;
 #endif
-	if(!(connected & port))
+	unsigned int b;
+	s8 stick_x, stick_y, substick_x, substick_y;
+	if(connected & port) {
+		b = PAD_ButtonsHeld(Control);
+		stick_x = PAD_StickX(Control);
+		stick_y = PAD_StickY(Control);
+		substick_x = PAD_SubStickX(Control);
+		substick_y = PAD_SubStickY(Control);
+	} else {
+#ifdef RIFT64
+		gcad_pad pad;
+		if(!gcadapter_read(Control, &pad)) return 0;
+		b = adapter_buttons(&pad);
+		stick_x = pad.stick_x;
+		stick_y = pad.stick_y;
+		substick_x = pad.substick_x;
+		substick_y = pad.substick_y;
+#else
 		return 0;
-
-	unsigned int b = getButtons(Control);
+#endif
+	}
 	inline int isHeld(button_tp button){
 		return (b & button->mask) == button->mask;
 	}
@@ -130,11 +158,11 @@ static int _GetKeys(int Control, BUTTONS * Keys, controller_config_t* config)
 	c->U_CBUTTON    = isHeld(config->CU);
 
 	if(config->analog->mask == STICK_AS_ANALOG){
-		c->X_AXIS = PAD_StickX(Control);
-		c->Y_AXIS = PAD_StickY(Control);
+		c->X_AXIS = stick_x;
+		c->Y_AXIS = stick_y;
 	} else if(config->analog->mask == SUBSTICK_AS_ANALOG){
-		c->X_AXIS = PAD_SubStickX(Control);
-		c->Y_AXIS = PAD_SubStickY(Control);
+		c->X_AXIS = substick_x;
+		c->Y_AXIS = substick_y;
 	} else if(config->analog->mask == BUTTON_AS_ANALOG){
 		if(b & PAD_BUTTON_RIGHT)
 			c->X_AXIS = +80;
@@ -153,6 +181,9 @@ static int _GetKeys(int Control, BUTTONS * Keys, controller_config_t* config)
 }
 
 static void pause(int Control){
+#ifdef RIFT64
+	gcadapter_rumble(Control, false);
+#endif
 	PAD_ControlMotor(Control, PAD_MOTOR_STOP);
 }
 
@@ -161,6 +192,13 @@ static void resume(int Control){
 }
 
 static void rumble(int Control, int rumble){
+#ifdef RIFT64
+	if(!si_available(Control)) {
+		gcadapter_rumble(Control, rumble != 0);
+		return;
+	}
+	gcadapter_rumble(Control, false);
+#endif
 	PAD_ControlMotor(Control, rumble ? PAD_MOTOR_RUMBLE : PAD_MOTOR_STOP);
 }
 
@@ -213,6 +251,11 @@ controller_t controller_GC =
 static void refreshAvailable(void){
 	int i;
 	for(i=0; i<4; ++i){
-		available(i);
+		int connected = si_available(i);
+#ifdef RIFT64
+		gcad_pad pad;
+		connected = connected || gcadapter_read(i, &pad);
+#endif
+		controller_GC.available[i] = connected;
 	}
 }

@@ -24,7 +24,7 @@
 #include "../libgui/Button.h"
 #include "../libgui/Gui.h"
 #include "../libgui/InputStatusBar.h"
-//#include "../libgui/InputManager.h"
+#include "../libgui/InputManager.h"
 #include "../libgui/FocusManager.h"
 #include "../libgui/CursorManager.h"
 #include "../libgui/MessageBox.h"
@@ -198,6 +198,7 @@ void Func_Credits()
 		"Mupen64 and Mupen64Plus contributors\n"
 		"Menu art: drmr. Controller photo: Evan-Amos\n"
 		"libogc2, devkitPPC and Team Twiizers\n"
+		"GameCube adapter: wup-028-bslug by Alex Chadwick\n"
 		"\n"
 		"Build " __DATE__ "";
 	menu::MessageBox::getInstance().setMessage(credits);
@@ -264,7 +265,7 @@ void Func_PlayGame()
 		menu::Gui::getInstance().draw();
 		for (int i=0; i<4; i++)
 		{
-			if((u16)PAD_ButtonsHeld(i)) buttonHeld++;
+			if((u16)menu::Input::getInstance().gcButtonsHeld(i)) buttonHeld++;
 #ifdef HW_RVL
 			if(WPAD_ButtonsHeld(i)) buttonHeld++;
 #endif

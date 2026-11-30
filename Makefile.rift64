@@ -41,6 +41,9 @@ PROFILE_STAMP = main/.rift64-profile-$(PROFILE_MODE).o
 
 OBJ		=main/rom_gc.o \
 		riftwii/rift64_return.o \
+		riftwii/gcadapter.o \
+		riftwii/gcad/rtgcad.o \
+		riftwii/gcad/rthid.o \
 		main/rift64_gamedb.o \
 		main/rift64_gamedb_find.o \
 		main/rift64_game_profile.o \
@@ -215,6 +218,9 @@ main/dsi_handler.o:		main/dsi_handler.s
 # Rift64: RiftWii's DOL starter (riftwii/), for Return to RiftWii.
 riftwii/dolfar.o:		riftwii/dolfar.S
 				$(CC) -x assembler-with-cpp $(CFLAGS) -c -o $@ $<
+
+riftwii/gcad/rtgcad.o: riftwii/gcad/rtgcad.c
+	$(CC) $(CFLAGS) $(CONLYFLAGS) -DGCAD_ADAPTER_ONLY -c -o $@ $<
 
 gc_input/main.o:		gc_input/input.c
 				$(CC) $(CFLAGS) $(CONLYFLAGS) -c -o $@ $<
