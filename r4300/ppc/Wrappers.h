@@ -80,6 +80,7 @@ int dyna_update_count(unsigned int pc);
 unsigned int dyna_check_cop1_unusable(unsigned int pc, int isDelaySlot);
 void invalidate_func(unsigned int addr);
 #ifdef RIFT64
+int dyna_skip_self_idle(unsigned int pc);
 void dyna_skip_scheduler_idle(unsigned int queue, unsigned int tail);
 #endif
 unsigned int dyna_mem(unsigned int addr, unsigned int value, int count,

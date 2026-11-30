@@ -182,6 +182,45 @@ static void genCmpi64(int cr, int _ra, short immed){
 typedef enum { NONE=0, EQ, NE, LT, GT, LE, GE } condition;
 
 #if defined(RIFT64) && !defined(COMPARE_CORE)
+static int hasIdleDelaySlot(void){
+	// Keep both instructions under the same block's invalidation.
+	return (get_src_pc() & 0xfff) != 0xffc && peek_next_src() == MIPS_NOP;
+}
+
+static int genSelfIdle(void){
+	PowerPC_instr ppc;
+	unsigned int pc = get_src_pc();
+
+	flushRegisters();
+	reset_code_addr();
+	get_next_src();
+
+	PowerPC_instr* loop = get_curr_dst();
+	GEN_LIS(ppc, R3, pc >> 16);
+	set_next_dst(ppc);
+	GEN_ORI(ppc, R3, R3, pc);
+	set_next_dst(ppc);
+	GEN_B(ppc, add_jump((int)dyna_skip_self_idle, 1, 1), 0, 1);
+	set_next_dst(ppc);
+	GEN_CMPI(ppc, CR0, R3, 0);
+	set_next_dst(ppc);
+	GEN_BEQ(ppc, CR0, loop - get_curr_dst(), 0, 0);
+	set_next_dst(ppc);
+
+	GEN_LWZ(ppc, R0, DYNAOFF_LR, R1);
+	set_next_dst(ppc);
+	GEN_MTLR(ppc, R0);
+	set_next_dst(ppc);
+	GEN_LIS(ppc, R3, pc >> 16);
+	set_next_dst(ppc);
+	GEN_ORI(ppc, R3, R3, pc);
+	set_next_dst(ppc);
+	GEN_BLR(ppc, 0);
+	set_next_dst(ppc);
+	nop_ignored();
+	return CONVERT_SUCCESS;
+}
+
 static const Rift64IdleLoop* schedulerIdleLoop(MIPS_instr mips){
 	const Rift64IdleLoop* idle = rift64_gamedb_idle_loop(
 		ROM_HEADER.CRC1, ROM_HEADER.CRC2, get_src_pc(), mips);
@@ -420,6 +459,10 @@ static int J(MIPS_instr mips){
 	PowerPC_instr  ppc;
 	unsigned int naddr = (MIPS_GET_LI(mips)<<2)|((get_src_pc()+4)&0xf0000000);
 
+#if defined(RIFT64) && !defined(COMPARE_CORE)
+	if (naddr == get_src_pc() && hasIdleDelaySlot())
+		return genSelfIdle();
+#endif
 	if(naddr == get_src_pc() || CANT_COMPILE_DELAY()){
 		// J_IDLE || virtual delay
 		genCallInterp(mips);
@@ -553,9 +596,13 @@ static int JAL(MIPS_instr mips){
 static int BEQ(MIPS_instr mips){
 	PowerPC_instr  ppc;
 
-	if((MIPS_GET_SIMMED(mips) == -1 &&
-	    MIPS_GET_RA(mips) == MIPS_GET_RB(mips)) ||
-	   CANT_COMPILE_DELAY()){
+	int self = MIPS_GET_SIMMED(mips) == -1 &&
+	           MIPS_GET_RA(mips) == MIPS_GET_RB(mips);
+#if defined(RIFT64) && !defined(COMPARE_CORE)
+	if (self && hasIdleDelaySlot())
+		return genSelfIdle();
+#endif
+	if(self || CANT_COMPILE_DELAY()){
 		// BEQ_IDLE || virtual delay
 		genCallInterp(mips);
 		return INTERPRETED;

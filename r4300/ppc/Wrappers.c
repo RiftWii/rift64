@@ -257,6 +257,34 @@ unsigned int dyna_check_cop1_unusable(unsigned int pc, int isDelaySlot){
 }
 
 #ifdef RIFT64
+static int canSkipIdle(void){
+	return !stop && !skip_jump && (Status & 7) == 1 &&
+	       !(Status & Cause & 0xff00) && next_interupt > Count &&
+	       !((Status & 0x400) &&
+	         (MI_register.mi_intr_reg & MI_register.mi_intr_mask_reg));
+}
+
+int dyna_skip_self_idle(unsigned int pc){
+	// Account for the branch, its delay slot and any preceding instructions
+	// since the last Count update.
+	Count += ((pc + 8 - last_addr) >> 2) * count_per_op_game;
+	last_addr = pc;
+
+	if ((Status & 0x8400) && canSkipIdle()) {
+		unsigned long ticks = next_interupt - Count;
+		if (ticks < 0x80000000) {
+			// The ordinary interrupt check runs after each delay slot.
+			// Round up to that boundary without crossing Count wrap.
+			unsigned long loopTicks = 2 * count_per_op_game;
+			unsigned long advance = ((ticks - 1) / loopTicks + 1) * loopTicks;
+			if (advance <= 0xffffffff - Count)
+				Count += advance;
+		}
+	}
+
+	return stop || next_interupt <= Count;
+}
+
 static const unsigned long* schedulerThread(unsigned int address){
 	unsigned int offset = address - 0x80000000;
 	if ((offset & 3) || offset > sizeof(rdram) - 2 * sizeof(rdram[0]))
@@ -265,10 +293,7 @@ static const unsigned long* schedulerThread(unsigned int address){
 }
 
 void dyna_skip_scheduler_idle(unsigned int queue, unsigned int tail){
-	if (stop || skip_jump || (Status & 7) != 1 ||
-	    (Status & Cause & 0xff00) || next_interupt <= Count)
-		return;
-	if ((Status & 0x400) && (MI_register.mi_intr_reg & MI_register.mi_intr_mask_reg))
+	if (!canSkipIdle())
 		return;
 
 	// Libultra inserts the yielding thread ahead of lower priorities and
