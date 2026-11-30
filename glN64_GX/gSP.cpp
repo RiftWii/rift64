@@ -72,6 +72,7 @@ f32 identityMatrix[4][4] =
 
 void gSPLoadUcodeEx( u32 uc_start, u32 uc_dstart, u16 uc_dsize )
 {
+	gSPResolveAllVertices(); // Rift64: nothing waits across a microcode switch
 	RSP.PCi = 0;
 	gSP.matrix.modelViewi = 0;
 	gSP.changed |= CHANGED_MATRIX;
@@ -258,9 +259,10 @@ void gSPProcessVertex( u32 v )
 // The result is the same as lighting at load time: each pending vertex
 // points at a saved copy of the lighting inputs as they were when it was
 // loaded (mode bits, modelview, projection, lights). Eight copies are kept,
-// since games change the matrix for every object; before a copy is reused,
-// the vertices still pointing at it are lit. Anything that writes a vertex
-// directly lights pending vertices first (gSPResolveAllVertices).
+// since games change the matrix for every object, and a load reuses any
+// copy that matches; before a copy is replaced, the vertices still pointing
+// at it are lit. Anything that reads or writes a vertex's colour or
+// texture coordinates directly lights that vertex first.
 struct ShadingState
 {
 	// Legacy microcodes keep only the lighting bits of the mode; ModernF3D
@@ -278,7 +280,9 @@ struct ShadingState
 
 static const int SHADING_STATES = 8;
 static ShadingState shadingStates[SHADING_STATES];
+static bool shadingStateUsed[SHADING_STATES];
 static int latestShadingState = -1;
+static int nextShadingState = 0;
 
 static inline u32 ShadingModeBits()
 {
@@ -338,10 +342,23 @@ void gSPResolveAllVertices()
 // none does.
 static u8 ShadingSlotFor( bool modern, u8 commandFlags, bool dex3 )
 {
+	// Games alternate between a few states (one per object), so look at all
+	// saved ones, the newest first, before saving another; a new one goes
+	// in the slots in turn.
 	if (latestShadingState >= 0 && ShadingStateMatches( shadingStates[latestShadingState], modern, commandFlags, dex3 ))
 		return (u8)latestShadingState;
+	for (int candidate = 0; candidate < SHADING_STATES; candidate++)
+	{
+		if (candidate != latestShadingState && shadingStateUsed[candidate] &&
+		    ShadingStateMatches( shadingStates[candidate], modern, commandFlags, dex3 ))
+		{
+			latestShadingState = candidate;
+			return (u8)candidate;
+		}
+	}
 
-	const int slot = (latestShadingState + 1) % SHADING_STATES;
+	const int slot = nextShadingState;
+	nextShadingState = (nextShadingState + 1) % SHADING_STATES;
 	for (u32 v = 0; v < sizeof(gSP.vertices) / sizeof(gSP.vertices[0]); v++)
 		if (gSP.vertices[v].shadePending && gSP.vertices[v].shadeSlot == slot)
 			ShadePendingVertex( gSP.vertices[v] );
@@ -356,6 +373,7 @@ static u8 ShadingSlotFor( bool modern, u8 commandFlags, bool dex3 )
 	memcpy( state.modelView, gSP.matrix.modelView[gSP.matrix.modelViewi], sizeof(state.modelView) );
 	memcpy( state.projection, gSP.matrix.projection, sizeof(state.projection) );
 	memcpy( state.lights, gSP.lights, SavedLightCount() * sizeof(SPLightEntry) );
+	shadingStateUsed[slot] = true;
 	latestShadingState = slot;
 	return (u8)slot;
 }
@@ -1365,7 +1383,6 @@ void gSP4Triangles( s32 v00, s32 v01, s32 v02,
 
 void gSPDMATriangles( u32 tris, u32 n )
 {
-	gSPResolveAllVertices(); // Rift64: these read or write vertices directly
 	u32 address = RSP_SegmentToPhysical( tris );
 
 	if (address + sizeof( DKRTriangle ) * n > RDRAMSize)
@@ -1391,6 +1408,11 @@ void gSPDMATriangles( u32 tris, u32 n )
 		if ((gSP.geometryMode & G_CULL_BOTH) != cull && OGL.numTriangles > 0)
 			OGL_DrawTriangles();
 		gSP.geometryMode = (gSP.geometryMode & ~G_CULL_BOTH) | cull;
+
+		// Rift64: finish their lighting before their texture coordinates change.
+		gSPResolveVertex( triangles->v0 );
+		gSPResolveVertex( triangles->v1 );
+		gSPResolveVertex( triangles->v2 );
 		gSP.changed |= CHANGED_GEOMETRYMODE;
 		
 		gSP.vertices[triangles->v0].s = _FIXED2FLOAT( triangles->s0, 5 );
@@ -1582,10 +1604,10 @@ void gSPInsertMatrix( u32 where, u32 num )
 
 void gSPModifyVertex( u32 vtx, u32 where, u32 val )
 {
-	gSPResolveAllVertices(); // Rift64: these read or write vertices directly
 	// The index comes from the display list; there are only 80 vertices.
 	if (vtx >= sizeof(gSP.vertices) / sizeof(gSP.vertices[0]))
 		return;
+	gSPResolveVertex( vtx ); // Rift64: finish its lighting before changing it
 
 	switch (where)
 	{
@@ -1989,7 +2011,9 @@ void gSPObjLoadTxtr( u32 tx )
 
 void gSPObjSprite( u32 sp )
 {
-	gSPResolveAllVertices(); // Rift64: these read or write vertices directly
+	// Rift64: vertices 0 to 3 are written below; finish their lighting first.
+	for (u32 v = 0; v < 4; v++)
+		gSPResolveVertex( v );
 	u32 address = RSP_SegmentToPhysical( sp );
 	uObjSprite *objSprite = (uObjSprite*)&RDRAM[address];
 
