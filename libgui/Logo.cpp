@@ -3,8 +3,9 @@
  * Copyright (C) 2009 sepp256
  * Copyright (C) 2026 RiftWii contributors
  *
- * The menu's 3D logo: Rift64's "R", six flat pieces extruded into blocks,
- * swinging gently so it stays readable. The camera, placement and stick
+ * The menu's 3D logo: Rift64's emblem, the "R" split by its rift, swinging
+ * gently so it stays readable. Its triangles are made by
+ * tools/make_logo_model.py (LogoModel.h). The camera, placement and stick
  * control follow Wii64's logo; its letter models are gone.
  *
  * This program is free software; you can redistribute it and/
@@ -22,62 +23,16 @@
 #include "Logo.h"
 #include "GraphicsGX.h"
 #include <math.h>
+#include "LogoModel.h"
 
 namespace menu {
 
 namespace {
 
-// One piece of the letter: a convex outline (counter-clockwise, in letter
-// units, y up) that is extruded LETTER_DEPTH deep.
-struct Piece { float x[4], y[4]; };
-
-// The "R", 30 wide and 40 high: the stem, the top bar, its bevelled
-// corner, the bowl's right side, the middle bar (bevelled into the bowl)
-// and the leg.
-const Piece LETTER_R[] = {
-	{{ 0,  8,  8,  0}, { 0,  0, 40, 40}},	// stem
-	{{ 8, 23, 23,  8}, {32, 32, 40, 40}},	// top bar
-	{{23, 30, 30, 23}, {32, 32, 34, 40}},	// top corner
-	{{22, 30, 30, 22}, {24, 24, 32, 32}},	// bowl
-	{{ 8, 23, 30,  8}, {18, 18, 24, 24}},	// middle bar
-	{{22, 30, 22, 14}, { 0,  0, 18, 18}},	// leg
-};
-const float LETTER_WIDTH = 30, LETTER_HEIGHT = 40, LETTER_DEPTH = 10;
-
-// RiftWii's blue: the front lit, the sides and back in shade.
-const GXColor FRONT_COLOR = {0x4a, 0x8c, 0xf0, 0xff};
-const GXColor SIDE_COLOR = {0x2a, 0x5c, 0xb8, 0xff};
-const GXColor BACK_COLOR = {0x1c, 0x3c, 0x80, 0xff};
-
-void vertex(float px, float py, float pz, GXColor color)
+void vertex(const LogoVertex& v)
 {
-	GX_Position3f32(px, py, pz);
-	GX_Color4u8(color.r, color.g, color.b, color.a);
-}
-
-// The letter is centred on the origin, so it swings around its middle.
-// The menu's view has y growing downward, so the outline is flipped.
-void drawPiece(const Piece& piece)
-{
-	const float front = LETTER_DEPTH / 2, back = -LETTER_DEPTH / 2;
-	float px[4], py[4];
-	for (int i = 0; i < 4; i++)
-	{
-		px[i] = piece.x[i] - LETTER_WIDTH / 2;
-		py[i] = LETTER_HEIGHT / 2 - piece.y[i];
-	}
-	for (int i = 0; i < 4; i++)
-		vertex(px[i], py[i], front, FRONT_COLOR);
-	for (int i = 3; i >= 0; i--)
-		vertex(px[i], py[i], back, BACK_COLOR);
-	for (int i = 0; i < 4; i++)
-	{
-		const int next = (i + 1) % 4;
-		vertex(px[i], py[i], back, SIDE_COLOR);
-		vertex(px[next], py[next], back, SIDE_COLOR);
-		vertex(px[next], py[next], front, SIDE_COLOR);
-		vertex(px[i], py[i], front, SIDE_COLOR);
-	}
+	GX_Position3f32(v.x, v.y, v.z);
+	GX_Color4u8(v.r, v.g, v.b, 0xff);
 }
 
 } // namespace
@@ -87,7 +42,7 @@ Logo::Logo()
 		  x(0),
 		  y(0),
 		  z(0),
-		  size(1.4f),  // the "R" alone is narrower than Wii64's letters were
+		  size(1.4f),
 		  rotateAuto(0),
 		  rotateX(0),
 		  rotateY(0)
@@ -152,9 +107,11 @@ void Logo::drawComponent(Graphics& gfx)
 	guMtxConcat(v, m, mv);
 	GX_LoadPosMtxImm(mv, GX_PNMTX0);
 
-	// Both faces of every quad are drawn; the depth test sorts them.
-	GX_SetCullMode(GX_CULL_NONE);
-	GX_SetZMode(GX_ENABLE, GX_GEQUAL, GX_TRUE);
+	// Faces turned away are culled, and the sides are drawn before the
+	// front, so the letter covers its own sides without a depth test (the
+	// menu's 2D drawing compares with GX_ALWAYS, so depth sorts nothing).
+	GX_SetCullMode(GX_CULL_BACK);
+	GX_SetZMode(GX_DISABLE, GX_ALWAYS, GX_FALSE);
 
 	GX_ClearVtxDesc();
 	GX_SetVtxDesc(GX_VA_PNMTXIDX, GX_PNMTX0);
@@ -168,12 +125,19 @@ void Logo::drawComponent(Graphics& gfx)
 	GX_SetTevOrder(GX_TEVSTAGE0, GX_TEXCOORDNULL, GX_TEXMAP_NULL, GX_COLOR0A0);
 	GX_SetTevOp(GX_TEVSTAGE0, GX_PASSCLR);
 
-	const int pieces = sizeof(LETTER_R) / sizeof(LETTER_R[0]);
-	const int quadsPerPiece = 6;
-	GX_Begin(GX_QUADS, GX_VTXFMT0, pieces * quadsPerPiece * 4);
-	for (int i = 0; i < pieces; i++)
-		drawPiece(LETTER_R[i]);
+	// Rift64's emblem: the sides striped navy, yellow and green, then the
+	// back and the front (blue body, red curve and leg, the white rift).
+	const int quadVertices = sizeof(LOGO_QUADS) / sizeof(LOGO_QUADS[0]);
+	GX_Begin(GX_QUADS, GX_VTXFMT0, quadVertices);
+	for (int i = 0; i < quadVertices; i++)
+		vertex(LOGO_QUADS[i]);
 	GX_End();
+	const int triangleVertices = sizeof(LOGO_TRIANGLES) / sizeof(LOGO_TRIANGLES[0]);
+	GX_Begin(GX_TRIANGLES, GX_VTXFMT0, triangleVertices);
+	for (int i = 0; i < triangleVertices; i++)
+		vertex(LOGO_TRIANGLES[i]);
+	GX_End();
+	GX_SetCullMode(GX_CULL_NONE);
 
 	gfx.drawInit();
 }

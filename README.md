@@ -1,4 +1,4 @@
-# Rift64
+<h1 align="center"><img src="release/branding/rift64-logo.png" width="560" alt="Rift64"></h1>
 
 A fast Nintendo 64 emulator for the Wii and the Wii U's Wii mode. It's the
 emulator [RiftWii](https://github.com/KakarottoCake/Riftwii) starts your N64
@@ -85,4 +85,7 @@ the Wii64 team) and Mupen64. Most of their code is "GPL version 2 or any
 later version" ([LICENCE.TXT](LICENCE.TXT)); each file's header says which
 applies. The old Wii64 readme is in [README](README).
 
-Rift64 includes no games and no Nintendo files.
+Rift64's logo, icons and menu "R" are its own, drawn by
+`tools/make_branding.py` and `tools/make_logo_model.py`; they're in
+[release/branding](release/branding). Rift64 includes no games and no
+Nintendo files.
