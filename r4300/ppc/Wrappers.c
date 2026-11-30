@@ -120,9 +120,13 @@ void dynarec(unsigned int address){
 			invalidate_block(dst_block);
 		}
 
-		PowerPC_func* func = find_func(&dst_block->funcs, address);
+		PowerPC_func* func = dst_block->recent_func;
+		const int recent = func && address >= func->start_addr && address < func->end_addr;
+		if (!recent)
+			func = find_func(&dst_block->funcs, address);
 
-		if(!func || !func->code_addr[(address-func->start_addr)>>2]){
+		PowerPC_instr* code = func ? func->code_addr[(address - func->start_addr) >> 2] : NULL;
+		if (!code) {
 			/*sprintf(txtbuffer, "code at %08x is not compiled\n", address);
 			DEBUG_print(txtbuffer, DBG_USBGECKO);*/
 #ifdef RIFT64
@@ -148,17 +152,18 @@ void dynarec(unsigned int address){
 #ifdef RIFT64
 			dst_block->mips_code = NULL;
 #endif
+			code = func->code_addr[(address - func->start_addr) >> 2];
 		} else {
 			RIFT_PROFILE_COUNT(RIFT_RECOMP_HIT);
+#ifdef RIFT64_PROFILE
+			if (recent)
+				RIFT_PROFILE_COUNT(RIFT_RECOMP_RECENT_HIT);
+#endif
 #ifdef USE_RECOMP_CACHE
 			RecompCache_Update(func);
 #endif
 		}
-
-		int index = (address - func->start_addr)>>2;
-
-		// Recompute the block offset
-		PowerPC_instr* code = func->code_addr[index];
+		dst_block->recent_func = func;
 		
 		// Create a link if possible
 		if(link_branch && !func_was_freed(last_func))

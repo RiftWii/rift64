@@ -68,6 +68,7 @@ typedef struct {
 	//PowerPC_instr** code_addr;     // table of block offsets to code pointer,
 	                               //   its length is end_addr - start_addr
 	PowerPC_func_node* funcs;      // BST of functions in this block
+	PowerPC_func* recent_func;     // Last dispatch lookup in this block
 	unsigned long   adler32;       // Used for TLB
 } PowerPC_block;
 

@@ -170,6 +170,9 @@ static void free_func(PowerPC_func* func, unsigned int addr){
 	// Remove any pointers to this code
 	// Remove the func from the block
 	PowerPC_block* block = blocks_get(addr>>12);
+	// Invalidate the dispatch shortcut before the function can be reused.
+	if (block->recent_func == func)
+		block->recent_func = NULL;
 	remove_func(&block->funcs, func);
 	// Remove func links
 	unlink_func(func);

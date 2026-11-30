@@ -31,7 +31,8 @@ static const char* const sectionNames[] = {
 
 static const char* const counterNames[] = {
 	"Recompile lookup hits", "Recompile lookup misses", "Functions invalidated",
-	"Blocks invalidated", "Cache flushes", "Cache eviction passes"
+	"Blocks invalidated", "Cache flushes", "Cache eviction passes",
+	"Recompile hits avoiding the function tree"
 };
 
 void rift64_profile_start(void)
