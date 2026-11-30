@@ -1078,6 +1078,30 @@ void OGL_AddTriangle( SPVertex *vertices, int v0, int v1, int v2 )
 	if (gSP.changed || gDP.changed)
 		OGL_UpdateStates();
 
+	// Rift64: texture coordinates are s * shiftScale * scale - ul + offset,
+	// times the texture's scale. Fold that into s * A + B once per triangle
+	// instead of redoing it from the cache entry for every vertex.
+	const bool plainT0 = combiner.usesT0 && !cache.current[0]->frameBufferTexture;
+	const bool plainT1 = combiner.usesT1 && !cache.current[0]->frameBufferTexture;
+	f32 scaleS0 = 0, offsetS0 = 0, scaleT0 = 0, offsetT0 = 0;
+	f32 scaleS1 = 0, offsetS1 = 0, scaleT1 = 0, offsetT1 = 0;
+	if (plainT0)
+	{
+		const CachedTexture *texture = cache.current[0];
+		scaleS0 = texture->shiftScaleS * gSP.texture.scales * texture->scaleS;
+		offsetS0 = (texture->offsetS - gSP.textureTile[0]->fuls) * texture->scaleS;
+		scaleT0 = texture->shiftScaleT * gSP.texture.scalet * texture->scaleT;
+		offsetT0 = (texture->offsetT - gSP.textureTile[0]->fult) * texture->scaleT;
+	}
+	if (plainT1)
+	{
+		const CachedTexture *texture = cache.current[1];
+		scaleS1 = texture->shiftScaleS * gSP.texture.scales * texture->scaleS;
+		offsetS1 = (texture->offsetS - gSP.textureTile[1]->fuls) * texture->scaleS;
+		scaleT1 = texture->shiftScaleT * gSP.texture.scalet * texture->scaleT;
+		offsetT1 = (texture->offsetT - gSP.textureTile[1]->fult) * texture->scaleT;
+	}
+
 //	Playing around with lod fraction junk...
 //	float ds = max( max( fabs( vertices[v0].s - vertices[v1].s ), fabs( vertices[v0].s - vertices[v2].s ) ), fabs( vertices[v1].s - vertices[v2].s ) ) * cache.current[0]->shiftScaleS * gSP.texture.scales;
 //	float dx = max( max( fabs( vertices[v0].x / vertices[v0].w - vertices[v1].x / vertices[v1].w ), fabs( vertices[v0].x / vertices[v0].w - vertices[v2].x / vertices[v2].w ) ), fabs( vertices[v1].x / vertices[v1].w - vertices[v2].x / vertices[v2].w ) ) * gSP.viewport.vscale[0];
@@ -1153,8 +1177,8 @@ void OGL_AddTriangle( SPVertex *vertices, int v0, int v1, int v2 )
 			}
 			else
 			{
-				OGL.vertices[OGL.numVertices].s0 = (vertices[v[i]].s * cache.current[0]->shiftScaleS * gSP.texture.scales - gSP.textureTile[0]->fuls + cache.current[0]->offsetS) * cache.current[0]->scaleS; 
-				OGL.vertices[OGL.numVertices].t0 = (vertices[v[i]].t * cache.current[0]->shiftScaleT * gSP.texture.scalet - gSP.textureTile[0]->fult + cache.current[0]->offsetT) * cache.current[0]->scaleT;
+				OGL.vertices[OGL.numVertices].s0 = vertices[v[i]].s * scaleS0 + offsetS0;
+				OGL.vertices[OGL.numVertices].t0 = vertices[v[i]].t * scaleT0 + offsetT0;
 			}
 		}
 
@@ -1171,8 +1195,8 @@ void OGL_AddTriangle( SPVertex *vertices, int v0, int v1, int v2 )
 			}
 			else
 			{
-				OGL.vertices[OGL.numVertices].s1 = (vertices[v[i]].s * cache.current[1]->shiftScaleS * gSP.texture.scales - gSP.textureTile[1]->fuls + cache.current[1]->offsetS) * cache.current[1]->scaleS; 
-				OGL.vertices[OGL.numVertices].t1 = (vertices[v[i]].t * cache.current[1]->shiftScaleT * gSP.texture.scalet - gSP.textureTile[1]->fult + cache.current[1]->offsetT) * cache.current[1]->scaleT;
+				OGL.vertices[OGL.numVertices].s1 = vertices[v[i]].s * scaleS1 + offsetS1;
+				OGL.vertices[OGL.numVertices].t1 = vertices[v[i]].t * scaleT1 + offsetT1;
 			}
 		}
 		OGL.numVertices++;
