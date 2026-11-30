@@ -189,6 +189,7 @@ static void MoveMem(u32 w0, u32 w1)
 			viewportZScale = ReadShort(address + 4);
 			viewportZOffset = ReadShort(address + 12);
 			gSP.viewport.vscale[1] = fabsf(gSP.viewport.vscale[1]);
+			gSPCullBoundsGeneration++;
 			gSP.viewport.y = gSP.viewport.vtrans[1] - gSP.viewport.vscale[1];
 			gSP.viewport.height = 2 * gSP.viewport.vscale[1];
 			gSP.viewport.nearz = (viewportZOffset - viewportZScale) / 32768;

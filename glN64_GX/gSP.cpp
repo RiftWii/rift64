@@ -576,6 +576,7 @@ void gSPViewport( u32 v )
 	gSP.viewport.farz	= gSP.viewport.vtrans[2] + gSP.viewport.vscale[2];
 
 	gSP.changed |= CHANGED_VIEWPORT;
+	gSPCullBoundsGeneration++;
 
 #ifdef DEBUG
 	DebugMsg( DEBUG_HIGH | DEBUG_HANDLED, "gSPViewport( 0x%08X );\n", v );
@@ -1218,26 +1219,38 @@ void gSPInterpolateVertex( SPVertex *dest, f32 percent, SPVertex *first, SPVerte
 //   crosses the camera plane is always kept);
 // - scissor: every vertex is more than a pixel past the same edge of the
 //   scissor box, through the same viewport mapping GX uses.
+u32 gSPCullBoundsGeneration = 1;
+
 static struct
 {
+	u32 generation; // gSPCullBoundsGeneration these were computed for
 	f32 vscale0, vscale1, vtrans0, vtrans1;
 	f32 ulx, uly, lrx, lry;
 	// In clip space (multiply by w): x < left * w is left of the box, etc.
 	f32 left, right, top, bottom;
-	bool valid;
+	bool valid;    // both viewport scales are nonzero
+	bool mirrored; // exactly one viewport scale is negative
 } cullBounds;
 
 static void UpdateCullBounds()
 {
-	cullBounds.vscale0 = gSP.viewport.vscale[0];
-	cullBounds.vscale1 = gSP.viewport.vscale[1];
-	cullBounds.vtrans0 = gSP.viewport.vtrans[0];
-	cullBounds.vtrans1 = gSP.viewport.vtrans[1];
+	cullBounds.generation = gSPCullBoundsGeneration;
+	// Games often set the same scissor or viewport again; skip the divisions.
+	if (cullBounds.vscale0 == gSP.viewport.vscale[0] && cullBounds.vscale1 == gSP.viewport.vscale[1] &&
+	    cullBounds.vtrans0 == gSP.viewport.vtrans[0] && cullBounds.vtrans1 == gSP.viewport.vtrans[1] &&
+	    cullBounds.ulx == gDP.scissor.ulx && cullBounds.uly == gDP.scissor.uly &&
+	    cullBounds.lrx == gDP.scissor.lrx && cullBounds.lry == gDP.scissor.lry)
+		return;
 	cullBounds.ulx = gDP.scissor.ulx;
 	cullBounds.uly = gDP.scissor.uly;
 	cullBounds.lrx = gDP.scissor.lrx;
 	cullBounds.lry = gDP.scissor.lry;
+	cullBounds.vscale0 = gSP.viewport.vscale[0];
+	cullBounds.vscale1 = gSP.viewport.vscale[1];
+	cullBounds.vtrans0 = gSP.viewport.vtrans[0];
+	cullBounds.vtrans1 = gSP.viewport.vtrans[1];
 	cullBounds.valid = cullBounds.vscale0 != 0.0f && cullBounds.vscale1 != 0.0f;
+	cullBounds.mirrored = (cullBounds.vscale0 < 0.0f) != (cullBounds.vscale1 < 0.0f);
 	if (!cullBounds.valid)
 		return;
 
@@ -1254,18 +1267,14 @@ static void UpdateCullBounds()
 	cullBounds.top = max( ndcTop, ndcBottom );
 }
 
-static inline bool CullBoundsCurrent()
-{
-	return cullBounds.vscale0 == gSP.viewport.vscale[0] && cullBounds.vscale1 == gSP.viewport.vscale[1] &&
-	       cullBounds.vtrans0 == gSP.viewport.vtrans[0] && cullBounds.vtrans1 == gSP.viewport.vtrans[1] &&
-	       cullBounds.ulx == gDP.scissor.ulx && cullBounds.uly == gDP.scissor.uly &&
-	       cullBounds.lrx == gDP.scissor.lrx && cullBounds.lry == gDP.scissor.lry;
-}
-
 static inline bool TriangleCulled( const SPVertex &a, const SPVertex &b, const SPVertex &c )
 {
 	// Written so that a NaN w keeps the triangle.
 	if (!(a.w > 0.0f && b.w > 0.0f && c.w > 0.0f))
+		return false;
+	if (cullBounds.generation != gSPCullBoundsGeneration)
+		UpdateCullBounds();
+	if (!cullBounds.valid)
 		return false;
 
 	if (gSP.geometryMode & G_CULL_BOTH)
@@ -1276,10 +1285,7 @@ static inline bool TriangleCulled( const SPVertex &a, const SPVertex &b, const S
 		// The determinant is the winding in clip space. GX decides in screen
 		// space, after the viewport, and each negative viewport scale
 		// (a mirrored picture) reverses it there.
-		if (gSP.viewport.vscale[0] == 0.0f || gSP.viewport.vscale[1] == 0.0f)
-			return false;
-		const bool mirrored = (gSP.viewport.vscale[0] < 0.0f) != (gSP.viewport.vscale[1] < 0.0f);
-		const f32 facing = mirrored ? -determinant : determinant;
+		const f32 facing = cullBounds.mirrored ? -determinant : determinant;
 		// OGL_UpdateCullFace: G_CULL_BACK wins when both bits are set.
 		if (gSP.geometryMode & G_CULL_BACK)
 		{
@@ -1290,10 +1296,6 @@ static inline bool TriangleCulled( const SPVertex &a, const SPVertex &b, const S
 			return true;
 	}
 
-	if (!CullBoundsCurrent())
-		UpdateCullBounds();
-	if (!cullBounds.valid)
-		return false;
 	if (a.x < cullBounds.left * a.w && b.x < cullBounds.left * b.w && c.x < cullBounds.left * c.w)
 		return true;
 	if (a.x > cullBounds.right * a.w && b.x > cullBounds.right * b.w && c.x > cullBounds.right * c.w)
@@ -1326,7 +1328,20 @@ void gSPTriangle( s32 v0, s32 v1, s32 v2 )
 
 	if (depthBuffer.current) depthBuffer.current->cleared = FALSE;
 	gDP.colorImage.changed = TRUE;
-	gDP.colorImage.height = (unsigned long)(max( gDP.colorImage.height, gDP.scissor.lry ));
+	// Rift64: this was max() of the integer height and the float scissor
+	// edge, two integer/float conversions for every triangle, which are slow
+	// on the Wii's CPU. For an integer height, height < edge exactly when
+	// height < the edge truncated, and the old code stored the truncated edge
+	// then; so truncate the edge once when it changes and compare integers.
+	static f32 scissorBottom = -1.0f;
+	static unsigned long scissorBottomRows = 0;
+	if (gDP.scissor.lry != scissorBottom)
+	{
+		scissorBottom = gDP.scissor.lry;
+		scissorBottomRows = gDP.scissor.lry > 0.0f ? (unsigned long)gDP.scissor.lry : 0;
+	}
+	if (gDP.colorImage.height < scissorBottomRows)
+		gDP.colorImage.height = scissorBottomRows;
 }
 
 void gSP1Triangle( s32 v0, s32 v1, s32 v2 )

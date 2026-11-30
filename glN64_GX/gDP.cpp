@@ -939,6 +939,7 @@ void gDPSetScissor( u32 mode, f32 ulx, f32 uly, f32 lrx, f32 lry )
 	gDP.scissor.uly = uly;
 	gDP.scissor.lrx = lrx;
 	gDP.scissor.lry = lry;
+	gSPCullBoundsGeneration++;
 
 	gDP.changed |= CHANGED_SCISSOR;
 

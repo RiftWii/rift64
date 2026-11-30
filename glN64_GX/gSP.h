@@ -119,6 +119,10 @@ struct gSPInfo
 };
 
 extern gSPInfo gSP;
+// Rift64: bumped whenever the viewport or scissor changes (gSPViewport,
+// gDPSetScissor, ModernF3D's viewport, and each display list to be safe);
+// triangle culling recomputes its screen bounds when it changes.
+extern u32 gSPCullBoundsGeneration;
 typedef __typeof__(gSP.lights[0]) SPLightEntry;
 
 // Rift64: deferred lighting for ModernF3D (see gSP.cpp).

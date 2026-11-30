@@ -252,6 +252,8 @@ void RSP_ProcessDList()
 	CAST_SetGQR4(GQR_TYPE_S8, 0);
 	CAST_SetGQR7(GQR_TYPE_S16, 0);
 #endif
+	// Rift64: culling's screen bounds are recomputed at least once per list.
+	gSPCullBoundsGeneration++;
 	VI_UpdateSize();
 	OGL_UpdateScale();
 
