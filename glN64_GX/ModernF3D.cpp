@@ -11,6 +11,7 @@
 #include "RSP.h"
 #include "ModernF3D.h"
 #include "3DMath.h"
+#include "PairedLoads.h"
 
 void F3DEX2_Init();
 void F3DEX2_Mtx(u32 w0, u32 w1);
@@ -311,6 +312,38 @@ static void LoadVertices(u32 w0, u32 w1)
 	for (u32 index = end - count, source = address; index < end; ++index, source += 16)
 	{
 		SPVertex& vertex = gSP.vertices[index];
+#if defined(__GX__) && defined(_BIG_ENDIAN)
+		if ((address & 7) == 0)
+		{
+			// Same values as below, two at a time (see PairedLoads.h).
+			const u8* bytes = &RDRAM[source];
+			LoadPairS16(bytes, &vertex.x);                  // x, y
+			LoadSingleS16WithOne(bytes + 4, &vertex.z);     // z, and w = 1 (the transform sets w)
+			vertex.flag = *(const s16*)(bytes + 6);
+			LoadPairS16Scaled(bytes + 8, &vertex.s, 1.0f / 32.0f);
+			if (needColor)
+			{
+				LoadPairU8(bytes + 12, &vertex.r);           // r, g
+				LoadPairU8(bytes + 14, &vertex.b);           // b, a
+			}
+			else
+				LoadSingleU8(bytes + 15, &vertex.a);
+			if (lit && !packedNormals)
+			{
+				LoadPairS8Scaled(bytes + 12, &vertex.nx, 1.0f / 128.0f);
+				LoadSingleS8Scaled(bytes + 14, &vertex.nz, 1.0f / 128.0f);
+			}
+			else if (lit)
+			{
+				const u16 packed = vertex.flag;
+				vertex.nx = (s16)(packed & 0xf800) / 2048.0f / 16.0f;
+				vertex.ny = (s16)((packed << 5) & 0xfc00) / 1024.0f / 32.0f;
+				vertex.nz = (s16)(packed << 11) / 2048.0f / 16.0f;
+			}
+			gSPProcessVertex(index);
+			continue;
+		}
+#endif
 #ifdef _BIG_ENDIAN
 		// RDRAM is kept in the N64's byte order here: read halfwords directly.
 		const s16* half = (const s16*)&RDRAM[source];

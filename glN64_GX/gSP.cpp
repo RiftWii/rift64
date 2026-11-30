@@ -22,6 +22,7 @@
 #include "RSP.h"
 #include "GBI.h"
 #include "gSP.h"
+#include "PairedLoads.h"
 #include "gDP.h"
 #include "3DMath.h"
 #include "OpenGL.h"
@@ -509,54 +510,6 @@ void gSPLookAt( u32 l )
 }
 
 #ifdef __GX__
-// Rift64: N64 vertices are 16-bit and 8-bit integers. The C conversions
-// cost five instructions and a trip through memory per value, ten values a
-// vertex. Broadway's quantized loads convert two at a time as they load
-// (GQR7: signed 16-bit, GQR4: signed 8-bit, GQR2: unsigned 8-bit / 256,
-// the same scale as GXcastu8f32). A "single" load fills the second slot
-// with 1.0.
-static inline void LoadPairS16( const void *src, f32 *dst )
-{
-	__asm__ volatile( "psq_l 0, 0(%0), 0, 7\n\tpsq_st 0, 0(%1), 0, 0"
-		: : "b"(src), "b"(dst) : "fr0", "memory" );
-}
-
-static inline void LoadSingleS16WithOne( const void *src, f32 *dst )
-{
-	__asm__ volatile( "psq_l 0, 0(%0), 1, 7\n\tpsq_st 0, 0(%1), 0, 0"
-		: : "b"(src), "b"(dst) : "fr0", "memory" );
-}
-
-static inline void LoadPairS16Scaled( const void *src, f32 *dst, f32 scale )
-{
-	__asm__ volatile( "psq_l 0, 0(%0), 0, 7\n\tps_muls0 0, 0, %2\n\tpsq_st 0, 0(%1), 0, 0"
-		: : "b"(src), "b"(dst), "f"(scale) : "fr0", "memory" );
-}
-
-static inline void LoadPairS8( const void *src, f32 *dst )
-{
-	__asm__ volatile( "psq_l 0, 0(%0), 0, 4\n\tpsq_st 0, 0(%1), 0, 0"
-		: : "b"(src), "b"(dst) : "fr0", "memory" );
-}
-
-static inline void LoadSingleS8( const void *src, f32 *dst )
-{
-	__asm__ volatile( "psq_l 0, 0(%0), 1, 4\n\tpsq_st 0, 0(%1), 1, 0"
-		: : "b"(src), "b"(dst) : "fr0", "memory" );
-}
-
-static inline void LoadPairU8( const void *src, f32 *dst )
-{
-	__asm__ volatile( "psq_l 0, 0(%0), 0, 2\n\tpsq_st 0, 0(%1), 0, 0"
-		: : "b"(src), "b"(dst) : "fr0", "memory" );
-}
-
-static inline void LoadSingleU8( const void *src, f32 *dst )
-{
-	__asm__ volatile( "psq_l 0, 0(%0), 1, 2\n\tpsq_st 0, 0(%1), 1, 0"
-		: : "b"(src), "b"(dst) : "fr0", "memory" );
-}
-
 // One F3D/F3DEX/F3DEX2 vertex: position, texture coordinates and either a
 // colour or a normal plus alpha. Same values as the plain C loader below.
 static inline void LoadVertexFast( SPVertex &out, const Vertex *in, bool lighting )
@@ -596,7 +549,7 @@ void gSPVertex( u32 v, u32 n, u32 v0 )
 	Vertex *vertex = (Vertex*)&RDRAM[address];
 
 #ifdef __GX__
-	if ((n + v0) < (80))
+	if ((n + v0) < (80) && (address & 7) == 0)
 	{
 		const bool lighting = (gSP.geometryMode & G_LIGHTING) != 0;
 		for (unsigned int i = v0; i < n + v0; i++)
@@ -605,8 +558,8 @@ void gSPVertex( u32 v, u32 n, u32 v0 )
 			gSPProcessVertex( i );
 			vertex++;
 		}
+		return;
 	}
-	return;
 #endif // __GX__
 
 	if ((n + v0) < (80))
