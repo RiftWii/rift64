@@ -3772,6 +3772,95 @@ static int MFC0(MIPS_instr mips){
 #endif
 }
 
+// Rift64: games turn interrupts off and on around almost every OS call
+// (osDisableInt/osRestoreInt), and Doom 64 and 1080 Snowboarding do it
+// hundreds of thousands of times a second. Sending each Status write to the
+// interpreter was most of their CPU time. Store it directly unless it could
+// matter right now: the FPU register mode changes, or interrupts end up
+// enabled while one is waiting (in Cause or in the MI). Those still go to
+// the interpreter, which sets the FPU pointers or takes the interrupt.
+// A timer event that falls due is taken at the block's next count check.
+static int genMTC0Status(MIPS_instr mips){
+	PowerPC_instr ppc;
+	PowerPC_instr *toSlowFpuMode, *toStoreDisabled, *toSlowCause, *toSlowMI, *toDone;
+	PowerPC_instr *store, *slowPath, *done;
+	int rrt, mi;
+
+	// Both paths must leave the registers in the same state, so flush first.
+	flushRegisters();
+	reset_code_addr();
+	rrt = mapRegister(MIPS_GET_RT(mips));
+
+	// FPU register mode (bit 26) changing: slow path
+	GEN_LWZ(ppc, R0, SDAREL(reg_cop0) + 12*4, R13);
+	set_next_dst(ppc);
+	GEN_XOR(ppc, R0, R0, rrt);
+	set_next_dst(ppc);
+	GEN_ANDIS(ppc, R0, R0, 0x0400);
+	set_next_dst(ppc);
+	toSlowFpuMode = get_curr_dst();
+	set_next_dst(PPC_NOP);
+
+	// Interrupts stay off unless IE is set and EXL/ERL are clear
+	GEN_ANDI(ppc, R0, rrt, 7);
+	set_next_dst(ppc);
+	GEN_CMPI(ppc, CR0, R0, 1);
+	set_next_dst(ppc);
+	toStoreDisabled = get_curr_dst();
+	set_next_dst(PPC_NOP);
+
+	// Enabled: anything waiting in Cause that this mask lets through?
+	GEN_LWZ(ppc, R0, SDAREL(reg_cop0) + 13*4, R13);
+	set_next_dst(ppc);
+	GEN_AND(ppc, R0, R0, rrt);
+	set_next_dst(ppc);
+	GEN_ANDI(ppc, R0, R0, 0xFF00);
+	set_next_dst(ppc);
+	toSlowCause = get_curr_dst();
+	set_next_dst(PPC_NOP);
+
+	// Or an MI interrupt not yet copied into Cause?
+	mi = mapRegisterTemp();
+	GEN_LIS(ppc, mi, extractUpper16(&MI_register.mi_intr_reg));
+	set_next_dst(ppc);
+	GEN_LWZ(ppc, R0, extractLower16(&MI_register.mi_intr_reg), mi);
+	set_next_dst(ppc);
+	GEN_LIS(ppc, mi, extractUpper16(&MI_register.mi_intr_mask_reg));
+	set_next_dst(ppc);
+	GEN_LWZ(ppc, mi, extractLower16(&MI_register.mi_intr_mask_reg), mi);
+	set_next_dst(ppc);
+	GEN_AND(ppc, R0, R0, mi);
+	set_next_dst(ppc);
+	GEN_CMPI(ppc, CR0, R0, 0);
+	set_next_dst(ppc);
+	toSlowMI = get_curr_dst();
+	set_next_dst(PPC_NOP);
+	unmapRegisterTemp(mi);
+
+	// Fast path: just store Status
+	store = get_curr_dst();
+	GEN_STW(ppc, rrt, SDAREL(reg_cop0) + 12*4, R13);
+	set_next_dst(ppc);
+	toDone = get_curr_dst();
+	set_next_dst(PPC_NOP);
+
+	slowPath = get_curr_dst();
+	genCallInterp(mips);
+	done = get_curr_dst();
+
+	GEN_BNE(ppc, CR0, store - toStoreDisabled, 0, 0);
+	*toStoreDisabled = ppc;
+	GEN_BNE(ppc, CR0, slowPath - toSlowFpuMode, 0, 0);
+	*toSlowFpuMode = ppc;
+	GEN_BNE(ppc, CR0, slowPath - toSlowCause, 0, 0);
+	*toSlowCause = ppc;
+	GEN_BNE(ppc, CR0, slowPath - toSlowMI, 0, 0);
+	*toSlowMI = ppc;
+	GEN_B(ppc, done - toDone, 0, 0);
+	*toDone = ppc;
+	return INTERPRETED;
+}
+
 static int MTC0(MIPS_instr mips){
 	PowerPC_instr ppc;
 #ifdef INTERPRET_MTC0
@@ -3885,9 +3974,11 @@ static int MTC0(MIPS_instr mips){
 		// Do nothing
 		return CONVERT_SUCCESS;
 	
+	case 12: // Status
+		return genMTC0Status(mips);
+	
 	case 9: // Count
 	case 11: // Compare
-	case 12: // Status
 	default:
 		genCallInterp(mips);
 		return INTERPRETED;
