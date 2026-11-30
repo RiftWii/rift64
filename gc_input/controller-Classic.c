@@ -221,6 +221,15 @@ static int GetKeysCC(int Control, BUTTONS * Keys, controller_config_t* config)
 	if(config->inverted & 2) c->X_AXIS = -c->X_AXIS;
 	if(config->inverted & 1) c->Y_AXIS = -c->Y_AXIS;
 
+	// Rift64: the Wii Remote's own Home, or 1 and 2 together, also go back
+	// to the menu. A GameCube pad on a Mayflash adapter shows up as a
+	// Classic Controller with no Home button of its own, so the default
+	// combo (Home) could not be pressed and the remote was ignored.
+	const u32 remote = wpad->btns_h;
+	const u32 oneAndTwo = WPAD_BUTTON_1 | WPAD_BUTTON_2;
+	if((remote & WPAD_BUTTON_HOME) || (remote & oneAndTwo) == oneAndTwo)
+		return 1;
+
 	// Return whether the exit button(s) are pressed
 	return isHeld(config->exit);
 }

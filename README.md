@@ -25,7 +25,7 @@ games in, and it also runs on its own from the Homebrew Channel.
    | Controller | Menu combo |
    | --- | --- |
    | GameCube controller | X + Y |
-   | Classic Controller | Home |
+   | Classic Controller | Home, or Home or 1 + 2 on its Wii Remote |
    | Wii Remote and Nunchuk | 1 + 2 |
 
 Your game saves itself when you go back to the menu. **Current ROM** has
