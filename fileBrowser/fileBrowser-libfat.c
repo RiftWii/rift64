@@ -264,7 +264,13 @@ int fileBrowser_libfat_init(fileBrowser_file* f){
         fatUnmount(f->name);
         sdNeedsUnmount = 0;
       }
+#ifdef RIFT64
+      // Keep more FAT-chain sectors resident during random ROM seeks. A Wii
+      // SD sector is 512 bytes, so these 24 pages occupy 384 KiB.
+      if(fatMount("sd", frontsd, 0, 24, 32)) {
+#else
       if(fatMountSimple("sd", frontsd)) {
+#endif
         sdMounted = FRONTSD;
         res = 1;
       }
@@ -374,6 +380,7 @@ int fileBrowser_libfat_deinit(fileBrowser_file* f){
 
 /* Special for ROM loading only */
 static FILE* fd;
+static unsigned int romFileOffset;
 
 int fileBrowser_libfatROM_deinit(fileBrowser_file* f){
   pauseRemovalThread();
@@ -386,20 +393,36 @@ int fileBrowser_libfatROM_deinit(fileBrowser_file* f){
 }
 	
 int fileBrowser_libfatROM_readFile(fileBrowser_file* file, void* buffer, unsigned int length){
-  if(stop)     //do this only in the menu
-    pauseRemovalThread();
+	const bool inMenu = stop;
+	if(inMenu)
+		pauseRemovalThread();
+
+	int bytes_read = FILE_BROWSER_ERROR;
 	if(!fd) {
 		fd = fopen(file->name, "rb");
-		if(!fd) return FILE_BROWSER_ERROR;
-		setvbuf(fd, NULL, _IOFBF, 32*1024);
+		if(fd) {
+			romFileOffset = 0;
+			setvbuf(fd, NULL, _IOFBF, 32*1024);
+		}
 	}
-	
-	fseek(fd, file->offset, SEEK_SET);
-	int bytes_read = fread(buffer, 1, length, fd);
-	if(bytes_read > 0) file->offset += bytes_read;
-  
-	if(stop)
-	  continueRemovalThread();
+
+	if(fd && (romFileOffset == file->offset || fseek(fd, file->offset, SEEK_SET) == 0)) {
+		bytes_read = fread(buffer, 1, length, fd);
+		if(ferror(fd)) {
+			fclose(fd);
+			fd = NULL;
+			bytes_read = FILE_BROWSER_ERROR;
+		} else {
+			file->offset += bytes_read;
+			romFileOffset = file->offset;
+		}
+	} else if(fd) {
+		fclose(fd);
+		fd = NULL;
+	}
+
+	if(inMenu)
+		continueRemovalThread();
 	return bytes_read;
 }
 

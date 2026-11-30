@@ -34,6 +34,7 @@
 #include "gczip.h"
 #include "wii_vm.h"
 #ifdef RIFT64
+#include "../fileBrowser/fileBrowser-libfat.h"
 #include "../fileBrowser/fileBrowser-DVD.h"
 #endif
 
@@ -51,7 +52,12 @@ static bool ROMUsesVM;
 #define ROM_PAGE_COUNT (ROMCACHE_SIZE / ROM_PAGE_SIZE)
 #define ROM_PAGE_DIRECTORY_SIZE (INT_MAX / ROM_PAGE_SIZE + 1)
 
-static FILE* ROMStream;
+#define ROM_CURSOR_COUNT 4
+static struct
+{
+	FILE* file;
+	u32 offset;
+} ROMCursors[ROM_CURSOR_COUNT];
 static u16 ROMPageDirectory[ROM_PAGE_DIRECTORY_SIZE];
 static struct
 {
@@ -59,7 +65,6 @@ static struct
 	u64 used;
 } ROMPages[ROM_PAGE_COUNT];
 static u64 ROMPageClock;
-static u32 previousDmaEnd;
 static bool streamReadFailed;
 extern int stop;
 
@@ -70,7 +75,37 @@ bool ROMCache_take_read_error(void)
 	return failed;
 }
 
-static char* rom_page(u32 offset)
+static bool read_rom_stream(u32 start, void* destination, u32 length)
+{
+	// A forward seek can reuse libfat's current cluster. A backward seek
+	// starts walking from the beginning of the FAT chain.
+	u32 closest = ROM_CURSOR_COUNT;
+	u32 rewind = 0;
+	for (u32 i = 0; i < ROM_CURSOR_COUNT && ROMCursors[i].file; ++i)
+	{
+		if (ROMCursors[i].offset < ROMCursors[rewind].offset)
+			rewind = i;
+		if (ROMCursors[i].offset <= start &&
+		    (closest == ROM_CURSOR_COUNT || ROMCursors[i].offset > ROMCursors[closest].offset))
+			closest = i;
+	}
+
+	const u32 index = closest == ROM_CURSOR_COUNT ? rewind : closest;
+	FILE* stream = ROMCursors[index].file;
+	clearerr(stream);
+	if ((ROMCursors[index].offset != start && fseek(stream, start, SEEK_SET) != 0) ||
+	    fread(destination, 1, length, stream) != length)
+	{
+		ROMCursors[index].offset = UINT32_MAX;
+		return false;
+	}
+	ROMCursors[index].offset = start + length;
+	return true;
+}
+
+// Coalesce up to four demanded pages into one FAT read. Use a contiguous
+// run of slots so libfat can read directly into MEM2 without a bounce buffer.
+static char* rom_page(u32 offset, u32 end)
 {
 	const u32 page = offset / ROM_PAGE_SIZE;
 	const u32 slotPlusOne = ROMPageDirectory[page];
@@ -81,33 +116,58 @@ static char* rom_page(u32 offset)
 	}
 
 	RIFT_PROFILE_BEGIN(missStart);
+	u32 pages = 1;
+	while (pages < 4 && (page + pages) * ROM_PAGE_SIZE < end &&
+	       !ROMPageDirectory[page + pages])
+		++pages;
+
+	// Score a run by its newest slot. Skip shifted candidates that still
+	// contain that slot, and stop at the first entirely unused run.
 	u32 victim = 0;
-	for (u32 slot = 1; slot < ROM_PAGE_COUNT && ROMPages[victim].used; ++slot)
+	u64 oldest = UINT64_MAX;
+	for (u32 slot = 0; slot + pages <= ROM_PAGE_COUNT; )
 	{
-		if (ROMPages[slot].used < ROMPages[victim].used)
+		u32 newest = slot;
+		for (u32 next = slot + 1; next < slot + pages; ++next)
+		{
+			if (ROMPages[next].used >= ROMPages[newest].used)
+				newest = next;
+		}
+		if (ROMPages[newest].used < oldest)
+		{
 			victim = slot;
+			oldest = ROMPages[newest].used;
+			if (!oldest)
+				break;
+		}
+		slot = newest + 1;
 	}
 
 	const u32 start = page * ROM_PAGE_SIZE;
 	const u32 remaining = (u32)rom_length - start;
-	const u32 length = remaining < ROM_PAGE_SIZE ? remaining : ROM_PAGE_SIZE;
+	const u32 capacity = pages * ROM_PAGE_SIZE;
+	const u32 length = remaining < capacity ? remaining : capacity;
 	char* destination = ROMCache + victim * ROM_PAGE_SIZE;
-	if (ROMPages[victim].used)
-		ROMPageDirectory[ROMPages[victim].page] = 0;
-	ROMPages[victim].used = 0;
+	for (u32 i = 0; i < pages; ++i)
+	{
+		if (ROMPages[victim + i].used)
+			ROMPageDirectory[ROMPages[victim + i].page] = 0;
+		ROMPages[victim + i].used = 0;
+	}
 
-	clearerr(ROMStream);
-	if (fseek(ROMStream, start, SEEK_SET) != 0 ||
-	    fread(destination, 1, length, ROMStream) != length)
+	if (!read_rom_stream(start, destination, length))
 	{
 		RIFT_PROFILE_END(RIFT_ROM_MISS, missStart);
 		return NULL;
 	}
 	byte_swap(destination, length);
 
-	ROMPages[victim].page = page;
-	ROMPages[victim].used = ++ROMPageClock;
-	ROMPageDirectory[page] = victim + 1;
+	for (u32 i = 0; i < pages; ++i)
+	{
+		ROMPages[victim + i].page = page + i;
+		ROMPages[victim + i].used = ++ROMPageClock;
+		ROMPageDirectory[page + i] = victim + i + 1;
+	}
 	RIFT_PROFILE_END(RIFT_ROM_MISS, missStart);
 	return destination;
 }
@@ -169,10 +229,10 @@ void ROMCache_init(fileBrowser_file* file)
 void ROMCache_deinit()
 {
 #ifdef RIFT64
-	if (ROMStream)
+	for (u32 i = 0; i < ROM_CURSOR_COUNT && ROMCursors[i].file; ++i)
 	{
-		fclose(ROMStream);
-		ROMStream = NULL;
+		fclose(ROMCursors[i].file);
+		ROMCursors[i].file = NULL;
 	}
 	streamReadFailed = false;
 #endif
@@ -191,9 +251,9 @@ void* ROMCache_pointer(u32 rom_offset)
 	// A caller uses this pointer immediately. Compilation takes its own snapshot.
 	if (rom_offset >= (u32)rom_length || (u32)rom_length - rom_offset < sizeof(u32))
 		return NULL;
-	if (ROMStream)
+	if (ROMCursors[0].file)
 	{
-		char* page = rom_page(rom_offset);
+		char* page = rom_page(rom_offset, rom_offset + 1);
 		if (!page)
 		{
 			report_stream_read_error();
@@ -215,13 +275,13 @@ void ROMCache_read(u8* ram_dest, u32 rom_offset, u32 length)
 		length = available;
 	}
 
-	if (ROMStream)
+	if (ROMCursors[0].file)
 	{
 		// The emulator executes PI transfers synchronously. The next lookup
 		// starts after the current page's bytes have reached RDRAM.
 		while (length)
 		{
-			const char* page = rom_page(rom_offset);
+			const char* page = rom_page(rom_offset, rom_offset + length);
 			if (!page)
 			{
 				memset(ram_dest, 0, length);
@@ -245,24 +305,9 @@ void ROMCache_read(u8* ram_dest, u32 rom_offset, u32 length)
 }
 
 #ifdef RIFT64
-void ROMCache_read_dma(u8* ram_dest, u32 rom_offset, u32 length)
-{
-	ROMCache_read(ram_dest, rom_offset, length);
-	if (!ROMStream || !length || streamReadFailed)
-		return;
-
-	const u32 end = rom_offset + length;
-	const bool sequential = rom_offset == previousDmaEnd;
-	previousDmaEnd = end;
-	const u32 nextPage = (end + ROM_PAGE_SIZE - 1) & ~(ROM_PAGE_SIZE - 1);
-	// Warm the successor while a sequence is close to a page boundary.
-	if (sequential && nextPage < (u32)rom_length && nextPage - end <= ROM_PAGE_SIZE / 2)
-		rom_page(nextPage);
-}
-
 void* ROMCache_code(u32 rom_offset)
 {
-	if (!ROMStream && rom_offset < (u32)rom_length &&
+	if (!ROMCursors[0].file && rom_offset < (u32)rom_length &&
 	    (u32)rom_length - rom_offset >= 4096)
 		return ROMCache + rom_offset;
 
@@ -281,7 +326,7 @@ void ROMCache_write(u8* ram_src, u32 rom_offset, u32 length)
 {
 #ifdef RIFT64
 	// Stream-backed cartridges are read-only. Keep the original file intact.
-	if (ROMStream)
+	if (ROMCursors[0].file)
 		return;
 #endif
 	memcpy(ROMCache + rom_offset, ram_src, length);
@@ -319,7 +364,13 @@ static int load_rom_data(fileBrowser_file* file, u32 inputSize, bool compressed)
 	// libogc2's SD driver requires a DMA address. Page the data in from a real buffer.
 	unsigned char input[8 * KB] __attribute__((aligned(32)));
 	const bool useInputBuffer = compressed || ROMUsesVM;
-	const u32 chunkSize = compressed ? ZIPCHUNK : (ROMUsesVM ? sizeof(input) : 32 * KB);
+	u32 chunkSize = compressed ? ZIPCHUNK : (ROMUsesVM ? sizeof(input) : 32 * KB);
+#ifdef RIFT64
+	// Let libfat read longer runs of contiguous clusters from the SD card.
+	if (!useInputBuffer && romFile_readFile == fileBrowser_libfatROM_readFile &&
+	    strncmp(file->name, "sd:/", 4) == 0)
+		chunkSize = 256 * KB;
+#endif
 	u32 loaded = 0;
 	u32 normalized = 0;
 	u32 lastRetrace = 0;
@@ -371,18 +422,25 @@ static int open_rom_stream(fileBrowser_file* file, u32 magic)
 	    (rom_byte_swap == BYTE_SWAP_HALF && (rom_length & 3)))
 		return ROM_CACHE_INVALID_ROM;
 
-	ROMStream = fopen(file->name, "rb");
-	if (!ROMStream)
+	// Additional handles cost directory reads. Reserve them for ROMs whose
+	// larger FAT chains benefit from keeping several seek positions.
+	const u32 cursorCount = (u32)rom_length > 2 * ROMCacheSize ? ROM_CURSOR_COUNT : 1;
+	for (u32 i = 0; i < cursorCount; ++i)
+	{
+		FILE* stream = fopen(file->name, "rb");
+		if (!stream)
+			break;
+		// Send reads directly to aligned MEM2 pages.
+		setvbuf(stream, NULL, _IONBF, 0);
+		ROMCursors[i].file = stream;
+		ROMCursors[i].offset = 0;
+	}
+	if (!ROMCursors[0].file)
 		return ROM_CACHE_ERROR_READ;
-
-	// Read directly into aligned MEM2 pages. The last partial sector can
-	// use libfat's own sector buffer.
-	setvbuf(ROMStream, NULL, _IONBF, 0);
 	memset(ROMPages, 0, sizeof(ROMPages));
 	memset(ROMPageDirectory, 0, sizeof(ROMPageDirectory));
 	ROMPageClock = 0;
-	previousDmaEnd = UINT_MAX;
-	return rom_page(0) ? 0 : ROM_CACHE_ERROR_READ;
+	return rom_page(0, 1) ? 0 : ROM_CACHE_ERROR_READ;
 }
 #endif
 

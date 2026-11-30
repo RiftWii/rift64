@@ -40,7 +40,6 @@ int ROMCache_load(fileBrowser_file* file);
 void* ROMCache_pointer(u32 rom_offset);
 #ifdef RIFT64
 #include <stdbool.h>
-void ROMCache_read_dma(u8* ram_dest, u32 rom_offset, u32 length);
 void* ROMCache_code(u32 rom_offset);
 bool ROMCache_take_read_error(void);
 #endif
