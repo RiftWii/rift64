@@ -1553,10 +1553,26 @@ u32 TextureCache_CalculateHash( u32 t, u32 width, u32 height )
 		line <<= 1;
 
 	hash = 0;
- 	for (y = 0; y < height; y++)
+	// Rift64: hashing each row separately spent most of the time in the
+	// hash's per-call setup (rows are about 60 bytes), and textures are
+	// hashed on nearly every load. When the rows follow each other in TMEM
+	// with at most alignment padding between them, hash the whole span in
+	// one call. It is only a cache key: padding at worst costs a reload.
+	const u32 start = gSP.textureTile[t]->tmem;
+	const bool rowsTouch = gSP.textureTile[t]->size != G_IM_SIZ_32b &&
+	                       lineBytes >= bpl && lineBytes - bpl < 8;
+	const u32 span = height ? lineBytes * (height - 1) + bpl : 0;
+	if (rowsTouch && span && start * 8 + span <= sizeof(TMEM))
 	{
-		src = (u64*)&TMEM[(gSP.textureTile[t]->tmem + line * y) & 0x1FF];
-		hash = Hash_Calculate( hash, src, bpl );
+		hash = Hash_Calculate( hash, &TMEM[start], span );
+	}
+	else
+	{
+		for (y = 0; y < height; y++)
+		{
+			src = (u64*)&TMEM[(start + line * y) & 0x1FF];
+			hash = Hash_Calculate( hash, src, bpl );
+		}
 	}
 
 	if ((gDP.otherMode.textureLUT != G_TT_NONE) || (gSP.textureTile[t]->format == G_IM_FMT_CI))
@@ -1564,7 +1580,7 @@ u32 TextureCache_CalculateHash( u32 t, u32 width, u32 height )
 		if (gSP.textureTile[t]->size == G_IM_SIZ_4b)
 			hash = Hash_Calculate( hash, &TMEM[0x100 + (gSP.textureTile[t]->palette << 4)], 128 );
 		else if ((gSP.textureTile[t]->size == G_IM_SIZ_8b) || (gSP.textureTile[t]->size == G_IM_SIZ_16b))
-			hash = Hash_Calculate( hash, &TMEM[0x100], 2048 );
+		hash = Hash_Calculate( hash, &TMEM[0x100], 2048 );
 	}
 	return hash;
 }

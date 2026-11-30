@@ -112,12 +112,33 @@ static f32 Dot(const f32* a, const f32* b)
 	return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 }
 
+// 1 / sqrt(x) for x > 0. The Wii's CPU has no square root instruction, and
+// sqrtf plus a division per axis cost hundreds of cycles on every lit
+// vertex. frsqrte gives about 12 bits; two Newton steps give full float
+// precision, far beyond the 8 bits a lit color keeps.
+static f32 ReciprocalSqrt(f32 x)
+{
+#if defined(__GX__) && defined(_ARCH_PPC)
+	double estimate;
+	__asm__("frsqrte %0, %1" : "=f"(estimate) : "f"((double)x));
+	f32 r = (f32)estimate;
+	r = r * (1.5f - 0.5f * x * r * r);
+	r = r * (1.5f - 0.5f * x * r * r);
+	return r;
+#else
+	return 1.0f / sqrtf(x);
+#endif
+}
+
 static void NormalizeNonzero(f32* vector)
 {
-	const f32 length = sqrtf(Dot(vector, vector));
-	if (length > 0)
+	const f32 lengthSquared = Dot(vector, vector);
+	if (lengthSquared > 0)
+	{
+		const f32 scale = ReciprocalSqrt(lengthSquared);
 		for (int i = 0; i < 3; ++i)
-			vector[i] /= length;
+			vector[i] *= scale;
+	}
 }
 
 static void ReadDirection(u32 address, f32* direction)
@@ -279,31 +300,60 @@ static void LoadVertices(u32 w0, u32 w1)
 	if (count > end || end > limit || !RdramContains(address, count * 16))
 		return;
 
+	// Bytes 12 to 14 are a color, or a normal when lighting is on. Converting
+	// integers to floats is slow on the Wii's CPU, so convert only what this
+	// mode uses: lit vertices replace their color unless F3DEX3 multiplies it
+	// in (packed normals) or keeps it (light to alpha).
+	const u32 mode = gSP.geometryMode;
+	const bool lit = (mode & G_LIGHTING) != 0;
+	const bool packedNormals = dex3 && (mode & PackedNormals);
+	const bool needColor = !lit || (dex3 && (mode & (PackedNormals | LightToAlpha)));
 	for (u32 index = end - count, source = address; index < end; ++index, source += 16)
 	{
 		SPVertex& vertex = gSP.vertices[index];
+#ifdef _BIG_ENDIAN
+		// RDRAM is kept in the N64's byte order here: read halfwords directly.
+		const s16* half = (const s16*)&RDRAM[source];
+		const u8* byte = &RDRAM[source];
+		vertex.x = half[0];
+		vertex.y = half[1];
+		vertex.z = half[2];
+		vertex.flag = half[3];
+		vertex.s = half[4] * (1.0f / 32.0f);
+		vertex.t = half[5] * (1.0f / 32.0f);
+		const u8 byte12 = byte[12], byte13 = byte[13], byte14 = byte[14];
+		vertex.a = GXcastu8f32(byte[15]);
+#else
 		vertex.x = ReadShort(source);
 		vertex.y = ReadShort(source + 2);
 		vertex.z = ReadShort(source + 4);
 		vertex.flag = ReadShort(source + 6);
 		vertex.s = ReadShort(source + 8) / 32.0f;
 		vertex.t = ReadShort(source + 10) / 32.0f;
-		vertex.r = GXcastu8f32(ReadByte(source + 12));
-		vertex.g = GXcastu8f32(ReadByte(source + 13));
-		vertex.b = GXcastu8f32(ReadByte(source + 14));
+		const u8 byte12 = ReadByte(source + 12), byte13 = ReadByte(source + 13), byte14 = ReadByte(source + 14);
 		vertex.a = GXcastu8f32(ReadByte(source + 15));
-		if (dex3 && (gSP.geometryMode & PackedNormals))
+#endif
+		if (needColor)
 		{
-			const u16 packed = vertex.flag;
-			vertex.nx = (s16)(packed & 0xf800) / 2048.0f / 16.0f;
-			vertex.ny = (s16)((packed << 5) & 0xfc00) / 1024.0f / 32.0f;
-			vertex.nz = (s16)(packed << 11) / 2048.0f / 16.0f;
+			vertex.r = GXcastu8f32(byte12);
+			vertex.g = GXcastu8f32(byte13);
+			vertex.b = GXcastu8f32(byte14);
 		}
-		else
+		if (lit)
 		{
-			vertex.nx = (s8)ReadByte(source + 12) / 128.0f;
-			vertex.ny = (s8)ReadByte(source + 13) / 128.0f;
-			vertex.nz = (s8)ReadByte(source + 14) / 128.0f;
+			if (packedNormals)
+			{
+				const u16 packed = vertex.flag;
+				vertex.nx = (s16)(packed & 0xf800) / 2048.0f / 16.0f;
+				vertex.ny = (s16)((packed << 5) & 0xfc00) / 1024.0f / 32.0f;
+				vertex.nz = (s16)(packed << 11) / 2048.0f / 16.0f;
+			}
+			else
+			{
+				vertex.nx = (s8)byte12 * (1.0f / 128.0f);
+				vertex.ny = (s8)byte13 * (1.0f / 128.0f);
+				vertex.nz = (s8)byte14 * (1.0f / 128.0f);
+			}
 		}
 		gSPProcessVertex(index);
 	}
@@ -382,7 +432,8 @@ static void LightVertex(SPVertex& v, const f32* world, const f32* normal)
 			intensity = Clamp(1.0f - (1.0f - intensity) * gSP.lights[i].specularSize, 0, 1);
 		if (ao)
 			intensity *= 1.0f + alphaOffset * gSP.modern.effects[point ? 2 : 1] / 65536.0f;
-		intensity /= attenuation;
+		if (point)
+			intensity /= attenuation;
 		rgb[0] += gSP.lights[i].r * intensity;
 		rgb[1] += gSP.lights[i].g * intensity;
 		rgb[2] += gSP.lights[i].b * intensity;
@@ -421,12 +472,20 @@ void ModernF3D_ProcessVertex(SPVertex& v)
 		const f32 inputNormal[3] = {v.nx, v.ny, v.nz};
 		f32 world[3] = {}, normal[3] = {};
 		for (int axis = 0; axis < 3; ++axis)
-		{
-			world[axis] = model[3][axis];
 			for (int i = 0; i < 3; ++i)
-			{
-				world[axis] += position[i] * model[i][axis];
 				normal[axis] += inputNormal[i] * model[i][axis];
+		// The world position only feeds point lights and the view vector of
+		// specular and Fresnel shading; skip its 12 multiply-adds otherwise.
+		bool needWorld = dex3 && (mode & (Specular | FresnelColor | FresnelAlpha));
+		for (int i = 0; i < gSP.numLights && !needWorld; ++i)
+			needWorld = gSP.lights[i].attenuation[0] != 0 && (dex3 || (mode & PointLighting));
+		if (needWorld)
+		{
+			for (int axis = 0; axis < 3; ++axis)
+			{
+				world[axis] = model[3][axis];
+				for (int i = 0; i < 3; ++i)
+					world[axis] += position[i] * model[i][axis];
 			}
 		}
 		NormalizeNonzero(normal);
