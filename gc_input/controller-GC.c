@@ -96,7 +96,14 @@ static int _GetKeys(int Control, BUTTONS * Keys, controller_config_t* config)
 	BUTTONS* c = Keys;
 	memset(c, 0, sizeof(BUTTONS));
 
-	if(!(connected & (PAD_CHAN0_BIT >> Control)))
+#ifdef RIFT64
+	// libogc2's scan result uses the low four bits. The PAD_CHANn_BIT
+	// constants still use the upper bits for reset and recalibration.
+	const u32 port = 1u << Control;
+#else
+	const u32 port = PAD_CHAN0_BIT >> Control;
+#endif
+	if(!(connected & port))
 		return 0;
 
 	unsigned int b = getButtons(Control);

@@ -9,4 +9,5 @@
 RiftWii lists them with its other games and starts them here. Return to RiftWii, on the main menu, goes back to RiftWii.
 
 Rift64 is based on not64 by Extrems' Corner.org, itself based on Wii64 by tehpola, sepp256 and emu_kidid, and on Mupen64. It is free software under the GNU GPL (version 3 or later); the source is at github.com/RiftWii/not64.</long_description>
+  <ahb_access/>
 </app>

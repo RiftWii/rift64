@@ -13,12 +13,13 @@
 
 #include <fat.h>
 #include <gccore.h>
-#include <malloc.h>
 #include <ogc/usbstorage.h>
 #include <sdcard/wiisd_io.h>
 #include <stdio.h>
 #include <string.h>
 
+#include "../gc_memory/MEM2.h"
+#include "../main/ROM-Cache.h"
 #include "dolboot.h"
 
 #define RIFTWII_CHANNEL 0x0001000155465457ULL  // 00010001 "UFTW"
@@ -76,7 +77,10 @@ int rift64_riftwii_found(void) {
     return channel_installed();
 }
 
-static void* alloc_aligned(u32 size) { return memalign(32, size); }
+// Emulation has stopped and the ROM cache is closed before any read.
+// Staging here leaves MEM1 available even when the recompiler filled its heap.
+static void* stage_dol(u32 size) { return size <= ROMCACHE_SIZE ? ROMCACHE_LO : NULL; }
+static void release_staging(void* data) { (void)data; }
 
 // Everything written so far (saves, settings) reaches the cards before
 // another program takes over.
@@ -87,20 +91,17 @@ static void unmount_all(void) {
 }
 
 void rift64_return_to_riftwii(void) {
+    ROMCache_deinit();
     char path[64];
     for (unsigned i = 0; i < sizeof(places) / sizeof(places[0]); ++i) {
         openable_path(&places[i], path, sizeof(path));
         if (!path[0]) continue;
         u32 size = 0;
-        u8* dol = dolboot_read(path, &size, alloc_aligned, free);
-        if (!dol) continue;
+        u8* dol = dolboot_read(path, &size, stage_dol, release_staging);
         // A DOL that doesn't fit, or whose far copy finds no room in what
         // the emulator left of MEM2, is not started here; the channel is
         // tried next.
-        if (!dolboot_valid(dol, size)) {
-            free(dol);
-            continue;
-        }
+        if (!dol || !dolboot_valid(dol, size)) continue;
         unmount_all();
         dolboot_run(dol, places[i].argv0);
     }
