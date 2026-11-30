@@ -771,6 +771,9 @@ static void Initialise (void){
 	// Init PS GQRs so I can load signed/unsigned chars/shorts as PS values
 	CAST_SetGQR2(GQR_TYPE_U8, 8);
 	CAST_SetGQR3(GQR_TYPE_U16, 16);
+	// Signed bytes, libogc2's own GQR_CAST_S8 setting; the graphics plugin
+	// loads vertex normals through it.
+	CAST_SetGQR4(GQR_TYPE_S8, 0);
 #ifdef RIFT64
 	// The recompiler loads the lower halves of signed integers as U16.
 	// Use GQR6 because libogc2 assigns GQR5 to signed-short casts.
