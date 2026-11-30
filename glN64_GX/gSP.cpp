@@ -1420,15 +1420,30 @@ void gSPDMATriangles( u32 tris, u32 n )
 		// Rift64: each DMA triangle has its own cull mode, but GX draws the
 		// queued triangles with the mode set when they are drawn, so the batch
 		// used to take the last triangle's mode. Draw them when it changes.
-		if ((gSP.geometryMode & G_CULL_BOTH) != cull && OGL.numTriangles > 0)
-			OGL_DrawTriangles();
-		gSP.geometryMode = (gSP.geometryMode & ~G_CULL_BOTH) | cull;
+		// The state update that applies it then runs only when it changes,
+		// not for every triangle.
+		if ((gSP.geometryMode & G_CULL_BOTH) != cull)
+		{
+			if (OGL.numTriangles > 0)
+				OGL_DrawTriangles();
+			gSP.geometryMode = (gSP.geometryMode & ~G_CULL_BOTH) | cull;
+			gSP.changed |= CHANGED_GEOMETRYMODE;
+		}
+
+		// Rift64: indices come from the game (0 to 255) and there are only 80
+		// vertices; the texture coordinate writes below used to run past the
+		// array into the lights. gSPTriangle drops such triangles anyway.
+		const u32 vertexCount = sizeof(gSP.vertices) / sizeof(gSP.vertices[0]);
+		if (triangles->v0 >= vertexCount || triangles->v1 >= vertexCount || triangles->v2 >= vertexCount)
+		{
+			triangles++;
+			continue;
+		}
 
 		// Rift64: finish their lighting before their texture coordinates change.
 		gSPResolveVertex( triangles->v0 );
 		gSPResolveVertex( triangles->v1 );
 		gSPResolveVertex( triangles->v2 );
-		gSP.changed |= CHANGED_GEOMETRYMODE;
 		
 		gSP.vertices[triangles->v0].s = _FIXED2FLOAT( triangles->s0, 5 );
 		gSP.vertices[triangles->v0].t = _FIXED2FLOAT( triangles->t0, 5 );
