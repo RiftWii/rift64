@@ -362,10 +362,15 @@ static int UcodeBannerType(char* banner, u32& noNearClip)
 		return F3D;
 
 	const char prefix[] = "RSP Gfx ucode ";
-	if (strncmp(banner, prefix, sizeof(prefix) - 1) != 0)
+	const char safePrefix[] = "RSP Gfx[Safe] ";
+	char* name;
+	if (strncmp(banner, prefix, sizeof(prefix) - 1) == 0)
+		name = banner + sizeof(prefix) - 1;
+	else if (strncmp(banner, safePrefix, sizeof(safePrefix) - 1) == 0)
+		name = banner + sizeof(safePrefix) - 1;
+	else
 		return NONE;
 
-	char* name = banner + sizeof(prefix) - 1;
 	char* nameEnd = name + strcspn(name, " \t");
 	const char separator = *nameEnd;
 	const char* version = nameEnd + strspn(nameEnd, " \t");
