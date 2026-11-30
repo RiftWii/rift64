@@ -29,6 +29,7 @@
 #include "../libgui/FocusManager.h"
 #include "../libgui/CursorManager.h"
 #include "../libgui/MessageBox.h"
+#include "../libgui/DropDown.h"
 //#include "../main/timers.h"
 #include "../main/wii64config.h"
 
@@ -452,156 +453,158 @@ void Func_SaveConfig()
 //	menu::MessageBox::getInstance().setMessage(buffer);
 }
 
+// Rift64: choose a mapping from a drop-down under the button instead of
+// cycling one step per press, which made it easy to overshoot.
+static button_t* pickMapping(int frameButton, button_t* choices, int count, button_t* current)
+{
+	const char* names[menu::DropDown::MAX_CHOICES];
+	if (count > menu::DropDown::MAX_CHOICES)
+		count = menu::DropDown::MAX_CHOICES;
+	for (int i = 0; i < count; i++)
+		names[i] = choices[i].name;
+	const ButtonInfo& button = FRAME_BUTTONS[frameButton];
+	const int choice = menu::DropDown::getInstance().choose(names, count, current->index,
+		button.x, button.y, button.width, button.height);
+	return choice >= 0 ? &choices[choice] : current;
+}
+
 void Func_ToggleButtonL()
 {
 	controller_config_t* currentConfig = virtualControllers[activePad].config;
-	int currentButton = currentConfig->L->index;
-	currentButton = (currentButton+1) %virtualControllers[activePad].control->num_buttons;
-	currentConfig->L = &virtualControllers[activePad].control->buttons[currentButton];
+	controller_t* control = virtualControllers[activePad].control;
+	currentConfig->L = pickMapping(5, control->buttons, control->num_buttons, currentConfig->L);
 	strcpy(FRAME_STRINGS[5], currentConfig->L->name);
 }
 
 void Func_ToggleButtonR()
 {
 	controller_config_t* currentConfig = virtualControllers[activePad].config;
-	int currentButton = currentConfig->R->index;
-	currentButton = (currentButton+1) %virtualControllers[activePad].control->num_buttons;
-	currentConfig->R = &virtualControllers[activePad].control->buttons[currentButton];
+	controller_t* control = virtualControllers[activePad].control;
+	currentConfig->R = pickMapping(6, control->buttons, control->num_buttons, currentConfig->R);
 	strcpy(FRAME_STRINGS[6], currentConfig->R->name);
 }
 
 void Func_ToggleButtonStart()
 {
 	controller_config_t* currentConfig = virtualControllers[activePad].config;
-	int currentButton = currentConfig->START->index;
-	currentButton = (currentButton+1) %virtualControllers[activePad].control->num_buttons;
-	currentConfig->START = &virtualControllers[activePad].control->buttons[currentButton];
+	controller_t* control = virtualControllers[activePad].control;
+	currentConfig->START = pickMapping(7, control->buttons, control->num_buttons, currentConfig->START);
 	strcpy(FRAME_STRINGS[7], currentConfig->START->name);
 }
 
 void Func_ToggleButtonDup()
 {
 	controller_config_t* currentConfig = virtualControllers[activePad].config;
-	int currentButton = currentConfig->DU->index;
-	currentButton = (currentButton+1) %virtualControllers[activePad].control->num_buttons;
-	currentConfig->DU = &virtualControllers[activePad].control->buttons[currentButton];
+	controller_t* control = virtualControllers[activePad].control;
+	currentConfig->DU = pickMapping(8, control->buttons, control->num_buttons, currentConfig->DU);
 	strcpy(FRAME_STRINGS[8], currentConfig->DU->name);
 }
 
 void Func_ToggleButtonDleft()
 {
 	controller_config_t* currentConfig = virtualControllers[activePad].config;
-	int currentButton = currentConfig->DL->index;
-	currentButton = (currentButton+1) %virtualControllers[activePad].control->num_buttons;
-	currentConfig->DL = &virtualControllers[activePad].control->buttons[currentButton];
+	controller_t* control = virtualControllers[activePad].control;
+	currentConfig->DL = pickMapping(9, control->buttons, control->num_buttons, currentConfig->DL);
 	strcpy(FRAME_STRINGS[9], currentConfig->DL->name);
 }
 
 void Func_ToggleButtonDright()
 {
 	controller_config_t* currentConfig = virtualControllers[activePad].config;
-	int currentButton = currentConfig->DR->index;
-	currentButton = (currentButton+1) %virtualControllers[activePad].control->num_buttons;
-	currentConfig->DR = &virtualControllers[activePad].control->buttons[currentButton];
+	controller_t* control = virtualControllers[activePad].control;
+	currentConfig->DR = pickMapping(10, control->buttons, control->num_buttons, currentConfig->DR);
 	strcpy(FRAME_STRINGS[10], currentConfig->DR->name);
 }
 
 void Func_ToggleButtonDdown()
 {
 	controller_config_t* currentConfig = virtualControllers[activePad].config;
-	int currentButton = currentConfig->DD->index;
-	currentButton = (currentButton+1) %virtualControllers[activePad].control->num_buttons;
-	currentConfig->DD = &virtualControllers[activePad].control->buttons[currentButton];
+	controller_t* control = virtualControllers[activePad].control;
+	currentConfig->DD = pickMapping(11, control->buttons, control->num_buttons, currentConfig->DD);
 	strcpy(FRAME_STRINGS[11], currentConfig->DD->name);
 }
 
 void Func_ToggleButtonCup()
 {
 	controller_config_t* currentConfig = virtualControllers[activePad].config;
-	int currentButton = currentConfig->CU->index;
-	currentButton = (currentButton+1) %virtualControllers[activePad].control->num_buttons;
-	currentConfig->CU = &virtualControllers[activePad].control->buttons[currentButton];
+	controller_t* control = virtualControllers[activePad].control;
+	currentConfig->CU = pickMapping(12, control->buttons, control->num_buttons, currentConfig->CU);
 	strcpy(FRAME_STRINGS[12], currentConfig->CU->name);
 }
 
 void Func_ToggleButtonCleft()
 {
 	controller_config_t* currentConfig = virtualControllers[activePad].config;
-	int currentButton = currentConfig->CL->index;
-	currentButton = (currentButton+1) %virtualControllers[activePad].control->num_buttons;
-	currentConfig->CL = &virtualControllers[activePad].control->buttons[currentButton];
+	controller_t* control = virtualControllers[activePad].control;
+	currentConfig->CL = pickMapping(13, control->buttons, control->num_buttons, currentConfig->CL);
 	strcpy(FRAME_STRINGS[13], currentConfig->CL->name);
 }
 
 void Func_ToggleButtonCright()
 {
 	controller_config_t* currentConfig = virtualControllers[activePad].config;
-	int currentButton = currentConfig->CR->index;
-	currentButton = (currentButton+1) %virtualControllers[activePad].control->num_buttons;
-	currentConfig->CR = &virtualControllers[activePad].control->buttons[currentButton];
+	controller_t* control = virtualControllers[activePad].control;
+	currentConfig->CR = pickMapping(14, control->buttons, control->num_buttons, currentConfig->CR);
 	strcpy(FRAME_STRINGS[14], currentConfig->CR->name);
 }
 
 void Func_ToggleButtonCdown()
 {
 	controller_config_t* currentConfig = virtualControllers[activePad].config;
-	int currentButton = currentConfig->CD->index;
-	currentButton = (currentButton+1) %virtualControllers[activePad].control->num_buttons;
-	currentConfig->CD = &virtualControllers[activePad].control->buttons[currentButton];
+	controller_t* control = virtualControllers[activePad].control;
+	currentConfig->CD = pickMapping(15, control->buttons, control->num_buttons, currentConfig->CD);
 	strcpy(FRAME_STRINGS[15], currentConfig->CD->name);
 }
 
 void Func_ToggleButtonZ()
 {
 	controller_config_t* currentConfig = virtualControllers[activePad].config;
-	int currentButton = currentConfig->Z->index;
-	currentButton = (currentButton+1) %virtualControllers[activePad].control->num_buttons;
-	currentConfig->Z = &virtualControllers[activePad].control->buttons[currentButton];
+	controller_t* control = virtualControllers[activePad].control;
+	currentConfig->Z = pickMapping(16, control->buttons, control->num_buttons, currentConfig->Z);
 	strcpy(FRAME_STRINGS[16], currentConfig->Z->name);
 }
 
 void Func_ToggleButtonB()
 {
 	controller_config_t* currentConfig = virtualControllers[activePad].config;
-	int currentButton = currentConfig->B->index;
-	currentButton = (currentButton+1) %virtualControllers[activePad].control->num_buttons;
-	currentConfig->B = &virtualControllers[activePad].control->buttons[currentButton];
+	controller_t* control = virtualControllers[activePad].control;
+	currentConfig->B = pickMapping(17, control->buttons, control->num_buttons, currentConfig->B);
 	strcpy(FRAME_STRINGS[17], currentConfig->B->name);
 }
 
 void Func_ToggleButtonA()
 {
 	controller_config_t* currentConfig = virtualControllers[activePad].config;
-	int currentButton = currentConfig->A->index;
-	currentButton = (currentButton+1) %virtualControllers[activePad].control->num_buttons;
-	currentConfig->A = &virtualControllers[activePad].control->buttons[currentButton];
+	controller_t* control = virtualControllers[activePad].control;
+	currentConfig->A = pickMapping(18, control->buttons, control->num_buttons, currentConfig->A);
 	strcpy(FRAME_STRINGS[18], currentConfig->A->name);
 }
 
 void Func_ToggleAnalogStick()
 {
 	controller_config_t* currentConfig = virtualControllers[activePad].config;
-	int currentButton = currentConfig->analog->index;
-	currentButton = (currentButton+1) %virtualControllers[activePad].control->num_analog_sources;
-	currentConfig->analog = &virtualControllers[activePad].control->analog_sources[currentButton];
+	controller_t* control = virtualControllers[activePad].control;
+	currentConfig->analog = pickMapping(19, control->analog_sources, control->num_analog_sources, currentConfig->analog);
 	strcpy(FRAME_STRINGS[19], currentConfig->analog->name);
 }
 
 void Func_ToggleButtonExit()
 {
 	controller_config_t* currentConfig = virtualControllers[activePad].config;
-	int currentButton = currentConfig->exit->index;
-	currentButton = (currentButton+1) %virtualControllers[activePad].control->num_menu_combos;
-	currentConfig->exit = &virtualControllers[activePad].control->menu_combos[currentButton];
+	controller_t* control = virtualControllers[activePad].control;
+	currentConfig->exit = pickMapping(20, control->menu_combos, control->num_menu_combos, currentConfig->exit);
 	strcpy(FRAME_STRINGS[20], currentConfig->exit->name);
 }
 
 void Func_ToggleInverted()
 {
 	controller_config_t* currentConfig = virtualControllers[activePad].config;
-	int inverted = currentConfig->inverted;
-	inverted = (inverted+1) %4;
-	currentConfig->inverted = inverted;
+	const char* names[4] = { FRAME_STRINGS[22], FRAME_STRINGS[23], FRAME_STRINGS[24], FRAME_STRINGS[25] };
+	const ButtonInfo& button = FRAME_BUTTONS[21];
+	const int choice = menu::DropDown::getInstance().choose(names, 4, currentConfig->inverted,
+		button.x, button.y, button.width, button.height);
+	if (choice >= 0)
+		currentConfig->inverted = choice;
 	FRAME_BUTTONS[21].buttonString = FRAME_STRINGS[currentConfig->inverted+22];
 }
 

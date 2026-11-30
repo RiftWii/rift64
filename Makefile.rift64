@@ -75,6 +75,7 @@ OBJ		=main/rom_gc.o \
 		libgui/LoadingBar.o \
 		libgui/Logo.o \
 		libgui/MessageBox.o \
+		libgui/DropDown.o \
 		libgui/TextBox.o \
 		fileBrowser/fileBrowser-SMB.o \
 		fileBrowser/fileBrowser-DVD.o \

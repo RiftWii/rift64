@@ -24,6 +24,7 @@
 #include "CursorManager.h"
 #include "FocusManager.h"
 #include "MessageBox.h"
+#include "DropDown.h"
 #include "LoadingBar.h"
 #include "MenuSkin.h"
 #include <unistd.h>
@@ -91,8 +92,11 @@ void Gui::draw()
 	if (!screenHasBack) menuLogo->draw(*gfx);
 	MessageBox& message = MessageBox::getInstance();
 	LoadingBar& loading = LoadingBar::getInstance();
-	const bool modal = Focus::getInstance().getCurrentFrame() == &message;
+	DropDown& dropDown = DropDown::getInstance();
+	const bool modal = Focus::getInstance().getCurrentFrame() == &message ||
+	                   Focus::getInstance().getCurrentFrame() == &dropDown;
 	if (!loading.getActive()) drawPrompts(screenHasBack || modal);
+	if (dropDown.getActive()) dropDown.drawDropDown(*gfx);
 	if (message.getActive()) message.drawMessageBox(*gfx);
 	if (loading.getActive()) loading.drawLoadingBar(*gfx);
 	Cursor::getInstance().drawCursor(*gfx);
