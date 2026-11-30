@@ -101,8 +101,8 @@ struct ButtonInfo
 	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[5],	48,	308,	160,	44,	3,	5,	-1,	6,	Func_SaveState,		Func_ReturnFromCurrentRomFrame },
 	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[1],	48,	363,	252,	44,	4,	0,	-1,	8,	Func_ResetROM,		Func_ReturnFromCurrentRomFrame },
 	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[6],	218,	280,	82,	44,	3,	4,	3,	8,	Func_StateCycle,	Func_ReturnFromCurrentRomFrame },
-	{	NULL,	BTN_A_NRM,	timingValue,		330,	164,	262,	44,	8,	8,	1,	-1,	CycleGameTiming,	Func_ReturnFromCurrentRomFrame },
-	{	NULL,	BTN_A_NRM,	saveTypeValue,		330,	273,	262,	44,	7,	7,	6,	-1,	CycleGameSaveType,	Func_ReturnFromCurrentRomFrame },
+	{	NULL,	BTN_A_NRM,	timingValue,		324,	164,	268,	44,	8,	8,	1,	-1,	CycleGameTiming,	Func_ReturnFromCurrentRomFrame },
+	{	NULL,	BTN_A_NRM,	saveTypeValue,		324,	273,	268,	44,	7,	7,	6,	-1,	CycleGameSaveType,	Func_ReturnFromCurrentRomFrame },
 #else
 	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[0],	132.0,	 82.0,	376.0,	 46.0,	 5,	 1,	-1,	-1,	Func_ShowRomInfo,	Func_ReturnFromCurrentRomFrame }, // Show ROM Info
 	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[2],	132.0,	137.0,	376.0,	 46.0,	 0,	 2,	-1,	-1,	Func_LoadSave,		Func_ReturnFromCurrentRomFrame }, // Load Native Save
@@ -139,7 +139,7 @@ CurrentRomFrame::CurrentRomFrame()
 	const float labelY[] = {99, 142, 251};
 	for (int i = 0; i < 3; ++i)
 	{
-		gameSettingsText[i] = new menu::TextBox(&settingsLabels[i], 461, labelY[i],
+		gameSettingsText[i] = new menu::TextBox(&settingsLabels[i], 458, labelY[i],
 		                                         i == 0 ? 1.0f : 0.86f, true);
 		add(gameSettingsText[i]);
 	}

@@ -60,9 +60,9 @@ struct ButtonInfo
 	ButtonFunc		returnFunc;
 } FRAME_BUTTONS[NUM_FRAME_BUTTONS] =
 { //	button	buttonStyle	buttonString		x		y		width	height	Up	Dwn	Lft	Rt	clickFunc				returnFunc
-	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[0],	220.0,	350.0,	200.0,	44.0,	-1,	-1,	-1,	-1,	Func_MessageBoxCancel,	Func_MessageBoxCancel }, // OK
-	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[0],	145.0,	350.0,	150.0,	44.0,	-1,	-1,	 2,	 2,	Func_MessageBoxOK,		Func_MessageBoxCancel }, // OK (OK/Cancel)
-	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[1],	345.0,	350.0,	150.0,	44.0,	-1,	-1,	 1,	 1,	Func_MessageBoxCancel,	Func_MessageBoxCancel }, // Cancel (OK/Cancel)
+	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[0],	244.0,	350.0,	152.0,	44.0,	-1,	-1,	-1,	-1,	Func_MessageBoxCancel,	Func_MessageBoxCancel }, // OK
+	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[0],	160.0,	350.0,	152.0,	44.0,	-1,	-1,	 2,	 2,	Func_MessageBoxOK,		Func_MessageBoxCancel }, // OK (OK/Cancel)
+	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[1],	328.0,	350.0,	152.0,	44.0,	-1,	-1,	 1,	 1,	Func_MessageBoxCancel,	Func_MessageBoxCancel }, // Cancel (OK/Cancel)
 };
 
 MessageBox::MessageBox()
@@ -244,11 +244,29 @@ void MessageBox::drawMessageBox(Graphics& gfx)
 	}
 
 	const bool compact = numLines <= 3;
-	const int panelTop = fading ? 164 : (compact ? 182 : 82);
-	const int panelHeight = fading ? 152 : 408 - panelTop;
-	const int lineSpacing = fading ? (compact ? 26 : 13) : (numLines > 13 ? 15 : 19);
-	const int textCenter = fading ? 240 : (compact ? 261 : 215);
-	if (!fading) skin::dimContent(gfx);
+	const int lineSpacing = fading ? (compact ? 26 : 13) : (numLines > 13 ? 15 : 20);
+	const int panelHeight = fading ? 152 : 108 + numLines * lineSpacing;
+	const int panelTop = 248 - panelHeight / 2;
+	const int buttonY = panelTop + panelHeight - 60;
+	const int textCenter = fading ? 248 : (panelTop + buttonY) / 2;
+
+	if (!fading)
+	{
+		skin::dimContent(gfx);
+		// Keep the pointer targets aligned when the panel changes height.
+		if (FRAME_BUTTONS[0].y != buttonY)
+		{
+			Cursor& cursor = Cursor::getInstance();
+			for (ButtonInfo& item : FRAME_BUTTONS)
+			{
+				item.y = buttonY;
+				item.button->setPosition(item.x, item.y);
+				cursor.removeComponent(this, item.button);
+				cursor.addComponent(this, item.button, item.x, item.x + item.width,
+				                    item.y, item.y + item.height);
+			}
+		}
+	}
 	skin::panel(gfx, 56, panelTop, 528, panelHeight, ink.a);
 
 	const float baseScale = compact ? 0.98f : (fading ? 0.62f : 0.82f);

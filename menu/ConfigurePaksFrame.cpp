@@ -78,14 +78,14 @@ struct ButtonInfo
 	ButtonFunc		returnFunc;
 } FRAME_BUTTONS[NUM_FRAME_BUTTONS] =
 { //	button	buttonStyle	buttonString		x		y		width	height	Up	Dwn	Lft	Rt	clickFunc				returnFunc
-	{	NULL,	BTN_A_SEL,	FRAME_STRINGS[0],	273.0,	104.0,	160.0,	 48.0,	 6,	 2,	 1,	 1,	Func_Controller1Mempak,	Func_ReturnFromConfigurePaksFrame }, // Controller 1: Mempak
-	{	NULL,	BTN_A_SEL,	FRAME_STRINGS[1],	443.0,	104.0,	160.0,	 48.0,	 7,	 3,	 0,	 0,	Func_Controller1Rumble,	Func_ReturnFromConfigurePaksFrame }, // Controller 1: Rumblepak
-	{	NULL,	BTN_A_SEL,	FRAME_STRINGS[0],	273.0,	174.0,	160.0,	 48.0,	 0,	 4,	 3,	 3,	Func_Controller2Mempak,	Func_ReturnFromConfigurePaksFrame }, // Controller 2: Mempak
-	{	NULL,	BTN_A_SEL,	FRAME_STRINGS[1],	443.0,	174.0,	160.0,	 48.0,	 1,	 5,	 2,	 2,	Func_Controller2Rumble,	Func_ReturnFromConfigurePaksFrame }, // Controller 2: Rumblepak
-	{	NULL,	BTN_A_SEL,	FRAME_STRINGS[0],	273.0,	244.0,	160.0,	 48.0,	 2,	 6,	 5,	 5,	Func_Controller3Mempak,	Func_ReturnFromConfigurePaksFrame }, // Controller 3: Mempak
-	{	NULL,	BTN_A_SEL,	FRAME_STRINGS[1],	443.0,	244.0,	160.0,	 48.0,	 3,	 7,	 4,	 4,	Func_Controller3Rumble,	Func_ReturnFromConfigurePaksFrame }, // Controller 3: Rumblepak
-	{	NULL,	BTN_A_SEL,	FRAME_STRINGS[0],	273.0,	314.0,	160.0,	 48.0,	 4,	 0,	 7,	 7,	Func_Controller4Mempak,	Func_ReturnFromConfigurePaksFrame }, // Controller 4: Mempak
-	{	NULL,	BTN_A_SEL,	FRAME_STRINGS[1],	443.0,	314.0,	160.0,	 48.0,	 5,	 1,	 6,	 6,	Func_Controller4Rumble,	Func_ReturnFromConfigurePaksFrame }, // Controller 4: Rumblepak
+	{	NULL,	BTN_A_SEL,	FRAME_STRINGS[0],	272.0,	105.0,	156.0,	 44.0,	 6,	 2,	 1,	 1,	Func_Controller1Mempak,	Func_ReturnFromConfigurePaksFrame }, // Controller 1: Mempak
+	{	NULL,	BTN_A_SEL,	FRAME_STRINGS[1],	436.0,	105.0,	156.0,	 44.0,	 7,	 3,	 0,	 0,	Func_Controller1Rumble,	Func_ReturnFromConfigurePaksFrame }, // Controller 1: Rumblepak
+	{	NULL,	BTN_A_SEL,	FRAME_STRINGS[0],	272.0,	179.0,	156.0,	 44.0,	 0,	 4,	 3,	 3,	Func_Controller2Mempak,	Func_ReturnFromConfigurePaksFrame }, // Controller 2: Mempak
+	{	NULL,	BTN_A_SEL,	FRAME_STRINGS[1],	436.0,	179.0,	156.0,	 44.0,	 1,	 5,	 2,	 2,	Func_Controller2Rumble,	Func_ReturnFromConfigurePaksFrame }, // Controller 2: Rumblepak
+	{	NULL,	BTN_A_SEL,	FRAME_STRINGS[0],	272.0,	253.0,	156.0,	 44.0,	 2,	 6,	 5,	 5,	Func_Controller3Mempak,	Func_ReturnFromConfigurePaksFrame }, // Controller 3: Mempak
+	{	NULL,	BTN_A_SEL,	FRAME_STRINGS[1],	436.0,	253.0,	156.0,	 44.0,	 3,	 7,	 4,	 4,	Func_Controller3Rumble,	Func_ReturnFromConfigurePaksFrame }, // Controller 3: Rumblepak
+	{	NULL,	BTN_A_SEL,	FRAME_STRINGS[0],	272.0,	327.0,	156.0,	 44.0,	 4,	 0,	 7,	 7,	Func_Controller4Mempak,	Func_ReturnFromConfigurePaksFrame }, // Controller 4: Mempak
+	{	NULL,	BTN_A_SEL,	FRAME_STRINGS[1],	436.0,	327.0,	156.0,	 44.0,	 5,	 1,	 6,	 6,	Func_Controller4Rumble,	Func_ReturnFromConfigurePaksFrame }, // Controller 4: Rumblepak
 };
 
 struct TextBoxInfo
@@ -98,14 +98,14 @@ struct TextBoxInfo
 	bool			centered;
 } FRAME_TEXTBOXES[NUM_FRAME_TEXTBOXES] =
 { //	textBox	textBoxString		x		y		scale	centered
-	{	NULL,	FRAME_STRINGS[2],	190.0,	128.0,	 1.0,	true }, // Controller 1
-	{	NULL,	FRAME_STRINGS[3],	190.0,	198.0,	 1.0,	true }, // Controller 2
-	{	NULL,	FRAME_STRINGS[4],	190.0,	268.0,	 1.0,	true }, // Controller 3
-	{	NULL,	FRAME_STRINGS[5],	190.0,	338.0,	 1.0,	true }, // Controller 4
-	{	NULL,	FRAME_STRINGS[6],	450.0,	128.0,	 1.0,	true }, // Unavailable
-	{	NULL,	FRAME_STRINGS[6],	450.0,	198.0,	 1.0,	true }, // Unavailable
-	{	NULL,	FRAME_STRINGS[6],	450.0,	268.0,	 1.0,	true }, // Unavailable
-	{	NULL,	FRAME_STRINGS[6],	450.0,	338.0,	 1.0,	true }, // Unavailable
+	{	NULL,	FRAME_STRINGS[2],	 48.0,	115.0,	 0.9,	false }, // Controller 1
+	{	NULL,	FRAME_STRINGS[3],	 48.0,	189.0,	 0.9,	false }, // Controller 2
+	{	NULL,	FRAME_STRINGS[4],	 48.0,	263.0,	 0.9,	false }, // Controller 3
+	{	NULL,	FRAME_STRINGS[5],	 48.0,	337.0,	 0.9,	false }, // Controller 4
+	{	NULL,	FRAME_STRINGS[6],	432.0,	127.0,	 0.9,	true }, // Unavailable
+	{	NULL,	FRAME_STRINGS[6],	432.0,	201.0,	 0.9,	true }, // Unavailable
+	{	NULL,	FRAME_STRINGS[6],	432.0,	275.0,	 0.9,	true }, // Unavailable
+	{	NULL,	FRAME_STRINGS[6],	432.0,	349.0,	 0.9,	true }, // Unavailable
 };
 
 ConfigurePaksFrame::ConfigurePaksFrame()
