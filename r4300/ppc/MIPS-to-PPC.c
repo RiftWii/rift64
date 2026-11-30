@@ -34,6 +34,7 @@
 #include "../Recomp-Cache.h"
 #include "../../gc_memory/memory.h"
 #include <math.h>
+#include <stdint.h>
 
 #include <assert.h>
 
@@ -2845,77 +2846,80 @@ static int MULTU(MIPS_instr mips){
 #endif
 }
 
-static int DIV(MIPS_instr mips){
+#if !defined(INTERPRET_DIV) || !defined(INTERPRET_DIVU)
+static int compileWordDivide(MIPS_instr mips, int signedDivide){
+	const int dividendReg = MIPS_GET_RS(mips);
+	const int divisorReg = MIPS_GET_RT(mips);
+	const int knownDivisor = isRegisterConstant(divisorReg);
+	const int32_t divisor = knownDivisor ? getRegisterConstant(divisorReg) : 0;
+
+	// The interpreter preserves HI and LO for a zero divisor.
+	if ((knownDivisor && divisor == 0) || (!knownDivisor && dividendReg == 0)) {
+		genCallInterp(mips);
+		return INTERPRETED;
+	}
+
+	const int fold = knownDivisor && isRegisterConstant(dividendReg);
+	const int dividend = mapRegister(dividendReg);
+	const int divisorPpc = mapRegister(divisorReg);
+	const int lo = mapConstantNew(MIPS_REG_LO, fold, 1);
+	const int hi = mapConstantNew(MIPS_REG_HI, fold, 1);
+	if (fold) {
+		const int32_t value = getRegisterConstant(dividendReg);
+		if (signedDivide) {
+			// Widen so the signed minimum divided by -1 also folds safely.
+			setRegisterConstant(MIPS_REG_LO, (int32_t)((int64_t)value / divisor));
+			setRegisterConstant(MIPS_REG_HI, (int32_t)((int64_t)value % divisor));
+		} else {
+			setRegisterConstant(MIPS_REG_LO, (int32_t)((uint32_t)value / (uint32_t)divisor));
+			setRegisterConstant(MIPS_REG_HI, (int32_t)((uint32_t)value % (uint32_t)divisor));
+		}
+	}
+
 	PowerPC_instr ppc;
+	if (dividendReg == 0) {
+		GEN_LI(ppc, lo, 0);
+		set_next_dst(ppc);
+		GEN_LI(ppc, hi, 0);
+		set_next_dst(ppc);
+	} else if (signedDivide && knownDivisor && divisor == -1) {
+		GEN_NEG(ppc, lo, dividend);
+		set_next_dst(ppc);
+		GEN_LI(ppc, hi, 0);
+		set_next_dst(ppc);
+	} else {
+		if (signedDivide) {
+			GEN_DIVW(ppc, lo, dividend, divisorPpc);
+		} else {
+			GEN_DIVWU(ppc, lo, dividend, divisorPpc);
+		}
+		set_next_dst(ppc);
+
+		// The remainder is the dividend minus quotient times divisor.
+		GEN_MULLW(ppc, hi, lo, divisorPpc);
+		set_next_dst(ppc);
+		GEN_SUBF(ppc, hi, hi, dividend);
+		set_next_dst(ppc);
+	}
+	return CONVERT_SUCCESS;
+}
+#endif
+
+static int DIV(MIPS_instr mips){
 #ifdef INTERPRET_DIV
 	genCallInterp(mips);
 	return INTERPRETED;
-#else // INTERPRET_DIV
-	// This instruction computes the quotient and remainder
-	//   and stores the results in lo and hi respectively
-	int _rs = MIPS_GET_RS(mips), _rt = MIPS_GET_RT(mips);
-
-	int rs = mapRegister(_rs);
-	int rt = mapRegister(_rt);
-	int lo = mapConstantNew(MIPS_REG_LO, isRegisterConstant(_rs) && isRegisterConstant(_rt), 1);
-	int hi = mapConstantNew(MIPS_REG_HI, isRegisterConstant(_rs) && isRegisterConstant(_rt), 1);
-	setRegisterConstant(MIPS_REG_LO, getRegisterConstant(_rs) / getRegisterConstant(_rt));
-	setRegisterConstant(MIPS_REG_HI, getRegisterConstant(_rs) % getRegisterConstant(_rt));
-
-	// Don't divide if they're using r0
-	if(_rs && _rt){
-		// divw lo, rs, rt
-		GEN_DIVW(ppc, lo, rs, rt);
-		set_next_dst(ppc);
-		// This is how you perform a mod in PPC
-		// divw lo, rs, rt
-		// NOTE: We already did that
-		// mullw hi, lo, rt
-		GEN_MULLW(ppc, hi, lo, rt);
-		set_next_dst(ppc);
-		// subf hi, hi, rs
-		GEN_SUBF(ppc, hi, hi, rs);
-		set_next_dst(ppc);
-	}
-
-	return CONVERT_SUCCESS;
+#else
+	return compileWordDivide(mips, 1);
 #endif
 }
 
 static int DIVU(MIPS_instr mips){
-	PowerPC_instr ppc;
 #ifdef INTERPRET_DIVU
 	genCallInterp(mips);
 	return INTERPRETED;
-#else // INTERPRET_DIVU
-	// This instruction computes the quotient and remainder
-	//   and stores the results in lo and hi respectively
-	int _rs = MIPS_GET_RS(mips), _rt = MIPS_GET_RT(mips);
-
-	int rs = mapRegister(_rs);
-	int rt = mapRegister(_rt);
-	int lo = mapConstantNew(MIPS_REG_LO, isRegisterConstant(_rs) && isRegisterConstant(_rt), 1);
-	int hi = mapConstantNew(MIPS_REG_HI, isRegisterConstant(_rs) && isRegisterConstant(_rt), 1);
-	setRegisterConstant(MIPS_REG_LO, (unsigned long)getRegisterConstant(_rs) / getRegisterConstant(_rt));
-	setRegisterConstant(MIPS_REG_HI, (unsigned long)getRegisterConstant(_rs) % getRegisterConstant(_rt));
-
-	// Don't divide if they're using r0
-	if(_rs && _rt){
-		// divwu lo, rs, rt
-		GEN_DIVWU(ppc, lo, rs, rt);
-		set_next_dst(ppc);
-		// This is how you perform a mod in PPC
-		// divw lo, rs, rt
-		// NOTE: We already did that
-		// mullw hi, lo, rt
-		GEN_MULLW(ppc, hi, lo, rt);
-		set_next_dst(ppc);
-		// subf hi, hi, rs
-		GEN_SUBF(ppc, hi, hi, rs);
-		set_next_dst(ppc);
-	}
-
-	return CONVERT_SUCCESS;
+#else
+	return compileWordDivide(mips, 0);
 #endif
 }
 
