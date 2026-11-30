@@ -1217,7 +1217,13 @@ static inline bool TriangleCulled( const SPVertex &a, const SPVertex &b, const S
 		const f32 determinant = a.x * (b.y * c.w - c.y * b.w)
 		                      - a.y * (b.x * c.w - c.x * b.w)
 		                      + a.w * (b.x * c.y - c.x * b.y);
-		const f32 facing = determinant * 1;
+		// The determinant is the winding in clip space. GX decides in screen
+		// space, after the viewport, and each negative viewport scale
+		// (a mirrored picture) reverses it there.
+		if (gSP.viewport.vscale[0] == 0.0f || gSP.viewport.vscale[1] == 0.0f)
+			return false;
+		const bool mirrored = (gSP.viewport.vscale[0] < 0.0f) != (gSP.viewport.vscale[1] < 0.0f);
+		const f32 facing = mirrored ? -determinant : determinant;
 		// OGL_UpdateCullFace: G_CULL_BACK wins when both bits are set.
 		if (gSP.geometryMode & G_CULL_BACK)
 		{
@@ -1337,15 +1343,16 @@ void gSPDMATriangles( u32 tris, u32 n )
 
 	for (u32 i = 0; i < n; i++)
 	{
-		gSP.geometryMode &= ~G_CULL_BOTH;
-
+		u32 cull = 0;
 		if (!(triangles->flag & 0x40))
-		{
-			if (gSP.viewport.vscale[0] > 0)
-				gSP.geometryMode |= G_CULL_BACK;
-			else
-				gSP.geometryMode |= G_CULL_FRONT;
-		}
+			cull = gSP.viewport.vscale[0] > 0 ? G_CULL_BACK : G_CULL_FRONT;
+
+		// Rift64: each DMA triangle has its own cull mode, but GX draws the
+		// queued triangles with the mode set when they are drawn, so the batch
+		// used to take the last triangle's mode. Draw them when it changes.
+		if ((gSP.geometryMode & G_CULL_BOTH) != cull && OGL.numTriangles > 0)
+			OGL_DrawTriangles();
+		gSP.geometryMode = (gSP.geometryMode & ~G_CULL_BOTH) | cull;
 		gSP.changed |= CHANGED_GEOMETRYMODE;
 		
 		gSP.vertices[triangles->v0].s = _FIXED2FLOAT( triangles->s0, 5 );

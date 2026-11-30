@@ -244,6 +244,14 @@ DWORD WINAPI RSP_ThreadProc( LPVOID lpParameter )
 
 void RSP_ProcessDList()
 {
+#ifdef __GX__
+	// Rift64: the vertex loaders' converting loads (PairedLoads.h) and
+	// GXcastu8f32 read these; they are set at start-up (main_gc-menu2.cpp)
+	// and set again here in case anything else changed them since.
+	CAST_SetGQR2(GQR_TYPE_U8, 8);
+	CAST_SetGQR4(GQR_TYPE_S8, 0);
+	CAST_SetGQR7(GQR_TYPE_S16, 0);
+#endif
 	VI_UpdateSize();
 	OGL_UpdateScale();
 

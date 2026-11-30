@@ -278,8 +278,12 @@ void OGL_InitExtensions()
 	OGL.NV_texture_env_combine4 = isExtensionSupported( "GL_NV_texture_env_combine4" );;
 }
 
+// Rift64: see the texture update in OGL_UpdateStates.
+static bool texturesOwed = false;
+
 void OGL_InitStates()
 {
+	texturesOwed = false;
 #ifndef __GX__
 	glMatrixMode( GL_PROJECTION );
 	glLoadIdentity();
@@ -892,7 +896,6 @@ void OGL_UpdateStates()
 	// Clear the flags now and remember that the textures are owed; a
 	// combiner change (the only way a texture can start being used) then
 	// loads them.
-	static bool texturesOwed = false;
 	const bool texturesChanged = (gSP.changed & CHANGED_TEXTURE) || (gDP.changed & CHANGED_TILE) || (gDP.changed & CHANGED_TMEM);
 	const bool combinerChanged = (gDP.changed & CHANGED_COMBINE) || (gDP.changed & CHANGED_CYCLETYPE);
 	if (texturesChanged || (texturesOwed && combinerChanged))
