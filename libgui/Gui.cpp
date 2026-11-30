@@ -45,8 +45,8 @@ Gui::Gui()
 	: screenTitle("Rift64"), screenHasBack(false), fade(9)
 {
 	menuLogo = new Logo();
-	menuLogo->setLocation(162.0, 154.0, -130.0);
-	menuLogo->setSize(1.85f);
+	menuLogo->setLocation(164.0, 151.0, -130.0);
+	menuLogo->setSize(2.1f);
 	menuLogo->setVisible(true);
 }
 
@@ -180,21 +180,39 @@ void Gui::drawBackground()
 
 void Gui::drawPrompts(bool hasBack)
 {
-	const int selectX = hasBack ? 425 : 512;
-	const int backX = 524;
-	gfx->setTEV(GX_PASSCLR);
-	gfx->enableBlending(true);
-	gfx->fillRoundedRect(selectX, 436, 19, 19, 9, skin::BlueTop, skin::BlueBottom);
-	if (hasBack)
-		gfx->fillRoundedRect(backX, 436, 19, 19, 9, skin::MutedInk, skin::Ink);
+	char selectLabel[] = "Select";
+	char backLabel[] = "Back";
+	const float scale = 0.76f;
+	const int centerY = 445;
+	const int right = 592;
+	const int badgeSize = 18;
+	const int labelGap = 6;
+	const int promptGap = 20;
 
 	IplFont& font = IplFont::getInstance();
+	const int selectWidth = font.getStringWidth(selectLabel, scale);
+	const int backWidth = font.getStringWidth(backLabel, scale);
+	const int backX = right - backWidth - labelGap - badgeSize;
+	const int selectRight = hasBack ? backX - promptGap : right;
+	const int selectX = selectRight - selectWidth - labelGap - badgeSize;
+
+	gfx->setTEV(GX_PASSCLR);
+	gfx->enableBlending(true);
+	gfx->fillRoundedRect(selectX, centerY - badgeSize / 2, badgeSize, badgeSize,
+	                     badgeSize / 2, skin::BlueTop, skin::BlueBottom);
+	if (hasBack)
+		gfx->fillRoundedRect(backX, centerY - badgeSize / 2, badgeSize, badgeSize,
+		                     badgeSize / 2, skin::MutedInk, skin::Ink);
+
 	font.drawInit(skin::White);
-	font.drawString(selectX + 9, 445, "A", 0.64f, true);
-	if (hasBack) font.drawString(backX + 9, 445, "B", 0.64f, true);
+	font.drawString(selectX + badgeSize / 2, centerY, "A", 0.64f, true);
+	if (hasBack)
+		font.drawString(backX + badgeSize / 2, centerY, "B", 0.64f, true);
 	font.drawInit(skin::Ink);
-	font.drawString(selectX + 25, 437, "Select", 0.76f, false);
-	if (hasBack) font.drawString(backX + 25, 437, "Back", 0.76f, false);
+	const int textY = centerY - font.getStringHeight(selectLabel, scale) / 2;
+	font.drawString(selectRight - selectWidth, textY, selectLabel, scale, false);
+	if (hasBack)
+		font.drawString(right - backWidth, textY, backLabel, scale, false);
 }
 
 } //namespace menu 

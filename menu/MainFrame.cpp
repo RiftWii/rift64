@@ -110,7 +110,7 @@ extern BOOL hasLoadedROM;
 
 MainFrame::MainFrame()
 {
-	inputStatusBar = new menu::InputStatusBar(52, 242);
+	inputStatusBar = new menu::InputStatusBar(48, 230);
 	add(inputStatusBar);
 
 	for (int i = 0; i < NUM_MAIN_BUTTONS; i++)

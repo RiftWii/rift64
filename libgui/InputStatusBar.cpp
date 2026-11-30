@@ -65,9 +65,11 @@ extern "C" BOOL flashramWritten;
 void InputStatusBar::drawComponent(Graphics& gfx)
 {
 	const int left = x;
-	const int width = 224;
-	const int iconWidth = 27;
-	const int iconHeight = 36;
+	const int width = 232;
+	const int textLeft = left + 12;
+	const int controllersTop = y + 113;
+	const int iconWidth = 24;
+	const int iconHeight = 32;
 	static Image emptyIcon(ControlEmptyTexture, 48, 64, GX_TF_I4, GX_CLAMP, GX_CLAMP, GX_FALSE);
 	static Image gameCubeIcon(ControlGameCubeTexture, 48, 64, GX_TF_I4, GX_CLAMP, GX_CLAMP, GX_FALSE);
 #ifdef HW_RVL
@@ -76,40 +78,40 @@ void InputStatusBar::drawComponent(Graphics& gfx)
 	static Image classicIcon(ControlClassicTexture, 48, 64, GX_TF_I4, GX_CLAMP, GX_CLAMP, GX_FALSE);
 	static Image wiiUProIcon(ControlWiiUProTexture, 48, 64, GX_TF_I4, GX_CLAMP, GX_CLAMP, GX_FALSE);
 #endif
+	gfx.setTEV(GX_PASSCLR);
+	gfx.enableBlending(true);
+	skin::panel(gfx, left, y, width, 105);
+	skin::panel(gfx, left, controllersTop, width, 73);
+
 	IplFont& font = IplFont::getInstance();
 	font.drawInit(skin::AccentInk);
-	font.drawString(left, y, "CURRENT GAME", 0.65f, false);
-	font.drawString(left, y + 114, "CONTROLLERS", 0.65f, false);
-	gfx.enableScissor(left, y, width, 110);
+	font.drawString(textLeft, y + 9, "CURRENT GAME", 0.65f, false);
+	font.drawString(textLeft, controllersTop + 5, "CONTROLLERS", 0.65f, false);
+
 	char buffer[51];
-	int textY = y + 22;
-	if(!hasLoadedROM)
+	font.drawInit(skin::Ink);
+	if (!hasLoadedROM)
 	{
-		font.drawInit(skin::Ink);
-		sprintf(buffer,"No ROM loaded");
-		IplFont::getInstance().drawString(left, (int) textY, buffer, 0.8, false);
+		font.drawString(textLeft, y + 39, "No ROM loaded", 0.8f, false);
 	}
 	else
 	{
-		font.drawInit(skin::Ink);
+		const float titleScale = 0.8f;
+		const int textWidth = width - 2 * (textLeft - left);
 		snprintf(buffer, sizeof(buffer), "%s", ROM_SETTINGS.goodname);
-		textY += 20*IplFont::getInstance().drawStringWrap(left, (int) textY, buffer, 0.8, false, width, 20);
-		countrycodestring(ROM_HEADER.Country_code&0xFF, buffer);
-		textY += 13;
-		IplFont::getInstance().drawString(left, (int) textY, buffer, 0.7, false);
+		const int nameWidth = font.getStringWidth(buffer, titleScale);
+		const float fittedScale = nameWidth > textWidth ? titleScale * textWidth / nameWidth : titleScale;
+		font.drawString(textLeft, y + 29, buffer, fittedScale, false);
+
+		countrycodestring(ROM_HEADER.Country_code & 0xFF, buffer);
+		font.drawString(textLeft, y + 53, buffer, 0.7f, false);
+		const char* saveStatus = "Nothing to save";
 		if (autoSave)
-			sprintf(buffer,"Autosave enabled");
-		else if (!flashramWritten && !sramWritten && !eepromWritten && !mempakWritten)
-			sprintf(buffer,"Nothing to save");
-		else
-			sprintf(buffer,"Game needs saving");
-		textY += 25;
-		IplFont::getInstance().drawString(left, (int) textY, buffer, 0.7, false);
+			saveStatus = "Autosave enabled";
+		else if (flashramWritten || sramWritten || eepromWritten || mempakWritten)
+			saveStatus = "Game needs saving";
+		font.drawString(textLeft, y + 74, saveStatus, 0.7f, false);
 	}
-	gfx.disableScissor();
-	gfx.setTEV(GX_PASSCLR);
-	gfx.enableBlending(true);
-	skin::panel(gfx, left, y + 128, width, 59);
 
 	// Refresh the same controller assignments used when play resumes.
 	for (int i = 0; i < 4; i++)
@@ -196,15 +198,15 @@ void InputStatusBar::drawComponent(Graphics& gfx)
 		default:
 			break;
 		}
-		const int center = left + 28 + 56 * i;
+		const int center = left + width * (2 * i + 1) / 8;
 		gfx.setTEV(GX_MODULATE);
 		gfx.setColor(connected ? skin::PlayerInk[i] : skin::MutedInk);
 		icon->activateImage(GX_TEXMAP0);
-		gfx.drawImage(0, center - iconWidth / 2, y + 129, iconWidth, iconHeight, 0, 1, 0, 1);
+		gfx.drawImage(0, center - iconWidth / 2, controllersTop + 20, iconWidth, iconHeight, 0, 1, 0, 1);
 
 		font.drawInit(skin::PlayerInk[i]);
 		snprintf(buffer, sizeof(buffer), "P%d", i + 1);
-		font.drawString(center, y + 174, buffer, 0.68f, true);
+		font.drawString(center, controllersTop + 61, buffer, 0.68f, true);
 	}
 }
 
