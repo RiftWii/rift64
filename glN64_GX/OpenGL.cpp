@@ -1228,6 +1228,26 @@ void OGL_AddTriangle( SPVertex *vertices, int v0, int v1, int v2 )
 	int CntTriProj, CntTriProjW, CntTriOther, CntTriNear, CntTriPolyOffset;
 #endif
 
+#ifdef __GX__
+static inline u32 OGL_PackTriangleColor(const GLVertex &vertex)
+{
+	u32 rgba;
+	const float *color = &vertex.color.r;
+
+	// Load two pairs of floats with GQR0 and quantize with GQR2, the same
+	// unsigned 8-bit format and scale as GXcastf32u8. Write the pairs to RAM
+	// so the FIFO still receives one ordinary word store per color.
+	__asm__(
+		"psq_l 0, 0(%1), 0, 0\n\t"
+		"psq_l 1, 8(%1), 0, 0\n\t"
+		"psq_st 0, 0(%2), 0, 2\n\t"
+		"psq_st 1, 2(%2), 0, 2"
+		: "=m"(rgba) : "b"(color), "b"(&rgba), "m"(vertex.color)
+		: "fr0", "fr1");
+	return rgba;
+}
+#endif
+
 void OGL_DrawTriangles()
 {
 	if (OGL.usePolygonStipple && (gDP.otherMode.alphaCompare == G_AC_DITHER) && !(gDP.otherMode.alphaCvgSel))
@@ -1243,7 +1263,6 @@ void OGL_DrawTriangles()
 #ifndef __GX__
 	glDrawArrays( GL_TRIANGLES, 0, OGL.numVertices );
 #else // !__GX__
-	GXColor GXcol;
 	float invW;
 
 #ifdef GLN64_SDLOG
@@ -1292,23 +1311,16 @@ void OGL_DrawTriangles()
 			invW = (OGL.vertices[i].w != 0) ? 1/OGL.vertices[i].w : 0.0f;
 			GX_Position3f32( OGL.vertices[i].x*invW, OGL.vertices[i].y*invW, OGL.vertices[i].z*invW );
 		}
-		GXcol.r = GXcastf32u8(OGL.vertices[i].color.r);
-		GXcol.g = GXcastf32u8(OGL.vertices[i].color.g);
-		GXcol.b = GXcastf32u8(OGL.vertices[i].color.b);
-		GXcol.a = GXcastf32u8(OGL.vertices[i].color.a);
-		// The Wii is big-endian. Submit the same RGBA8 FIFO bytes in one
-		// word store instead of four individual byte stores per vertex.
-		u32 rgba;
-		memcpy(&rgba, &GXcol, sizeof(rgba));
+		const u32 rgba = OGL_PackTriangleColor(OGL.vertices[i]);
 		GX_Color1u32(rgba);
-//		if (combiner.usesT0) GX_TexCoord2f32(OGL.vertices[i].s0,OGL.vertices[i].t0);
-//		if (combiner.usesT1) GX_TexCoord2f32(OGL.vertices[i].s1,OGL.vertices[i].t1);
 		if (combiner.usesT0) GX_TexCoord2f32(OGL.vertices[i].s0,OGL.vertices[i].t0);
 		else GX_TexCoord2f32(0.0f,0.0f);
 		if (combiner.usesT1) GX_TexCoord2f32(OGL.vertices[i].s1,OGL.vertices[i].t1);
 		else GX_TexCoord2f32(0.0f,0.0f);
 		GX_TexCoord2f32(0.0f,0.0f);
 #ifdef GLN64_SDLOG
+		GXColor GXcol;
+		memcpy(&GXcol, &rgba, sizeof(GXcol));
 		sprintf(txtbuffer," Vert%d: Pos x = %.2f, y = %.2f, z = %.2f, w = %.2f, RGBA = %d, %d, %d, %d, VertCol RGBA = %.2f, %.2f, %.2f, %.2f\n", i, OGL.vertices[i].x/OGL.vertices[i].w, OGL.vertices[i].y/OGL.vertices[i].w, OGL.vertices[i].z/OGL.vertices[i].w, OGL.vertices[i].w, GXcol.r, GXcol.g, GXcol.b, GXcol.a, OGL.vertices[i].color.r, OGL.vertices[i].color.g, OGL.vertices[i].color.b, OGL.vertices[i].color.a);
 		DEBUG_print(txtbuffer,DBG_SDGECKOPRINT);
 #endif // GLN64_SDLOG
