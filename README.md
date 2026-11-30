@@ -1,64 +1,88 @@
 # Rift64
 
-Rift64 plays Nintendo 64 games on the Wii (and a Wii U in Wii mode). It is
-the N64 emulator that [RiftWii](https://github.com/KakarottoCake/Riftwii)
-lists your N64 games with and starts them in, and it also runs on its own
-from the Homebrew Channel.
+A fast Nintendo 64 emulator for the Wii and the Wii U's Wii mode. It's the
+emulator [RiftWii](https://github.com/KakarottoCake/Riftwii) starts your N64
+games in, and it also runs on its own from the Homebrew Channel.
 
-It is built on [not64](https://github.com/extremscorner/not64) by Extrems,
-which comes from Wii64 / Cube64 (tehpola, sepp256, emu_kidid and the Wii64
-team) and Mupen64.
+<p align="center"><img src="docs/screenshots/main.png" width="640" alt="Rift64's main menu with a game loaded"></p>
 
-## What Rift64 adds
+## Get started
 
-- Speed: 3D lighting is worked out only for the points a triangle really
-  uses, hidden triangles are dropped early (as the N64 does), vertices and
-  colours use the Wii CPU's paired maths, and the recompiler skips idle
-  loops and runs more instructions directly instead of falling back to the
-  slow path.
-- Newer N64 graphics code (F3DZEX, F3DEX3) used by Ocarina of Time,
-  Majora's Mask and many modern ROM hacks.
-- Large ROMs stream from the SD card or USB drive, so big hacks fit.
-- Per-game timing and save-type settings, built in.
-- A restyled menu, controller mapping from a drop-down, and a Return to
-  RiftWii button. Games RiftWii starts go straight back to RiftWii when
-  you quit.
-
-## Installing
-
-1. Download `Rift64-Wii-Latest.zip` from the
-   [releases](https://github.com/RiftWii/not64/releases) (or install Rift64
-   from the Rift Store in RiftWii).
+1. Download **Rift64-Wii-Latest.zip** from the
+   [latest release](https://github.com/RiftWii/rift64/releases/latest), or
+   install Rift64 from the Rift Store in RiftWii.
 2. Extract it to the root of your SD card.
-3. Put your games (`.z64`, `.n64`, `.v64`) in `sd:/rift64/roms` (or
-   `usb:/rift64/roms`). Saves go in `sd:/rift64/saves`.
+3. Put your games (`.z64`, `.n64` or `.v64`) in `rift64/roms` on the SD
+   card or USB drive.
 
-`Rift64-Wii-Profile.zip` is a test build that writes a speed report to
-`rift64/profile.txt`; you only need it if you are helping test speed.
+## Play a game
 
-## Building
+1. Choose **Load ROM**, then **Load from SD** (or **Load from FAT** for a
+   USB drive), and pick your game.
+2. Choose **Play Game**.
+3. To get back to the menu, press the menu combo:
+
+   | Controller | Menu combo |
+   | --- | --- |
+   | GameCube controller | X + Y |
+   | Classic Controller | Home |
+   | Wii Remote and Nunchuk | 1 + 2 |
+
+Your game saves itself when you go back to the menu. **Current ROM** has
+save states, a restart button and this game's own settings.
+
+From RiftWii, just pick an N64 game: it opens in Rift64 and goes back to
+RiftWii when you quit. **Return to RiftWii** on the main menu does the same.
+
+<p align="center">
+  <img src="docs/screenshots/games.png" width="400" alt="Choosing a game">
+  <img src="docs/screenshots/current-rom.png" width="400" alt="The Current ROM screen">
+</p>
+
+## Change your buttons
+
+Go to **Settings > Input > Configure Buttons**. Press any N64 button on the
+screen and pick what it should be from the list. **Next Pad** switches
+controllers. Press **Save** to keep the layout in a slot, then **Save
+Configuration** on the Input tab so it's still there next time.
+
+<p align="center">
+  <img src="docs/screenshots/buttons.png" width="400" alt="The button mapping screen">
+  <img src="docs/screenshots/buttons-dropdown.png" width="400" alt="Picking a button from the list">
+</p>
+
+## Settings worth knowing
+
+- **General > CPU Emulator:** keep it on **Recompiler** (fast). Use
+  **Interpreter** only if a game won't start.
+- **General > Save Settings:** keeps your settings for next time.
+- **Saves:** turn automatic saving off, or copy and delete saves.
+
+<p align="center"><img src="docs/screenshots/settings.png" width="400" alt="The Settings screen"></p>
+
+## Help us test speed
+
+**Rift64-Wii-Profile.zip** (on the same release) is a test build that writes
+a speed report to `rift64/profile.txt`. Play for 15 seconds or more, go back
+to the menu, and send us the file with the game's name.
+
+## Build it yourself
 
 You need devkitPro's devkitPPC and libogc2 with its libfat.
 
 ```sh
 make -f Makefile.rift64 -j8                    # rift64.dol
-make -f Makefile.rift64 clean
-make -f Makefile.rift64 -j8 RIFT64_PROFILE=1   # the speed-report build
+make -f Makefile.rift64 clean                  # after you change a header
+make -f Makefile.rift64 -j8 RIFT64_PROFILE=1   # the speed-test build
 ```
 
-The Makefile does not track header changes; run `make -f Makefile.rift64
-clean` after editing a header.
+## License and credits
 
-## License
-
-Rift64 as a whole is free software under the GNU General Public License,
-version 3 or later (see [LICENSE](LICENSE)). Most of the code comes from
-Wii64 and Mupen64 under "GPL version 2 or (at your option) any later
-version" ([LICENCE.TXT](LICENCE.TXT) has that text); a few Rift64 files are
-GPL-3.0-or-later only, so the combined program is GPL-3.0-or-later. Each
-file's header says which applies.
-
-The old Wii64 readme is kept in [README](README). Wii64/Cube64 and their
-logos are trademarks of Team Wii64; Rift64 does not use them.
+Rift64 is free software under the GNU GPL, version 3 or later
+([LICENSE](LICENSE)). It's built on [not64](https://github.com/extremscorner/not64)
+by Extrems, which comes from Wii64 / Cube64 (tehpola, sepp256, emu_kidid and
+the Wii64 team) and Mupen64. Most of their code is "GPL version 2 or any
+later version" ([LICENCE.TXT](LICENCE.TXT)); each file's header says which
+applies. The old Wii64 readme is in [README](README).
 
 Rift64 includes no games and no Nintendo files.
