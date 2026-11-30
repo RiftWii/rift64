@@ -118,6 +118,42 @@ static void SelectMicrocode(u32 type, u8 flags)
 	ModernF3D_Init(type, flags);
 }
 
+static void CheckClassicStarRoadVertexBatch()
+{
+	// This Beta B batch loads 54 vertices at slot 5, with an exclusive
+	// end of 59. Rejecting it at 56 leaves even slots 5, 6 and 8 stale.
+	SelectMicrocode(F3DEX3, ModernBetaB | ModernLegacyVertices | ModernNoOcclusion);
+	gSP.geometryMode = 0;
+	gSPSegment(7, 0x400);
+	triangles.clear();
+	const u32 positions[][2] = {
+		{0xe7fa08ea, 0x094c0000}, // Slot 5
+		{0xe7fa08b8, 0x0a310000}, // Slot 6
+		{0xe7fa087c, 0x09b90000}, // Slot 8
+		{0xe7fa0804, 0x097e0000}, // Slot 9
+	};
+	const u32 slots[] = {5, 6, 8, 9};
+	for (u32 i = 0; i < sizeof(slots) / sizeof(*slots); ++i)
+	{
+		const u32 address = 0x400 + (slots[i] - 5) * 16;
+		StoreWord(address, positions[i][0]);
+		StoreWord(address + 4, positions[i][1]);
+		gSP.vertices[slots[i]].x = 1;
+	}
+	StoreWord(0x400 + (58 - 5) * 16, 0x24680000);
+
+	// Only the DMA offset is relocated into the test RDRAM.
+	const u32 commands[] = {0x01036076, 0x07000000, 0x060a0c10, 0x00120a10};
+	Run(commands, sizeof(commands) / sizeof(*commands), sizeof(commands));
+	assert(triangles.size() == 2);
+	assert(triangles[0] == 0x050608 && triangles[1] == 0x090508);
+	assert(gSP.vertices[5].x == -6150 && gSP.vertices[5].y == 2282 && gSP.vertices[5].z == 2380);
+	assert(gSP.vertices[6].x == -6150 && gSP.vertices[6].y == 2232 && gSP.vertices[6].z == 2609);
+	assert(gSP.vertices[8].x == -6150 && gSP.vertices[8].y == 2172 && gSP.vertices[8].z == 2489);
+	assert(gSP.vertices[9].x == -6150 && gSP.vertices[9].y == 2052 && gSP.vertices[9].z == 2430);
+	assert(gSP.vertices[58].x == 0x2468);
+}
+
 int main()
 {
 	char identifier[400] = {};
@@ -185,5 +221,6 @@ int main()
 	Run(zelda, sizeof(zelda) / sizeof(*zelda), sizeof(zelda));
 	assert(gSP.vertices[0].r > 0.99f && gSP.vertices[0].g == 0);
 	Run(branch, sizeof(branch) / sizeof(*branch), 0x40);
+	CheckClassicStarRoadVertexBatch();
 	std::puts("Modern F3D display lists passed");
 }

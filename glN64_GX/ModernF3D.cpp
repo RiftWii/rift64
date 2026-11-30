@@ -265,8 +265,8 @@ static u32 VertexLimit()
 {
 	if (!dex3)
 		return 32;
-	// Some Beta B builds use slots above the published 56-vertex limit.
-	// Accept the six-bit index range in HLE for those display lists.
+	// Star Road Classic's Beta B lists load through slot 58. Rejecting
+	// the whole batch would leave stale vertices even below slot 56.
 	return (commandFlags & ModernBetaB) ? 64 : 56;
 }
 
