@@ -157,6 +157,9 @@ static void unlink_func(PowerPC_func* func){
 }
 
 static void free_func(PowerPC_func* func, unsigned int addr){
+#ifdef DYNA_INDIRECT_CACHE_SIZE
+	dyna_clear_indirect_cache();
+#endif
 	// Free the code associated with the func
 	__lwp_heap_free(cache, func->code);
 	MetaCache_Free(func->code_addr);
@@ -246,6 +249,9 @@ void RecompCache_Alloc(unsigned int size, unsigned int address, PowerPC_func* fu
 }
 
 void RecompCache_Realloc(PowerPC_func* func, unsigned int new_size){
+#ifdef DYNA_INDIRECT_CACHE_SIZE
+	dyna_clear_indirect_cache();
+#endif
 	// There should be no need for the code to be preserved
 	__lwp_heap_free(cache, func->code);
 	func->code = __lwp_heap_allocate(cache, new_size);

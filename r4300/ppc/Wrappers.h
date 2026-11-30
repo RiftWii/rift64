@@ -31,6 +31,21 @@
 
 #define DYNAOFF_LR     12
 
+#if defined(RIFT64) && defined(WII) && !defined(COMPARE_CORE)
+#define DYNA_INDIRECT_CACHE_BITS 9
+#define DYNA_INDIRECT_CACHE_SIZE (1u << DYNA_INDIRECT_CACHE_BITS)
+
+typedef struct {
+	unsigned int address;
+	PowerPC_func* func;
+	PowerPC_instr* code;
+	unsigned int padding;
+} DynaIndirectEntry;
+
+extern DynaIndirectEntry dynaIndirectCache[DYNA_INDIRECT_CACHE_SIZE];
+void dyna_clear_indirect_cache(void);
+#endif
+
 /* Rift64: "i" instead of "U": GCC 16 can move the address into a
  * register after optimising, which "U" rejects. The symbols still have
  * to be in the small-data area: each one is pinned with a section attribute. */

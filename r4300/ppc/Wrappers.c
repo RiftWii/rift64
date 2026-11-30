@@ -21,6 +21,7 @@
 **/
 
 #include <stdlib.h>
+#include <string.h>
 #include "../../gui/DEBUG.h"
 #include "../Invalid_Code.h"
 #include "../ARAM-blocks.h"
@@ -47,6 +48,14 @@ int noCheckInterrupt __attribute__((section(".sbss"))) = 0;
 
 static PowerPC_instr* link_branch = NULL;
 static PowerPC_func* last_func;
+
+#ifdef DYNA_INDIRECT_CACHE_SIZE
+DynaIndirectEntry dynaIndirectCache[DYNA_INDIRECT_CACHE_SIZE];
+
+void dyna_clear_indirect_cache(void){
+	memset(dynaIndirectCache, 0, sizeof(dynaIndirectCache));
+}
+#endif
 
 /* Recompiled code stack frame:
  *  $sp+12  |
@@ -91,6 +100,9 @@ inline unsigned int dyna_run(PowerPC_func* func, PowerPC_instr* code){
 }
 
 void dynarec(unsigned int address){
+#ifdef DYNA_INDIRECT_CACHE_SIZE
+	dyna_clear_indirect_cache();
+#endif
 	while(!stop){
 		refresh_stat();
 		
@@ -169,6 +181,14 @@ void dynarec(unsigned int address){
 		if(link_branch && !func_was_freed(last_func))
 			RecompCache_Link(last_func, link_branch, func, code);
 		clear_freed_funcs();
+
+#ifdef DYNA_INDIRECT_CACHE_SIZE
+		// Translated addresses must still go through the TLB on every dispatch.
+		if ((address & 0xc0000000) == 0x80000000) {
+			unsigned int slot = (address >> 2) & (DYNA_INDIRECT_CACHE_SIZE - 1);
+			dynaIndirectCache[slot] = (DynaIndirectEntry){address, func, code, 0};
+		}
+#endif
 		
 		RIFT_PROFILE_BEGIN(runStart);
 		interp_addr = address = dyna_run(func, code);

@@ -33,6 +33,7 @@
 #include "Wrappers.h"
 #include "../Recomp-Cache.h"
 #include "../../gc_memory/memory.h"
+#include "../../gc_memory/MEM2.h"
 #include <math.h>
 #include <stdint.h>
 
@@ -2575,7 +2576,11 @@ static int JR(MIPS_instr mips){
 	GEN_LI(ppc, R4, 1);
 	set_next_dst(ppc);
 #endif
+#ifdef DYNA_INDIRECT_CACHE_SIZE
+	genUpdateCount(1);
+#else
 	genUpdateCount(0);
+#endif
 
 	invalidateRegisters();
 
@@ -2619,7 +2624,11 @@ static int JALR(MIPS_instr mips){
 	GEN_LI(ppc, R4, 1);
 	set_next_dst(ppc);
 #endif
+#ifdef DYNA_INDIRECT_CACHE_SIZE
+	genUpdateCount(1);
+#else
 	genUpdateCount(0);
+#endif
 
 	// Set LR to next instruction
 	int rd = mapRegisterNew( MIPS_GET_RD(mips), 1 );
@@ -5414,6 +5423,80 @@ static void genCallInterp(MIPS_instr mips){
 	if(mips_is_jump(mips)) delaySlotNext = 2;
 }
 
+#ifdef DYNA_INDIRECT_CACHE_SIZE
+static void genIndirectJump(void){
+	PowerPC_instr ppc;
+	_Static_assert(sizeof(DynaIndirectEntry) == 16, "indirect cache entry stride");
+
+	// R3 contains the guest target. Any miss returns it to the trampoline.
+	GEN_BLELR(ppc, CR3, 0);
+	set_next_dst(ppc);
+	GEN_CMPI(ppc, CR0, R3, 0);
+	set_next_dst(ppc);
+	GEN_BGE(ppc, CR0, 1, 0, 0);
+	// Patch this branch to the common return below. Zero marks an empty slot.
+	PowerPC_instr* emptyTarget = get_curr_dst();
+	set_next_dst(ppc);
+
+	GEN_LIS(ppc, R5, extractUpper16(dynaIndirectCache));
+	set_next_dst(ppc);
+	GEN_ADDI(ppc, R5, R5, extractLower16(dynaIndirectCache));
+	set_next_dst(ppc);
+	// The slot is (guest PC >> 2) modulo the table size, times 16.
+	GEN_RLWINM(ppc, R2, R3, 2, 28 - DYNA_INDIRECT_CACHE_BITS, 27);
+	set_next_dst(ppc);
+	GEN_LWZUX(ppc, R4, R5, R2);
+	set_next_dst(ppc);
+	GEN_CMP(ppc, CR0, R3, R4);
+	set_next_dst(ppc);
+	GEN_BNELR(ppc, CR0, 0);
+	set_next_dst(ppc);
+
+	// Preserve the trampoline's invalidation check for both direct aliases.
+	GEN_LIS(ppc, R6, extractUpper16(INVCODE_LO));
+	set_next_dst(ppc);
+	GEN_ADDI(ppc, R6, R6, extractLower16(INVCODE_LO));
+	set_next_dst(ppc);
+	GEN_SRWI(ppc, R4, R3, 12);
+	set_next_dst(ppc);
+	GEN_LBZX(ppc, R0, R6, R4);
+	set_next_dst(ppc);
+	GEN_XORIS(ppc, R4, R4, 2);
+	set_next_dst(ppc);
+	GEN_LBZX(ppc, R2, R6, R4);
+	set_next_dst(ppc);
+	GEN_OR(ppc, R0, R0, R2);
+	set_next_dst(ppc);
+	GEN_CMPI(ppc, CR0, R0, 0);
+	set_next_dst(ppc);
+	GEN_BNELR(ppc, CR0, 0);
+	set_next_dst(ppc);
+
+	GEN_LWZ(ppc, DYNAREG_FUNC, offsetof(DynaIndirectEntry, func), R5);
+	set_next_dst(ppc);
+	GEN_LWZ(ppc, R2, offsetof(DynaIndirectEntry, code), R5);
+	set_next_dst(ppc);
+	GEN_MTCTR(ppc, R2);
+	set_next_dst(ppc);
+	GEN_STW(ppc, R3, SDAREL(last_addr), R13);
+	set_next_dst(ppc);
+
+	GEN_LWZ(ppc, R2, SDAREL(nextLRU), R13);
+	set_next_dst(ppc);
+	GEN_STW(ppc, R2, offsetof(PowerPC_func, lru), DYNAREG_FUNC);
+	set_next_dst(ppc);
+	GEN_ADDI(ppc, R0, R2, 1);
+	set_next_dst(ppc);
+	GEN_STW(ppc, R0, SDAREL(nextLRU), R13);
+	set_next_dst(ppc);
+	GEN_BCTR(ppc);
+	set_next_dst(ppc);
+
+	GEN_BGE(ppc, CR0, get_curr_dst() - emptyTarget, 0, 0);
+	*emptyTarget = ppc;
+}
+#endif
+
 static void genJumpTo(unsigned int loc, unsigned int type){
 	PowerPC_instr ppc = NEW_PPC_INSTR();
 
@@ -5421,6 +5504,9 @@ static void genJumpTo(unsigned int loc, unsigned int type){
 		// Load the register as the return value
 		GEN_LWZ(ppc, R3, loc, R13);
 		set_next_dst(ppc);
+#ifdef DYNA_INDIRECT_CACHE_SIZE
+		genIndirectJump();
+#endif
 		GEN_BLR(ppc, 0);
 		set_next_dst(ppc);
 	} else {
