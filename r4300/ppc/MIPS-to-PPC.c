@@ -34,6 +34,10 @@
 #include "../Recomp-Cache.h"
 #include "../../gc_memory/memory.h"
 #include "../../gc_memory/MEM2.h"
+#include "../../main/rift64_gamedb.h"
+#ifdef RIFT64
+#include "../../main/rom.h"
+#endif
 #include <math.h>
 #include <stdint.h>
 
@@ -176,12 +180,54 @@ static void genCmpi64(int cr, int _ra, short immed){
 }
 
 typedef enum { NONE=0, EQ, NE, LT, GT, LE, GE } condition;
+
+#if defined(RIFT64) && !defined(COMPARE_CORE)
+static const Rift64IdleLoop* schedulerIdleLoop(MIPS_instr mips){
+	const Rift64IdleLoop* idle = rift64_gamedb_idle_loop(
+		ROM_HEADER.CRC1, ROM_HEADER.CRC2, get_src_pc(), mips);
+	if (!idle || peek_next_src() != MIPS_NOP)
+		return NULL;
+
+	unsigned int target = get_src_pc() + 4 + (short)MIPS_GET_SIMMED(mips) * 4;
+	unsigned int index = (target & 0x1fffffff) >> 2;
+	if (rdram[index] != idle->yieldOpcode || rdram[index + 1] != MIPS_NOP)
+		return NULL;
+	return idle;
+}
+
+static void genSchedulerIdle(const Rift64IdleLoop* idle, int nbo, int bi){
+	PowerPC_instr ppc;
+	PowerPC_instr* skip = get_curr_dst();
+	set_next_dst(PPC_NOP);
+
+	GEN_LIS(ppc, R3, idle->runQueue >> 16);
+	set_next_dst(ppc);
+	GEN_ORI(ppc, R3, R3, idle->runQueue);
+	set_next_dst(ppc);
+	GEN_LIS(ppc, R4, idle->queueTail >> 16);
+	set_next_dst(ppc);
+	GEN_ORI(ppc, R4, R4, idle->queueTail);
+	set_next_dst(ppc);
+	GEN_B(ppc, add_jump((int)dyna_skip_scheduler_idle, 1, 1), 0, 1);
+	set_next_dst(ppc);
+	GEN_LWZ(ppc, R0, DYNAOFF_LR, R1);
+	set_next_dst(ppc);
+	GEN_MTLR(ppc, R0);
+	set_next_dst(ppc);
+
+	// The helper leaves the event in the future and preserves CR3/CR4.
+	GEN_BC(ppc, get_curr_dst() - skip, 0, 0, nbo, bi);
+	*skip = ppc;
+}
+#endif
+
 // Branch a certain offset (possibly conditionally, linking, or likely)
 //   offset: N64 instructions from current N64 instruction to branch
 //   cond: type of branch to execute depending on cr 7
 //   link: if nonzero, branch and link
 //   likely: if nonzero, the delay slot will only be executed when cond is true
-static int branch(short offset, condition cond, int link, int likely){
+static int branchWithIdle(short offset, condition cond, int link, int likely,
+                          const Rift64IdleLoop* idle){
 	PowerPC_instr ppc;
 	int likely_id;
 	// Condition codes for bc (and their negations)
@@ -253,6 +299,10 @@ static int branch(short offset, condition cond, int link, int likely){
 #endif
 
 	genUpdateCount(1); // Sets cr3 to (next_interupt ? Count)
+#if defined(RIFT64) && !defined(COMPARE_CORE)
+	if (idle)
+		genSchedulerIdle(idle, nbo, bi);
+#endif
 
 #ifndef INTERPRET_BRANCH
 	// If we're jumping out, we need to trampoline using genJumpTo
@@ -338,6 +388,10 @@ static int branch(short offset, condition cond, int link, int likely){
 #endif
 }
 
+
+static int branch(short offset, condition cond, int link, int likely){
+	return branchWithIdle(offset, cond, link, likely, NULL);
+}
 
 static int (*gen_ops[64])(MIPS_instr);
 
@@ -509,7 +563,11 @@ static int BEQ(MIPS_instr mips){
 
 	genCmp64(CR4, MIPS_GET_RA(mips), MIPS_GET_RB(mips));
 
+#if defined(RIFT64) && !defined(COMPARE_CORE)
+	return branchWithIdle(MIPS_GET_SIMMED(mips), EQ, 0, 0, schedulerIdleLoop(mips));
+#else
 	return branch(MIPS_GET_SIMMED(mips), EQ, 0, 0);
+#endif
 }
 
 static int BNE(MIPS_instr mips){

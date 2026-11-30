@@ -25,6 +25,15 @@ typedef struct {
 	unsigned char countPerOp;  // 0: the player's setting
 } Rift64GameEntry;
 
+typedef struct {
+	unsigned int crc1, crc2;
+	unsigned int branchPc, branchOpcode, yieldOpcode;
+	unsigned int runQueue, queueTail;
+} Rift64IdleLoop;
+
+const Rift64IdleLoop* rift64_gamedb_idle_loop(unsigned int crc1, unsigned int crc2,
+                                              unsigned int pc, unsigned int opcode);
+
 extern const Rift64GameEntry rift64_gamedb[];
 extern const unsigned int rift64_gamedb_count;
 

@@ -256,6 +256,48 @@ unsigned int dyna_check_cop1_unusable(unsigned int pc, int isDelaySlot){
 	return interp_addr;
 }
 
+#ifdef RIFT64
+static const unsigned long* schedulerThread(unsigned int address){
+	unsigned int offset = address - 0x80000000;
+	if ((offset & 3) || offset > sizeof(rdram) - 2 * sizeof(rdram[0]))
+		return NULL;
+	return &rdram[offset / sizeof(rdram[0])];
+}
+
+void dyna_skip_scheduler_idle(unsigned int queue, unsigned int tail){
+	if (stop || skip_jump || (Status & 7) != 1 ||
+	    (Status & Cause & 0xff00) || next_interupt <= Count)
+		return;
+	if ((Status & 0x400) && (MI_register.mi_intr_reg & MI_register.mi_intr_mask_reg))
+		return;
+
+	// Libultra inserts the yielding thread ahead of lower priorities and
+	// behind equal priorities. Skip only when it would run again immediately.
+	unsigned int queueIndex = (queue & 0x1fffffff) >> 2;
+	unsigned int ready = rdram[queueIndex];
+	if (ready == tail) {
+		const unsigned long* sentinel = schedulerThread(tail);
+		if (!sentinel || sentinel[0] != 0 || sentinel[1] != 0xffffffff)
+			return;
+	} else {
+		// These libultra builds place __osRunningThread two words after
+		// __osRunQueue. OSThread's second word is the signed priority.
+		const unsigned long* head = schedulerThread(ready);
+		const unsigned long* running = schedulerThread(rdram[queueIndex + 2]);
+		if (!head || !running || (long)head[1] >= (long)running[1])
+			return;
+	}
+
+	// Keep Count on its original instruction phase. Resume normal
+	// execution before the event so the usual check delivers it.
+	unsigned long ticks = next_interupt - Count;
+	if (ticks < 0x80000000) {
+		--ticks;
+		Count += ticks - ticks % count_per_op_game;
+	}
+}
+#endif
+
 void invalidate_func(unsigned int addr){
 	if(!invalid_code_get(addr>>12)){
 		PowerPC_block* block = blocks_get(addr>>12);
