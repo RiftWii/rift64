@@ -3160,9 +3160,32 @@ static int DSRAV(MIPS_instr mips){
 #endif
 }
 
-static int DMULT(MIPS_instr mips){
+#if defined(RIFT64) && !defined(COMPARE_CORE)
+static int genDoubleMultiply(MIPS_instr mips, int signedMultiply){
 	PowerPC_instr ppc;
-#if defined(INTERPRET_DW) || defined(INTERPRET_DMULT)
+	flushRegisters();
+	reset_code_addr();
+
+	GEN_LI(ppc, R3, MIPS_GET_RS(mips));
+	set_next_dst(ppc);
+	GEN_LI(ppc, R4, MIPS_GET_RT(mips));
+	set_next_dst(ppc);
+	GEN_LI(ppc, R5, signedMultiply);
+	set_next_dst(ppc);
+	GEN_B(ppc, add_jump((int)dyna_double_multiply, 1, 1), 0, 1);
+	set_next_dst(ppc);
+	GEN_LWZ(ppc, R0, DYNAOFF_LR, R1);
+	set_next_dst(ppc);
+	GEN_MTLR(ppc, R0);
+	set_next_dst(ppc);
+	return CONVERT_SUCCESS;
+}
+#endif
+
+static int DMULT(MIPS_instr mips){
+#if defined(RIFT64) && !defined(COMPARE_CORE)
+	return genDoubleMultiply(mips, 1);
+#elif defined(INTERPRET_DW) || defined(INTERPRET_DMULT)
 	genCallInterp(mips);
 	return INTERPRETED;
 #else // INTERPRET_DW || INTERPRET_DMULT
@@ -3172,8 +3195,9 @@ static int DMULT(MIPS_instr mips){
 }
 
 static int DMULTU(MIPS_instr mips){
-	PowerPC_instr ppc;
-#if defined(INTERPRET_DW) || defined(INTERPRET_DMULTU)
+#if defined(RIFT64) && !defined(COMPARE_CORE)
+	return genDoubleMultiply(mips, 0);
+#elif defined(INTERPRET_DW) || defined(INTERPRET_DMULTU)
 	genCallInterp(mips);
 	return INTERPRETED;
 #else // INTERPRET_DW || INTERPRET_DMULTU

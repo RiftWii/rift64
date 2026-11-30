@@ -21,6 +21,7 @@
 **/
 
 #include <stdlib.h>
+#include <stdint.h>
 #include <string.h>
 #include "../../gui/DEBUG.h"
 #include "../Invalid_Code.h"
@@ -257,6 +258,40 @@ unsigned int dyna_check_cop1_unusable(unsigned int pc, int isDelaySlot){
 }
 
 #ifdef RIFT64
+void dyna_double_multiply(unsigned int rs, unsigned int rt, int signedMultiply){
+	const uint64_t left = reg[rs];
+	const uint64_t right = reg[rt];
+	const int64_t leftWord = (int32_t)left;
+	const int64_t rightWord = (int32_t)right;
+
+	// Fixed-point code often uses DMULT on two sign-extended words.
+	if (signedMultiply && left == (uint64_t)leftWord && right == (uint64_t)rightWord) {
+		const int64_t product = leftWord * rightWord;
+		lo = product;
+		hi = product < 0 ? -1 : 0;
+		return;
+	}
+
+	const uint64_t lowProduct = (uint64_t)(uint32_t)left * (uint32_t)right;
+	const uint64_t leftCross = (left >> 32) * (uint32_t)right;
+	const uint64_t rightCross = (uint32_t)left * (right >> 32);
+	const uint64_t middle = (lowProduct >> 32) + (uint32_t)leftCross + (uint32_t)rightCross;
+	uint64_t highProduct = (left >> 32) * (right >> 32);
+	highProduct += (leftCross >> 32) + (rightCross >> 32) + (middle >> 32);
+
+	// Each negative operand contributes a subtraction shifted by 64 bits.
+	// The correction therefore affects HI alone.
+	if (signedMultiply) {
+		if (left >> 63)
+			highProduct -= right;
+		if (right >> 63)
+			highProduct -= left;
+	}
+
+	lo = (middle << 32) | (uint32_t)lowProduct;
+	hi = highProduct;
+}
+
 static int canSkipIdle(void){
 	return !stop && !skip_jump && (Status & 7) == 1 &&
 	       !(Status & Cause & 0xff00) && next_interupt > Count &&
