@@ -1735,6 +1735,9 @@ void TextureCache_UpdateBackground()
 	cache.current[0]->shiftScaleT = 1.0f;
 
 	TextureCache_LoadBackground( cache.current[0] );
+#ifdef __GX__
+	GX_InvalidateTexAll();  // see TextureCache_Update
+#endif
 	TextureCache_Index(cache.current[0]);
 	TextureCache_ActivateTexture( 0, cache.current[0] );
 //	TextureCache_ActivateDummy( 0 );
@@ -2019,6 +2022,13 @@ void TextureCache_Update( u32 t )
 		cache.current[t]->shiftScaleT /= (f32)(1 << gSP.textureTile[t]->shiftt);
 
 	TextureCache_Load( cache.current[t] );
+#ifdef __GX__
+	// Rift64: the texture cache reuses freed memory for new textures, and the
+	// Wii's GPU keeps texels it already read in TMEM, keyed by address. Without
+	// this it can draw the old texture that lived there (Dolphin re-reads, so
+	// only a real Wii showed it).
+	GX_InvalidateTexAll();
+#endif
 	TextureCache_Index(cache.current[t]);
 	TextureCache_ActivateTexture( t, cache.current[t] );
 //	TextureCache_ActivateDummy( t );
