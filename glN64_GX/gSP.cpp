@@ -917,7 +917,21 @@ void gSPBranchLessZ( u32 branchdl, u32 vtx, f32 zval )
 		return;
 	}
 
-	if (gSP.vertices[vtx].z <= zval)
+	// Rift64: zval is the vertex's screen depth threshold, 0 to 1023 in
+	// 16.16 fixed point (G_DEPTOZ in the GBI). Compare it with the vertex's
+	// screen depth, not its clip-space z, which made the branch almost
+	// always taken (Kirby 64 picks models by distance this way). A vertex
+	// behind the camera takes the branch, as it did before.
+	if (vtx >= sizeof(gSP.vertices) / sizeof(gSP.vertices[0]))
+		return;
+	const SPVertex &vertex = gSP.vertices[vtx];
+	bool branch = true;
+	if (vertex.w > 0.0f)
+	{
+		const f32 screenDepth = (vertex.z / vertex.w * gSP.viewport.vscale[2] + gSP.viewport.vtrans[2]) * 1024.0f;
+		branch = screenDepth <= zval / 65536.0f;
+	}
+	if (branch)
 		RSP.PC[RSP.PCi] = address;
 
 #ifdef DEBUG
@@ -1266,6 +1280,10 @@ void gSPInsertMatrix( u32 where, u32 num )
 
 void gSPModifyVertex( u32 vtx, u32 where, u32 val )
 {
+	// The index comes from the display list; there are only 80 vertices.
+	if (vtx >= sizeof(gSP.vertices) / sizeof(gSP.vertices[0]))
+		return;
+
 	switch (where)
 	{
 		case G_MWO_POINT_RGBA:
@@ -1504,6 +1522,7 @@ void gSPBgRect1Cyc( u32 bg )
 	gSP.bgImage.format = objScaleBg->imageFmt;
 	gSP.bgImage.size = objScaleBg->imageSiz;
 	gSP.bgImage.palette = objScaleBg->imagePal;
+	const u32 previousTextureMode = gDP.textureMode;
 	gDP.textureMode = TEXTUREMODE_BGIMAGE;
 
 	f32 imageX = _FIXED2FLOAT( objScaleBg->imageX, 5 );
@@ -1528,6 +1547,7 @@ void gSPBgRect1Cyc( u32 bg )
 	//f32 frameS1 = imageX + min( (imageW - imageX) * scaleW, frameW * scaleW );
 	//f32 frameT1 = imageY + min( (imageH - imageY) * scaleH, frameH * scaleH );
 	
+	const u32 previousCycleType = gDP.otherMode.cycleType;
 	gDP.otherMode.cycleType = G_CYC_1CYCLE;
 	gDP.changed |= CHANGED_CYCLETYPE;
 	gSPTexture( 1.0f, 1.0f, 0, 0, TRUE );
@@ -1545,7 +1565,16 @@ void gSPBgRect1Cyc( u32 bg )
 		gDPTextureRectangle( frameX0, frameY1, frameX1 - 1, frameY2 - 1, 0, frameS0, 0, scaleW, scaleH );
 	}
 
-	gDPTextureRectangle( 0, 0, 319, 239, 0, 0, 0, scaleW, scaleH );
+	// Rift64: a leftover call here drew the image a second time over the
+	// whole screen from the top-left corner (Kirby 64's tutorial text showed
+	// twice). The rectangles above cover the frame.
+
+	// Rift64: put back the texture and cycle modes. Left on, the next
+	// rectangles and triangles drew this background image instead of
+	// their own texture until the game loaded another one.
+	gDP.textureMode = previousTextureMode;
+	gDP.otherMode.cycleType = previousCycleType;
+	gDP.changed |= CHANGED_TMEM | CHANGED_CYCLETYPE;
 /*	u32 line = (u32)(frameS1 - frameS0 + 1) << objScaleBg->imageSiz >> 4;
 	u16 loadHeight;
 	if (objScaleBg->imageFmt == G_IM_FMT_CI)
@@ -1586,6 +1615,7 @@ void gSPBgRectCopy( u32 bg )
 	gSP.bgImage.format = objBg->imageFmt;
 	gSP.bgImage.size = objBg->imageSiz;
 	gSP.bgImage.palette = objBg->imagePal;
+	const u32 previousTextureMode = gDP.textureMode;
 	gDP.textureMode = TEXTUREMODE_BGIMAGE;
 
 	u16 imageX = objBg->imageX >> 5;
@@ -1599,6 +1629,11 @@ void gSPBgRectCopy( u32 bg )
 	gSPTexture( 1.0f, 1.0f, 0, 0, TRUE );
 
 	gDPTextureRectangle( frameX, frameY, frameX + frameW - 1, frameY + frameH - 1, 0, imageX, imageY, 4, 1 );
+
+	// Rift64: the background image is only this command's texture; see
+	// gSPBgRect1Cyc.
+	gDP.textureMode = previousTextureMode;
+	gDP.changed |= CHANGED_TMEM;
 }
 
 void gSPObjRectangle( u32 sp )
