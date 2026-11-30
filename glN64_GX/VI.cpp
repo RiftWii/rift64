@@ -283,6 +283,7 @@ void VI_GX_showLoadIcon()
 	guOrtho(GXprojection2D, 0, 480, 0, 640, 0, 1);
 	GX_LoadProjectionMtx(GXprojection2D, GX_ORTHOGRAPHIC); //load current 2D projection matrix
 	//draw rectangle from ulx,uly to lrx,lry
+	OGL_GXInvalidateVertexLayout();
 	GX_ClearVtxDesc();
 	GX_SetVtxDesc(GX_VA_PNMTXIDX, GX_PNMTX2);
 	GX_SetVtxDesc(GX_VA_POS, GX_DIRECT);
@@ -538,6 +539,7 @@ void VI_GX_renderCpuFramebuffer()
 	v1 = (float)VI.height / (float)FBtexH;
 
 	//set vertex description
+	OGL_GXInvalidateVertexLayout();
 	GX_ClearVtxDesc();
 	GX_SetVtxDesc(GX_VA_PNMTXIDX, GX_PNMTX0);
 	GX_SetVtxDesc(GX_VA_TEX0MTXIDX, GX_TEXMTX0);

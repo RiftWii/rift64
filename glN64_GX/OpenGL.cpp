@@ -160,6 +160,40 @@ BOOL isExtensionSupported( const char *extension )
 	return FALSE;
 }
 
+#ifdef __GX__
+// glN64 primitives share a VAT. Keep it separate from menu and VI formats.
+static const u8 GXPrimitiveFormat = GX_VTXFMT2;
+
+enum GXVertexLayout { GXLayoutUnknown, GXLayoutSimple, GXLayoutTextured };
+static GXVertexLayout GXCurrentLayout = GXLayoutUnknown;
+
+void OGL_GXInvalidateVertexLayout()
+{
+	GXCurrentLayout = GXLayoutUnknown;
+}
+
+static void OGL_GXSetVertexLayout(GXVertexLayout layout)
+{
+	if (GXCurrentLayout == layout)
+		return;
+
+	GX_ClearVtxDesc();
+	GX_SetVtxDesc(GX_VA_PNMTXIDX, GX_PNMTX0);
+	GX_SetVtxDesc(GX_VA_TEX2MTXIDX, GX_TEXMTX0);
+	GX_SetVtxDesc(GX_VA_POS, GX_DIRECT);
+	GX_SetVtxDesc(GX_VA_CLR0, GX_DIRECT);
+	GX_SetVtxDesc(GX_VA_TEX2, GX_DIRECT);
+	if (layout == GXLayoutTextured)
+	{
+		GX_SetVtxDesc(GX_VA_TEX0MTXIDX, GX_TEXMTX0);
+		GX_SetVtxDesc(GX_VA_TEX1MTXIDX, GX_TEXMTX0);
+		GX_SetVtxDesc(GX_VA_TEX0, GX_DIRECT);
+		GX_SetVtxDesc(GX_VA_TEX1, GX_DIRECT);
+	}
+	GXCurrentLayout = layout;
+}
+#endif
+
 void OGL_InitExtensions()
 {
 	if ((OGL.NV_register_combiners = isExtensionSupported( "GL_NV_register_combiners" )))
@@ -541,6 +575,15 @@ bool OGL_Start()
 #endif // __GX__
 	OGL_InitExtensions();
 	OGL_InitStates();
+
+#ifdef __GX__
+	OGL_GXInvalidateVertexLayout();
+	GX_SetVtxAttrFmt(GXPrimitiveFormat, GX_VA_POS, GX_POS_XYZ, GX_F32, 0);
+	GX_SetVtxAttrFmt(GXPrimitiveFormat, GX_VA_CLR0, GX_CLR_RGBA, GX_RGBA8, 0);
+	GX_SetVtxAttrFmt(GXPrimitiveFormat, GX_VA_TEX0, GX_TEX_ST, GX_F32, 0);
+	GX_SetVtxAttrFmt(GXPrimitiveFormat, GX_VA_TEX1, GX_TEX_ST, GX_F32, 0);
+	GX_SetVtxAttrFmt(GXPrimitiveFormat, GX_VA_TEX2, GX_TEX_ST, GX_F32, 0);
+#endif
 
 	TextureCache_Init();
 	FrameBuffer_Init();
@@ -1189,34 +1232,7 @@ void OGL_DrawTriangles()
 		cache.GXnoZTexPrimCnt++;
 	}
 
-	//set vertex description here
-	GX_ClearVtxDesc();
-	GX_SetVtxDesc(GX_VA_PNMTXIDX, GX_PNMTX0);
-//	if (combiner.usesT0) GX_SetVtxDesc(GX_VA_TEX0MTXIDX, GX_TEXMTX0);
-//	if (combiner.usesT1) GX_SetVtxDesc(GX_VA_TEX1MTXIDX, GX_TEXMTX0);
-	GX_SetVtxDesc(GX_VA_TEX0MTXIDX, GX_TEXMTX0);
-	GX_SetVtxDesc(GX_VA_TEX1MTXIDX, GX_TEXMTX0);
-	GX_SetVtxDesc(GX_VA_TEX2MTXIDX, GX_TEXMTX0);
-	GX_SetVtxDesc(GX_VA_POS, GX_DIRECT);
-//	if (lighting) GX_SetVtxDesc(GX_VA_NRM, GX_DIRECT);
-	GX_SetVtxDesc(GX_VA_CLR0, GX_DIRECT);
-//	if (combiner.usesT0) GX_SetVtxDesc(GX_VA_TEX0, GX_DIRECT);
-//	if (combiner.usesT1) GX_SetVtxDesc(GX_VA_TEX1, GX_DIRECT);
-	GX_SetVtxDesc(GX_VA_TEX0, GX_DIRECT);
-	GX_SetVtxDesc(GX_VA_TEX1, GX_DIRECT);
-	GX_SetVtxDesc(GX_VA_TEX2, GX_DIRECT);
-
-	//set vertex attribute formats here
-	//TODO: These only need to be set once during init.
-	GX_SetVtxAttrFmt(GX_VTXFMT0, GX_VA_POS, GX_POS_XYZ, GX_F32, 0);
-//	if (lighting) GX_SetVtxAttrFmt(GX_VTXFMT0, GX_VA_NRM, GX_NRM_XYZ, GX_F32, 0);
-	GX_SetVtxAttrFmt(GX_VTXFMT0, GX_VA_CLR0, GX_CLR_RGBA, GX_RGBA8, 0);
-//	if (combiner.usesT0) GX_SetVtxAttrFmt(GX_VTXFMT0, GX_VA_TEX0, GX_TEX_ST, GX_F32, 0);
-//	if (combiner.usesT1) GX_SetVtxAttrFmt(GX_VTXFMT0, GX_VA_TEX1, GX_TEX_ST, GX_F32, 0);
-	GX_SetVtxAttrFmt(GX_VTXFMT0, GX_VA_TEX0, GX_TEX_ST, GX_F32, 0);
-	GX_SetVtxAttrFmt(GX_VTXFMT0, GX_VA_TEX1, GX_TEX_ST, GX_F32, 0);
-	GX_SetVtxAttrFmt(GX_VTXFMT0, GX_VA_TEX2, GX_TEX_ST, GX_F32, 0);
-
+	OGL_GXSetVertexLayout(GXLayoutTextured);
 
 #ifdef SHOW_DEBUG
 	if (OGL.GXuseCombW) CntTriProjW += OGL.numTriangles;
@@ -1226,7 +1242,7 @@ void OGL_DrawTriangles()
 #endif
 
 	RIFT_PROFILE_BEGIN(gxStart);
-	GX_Begin(GX_TRIANGLES, GX_VTXFMT0, OGL.numVertices);
+	GX_Begin(GX_TRIANGLES, GXPrimitiveFormat, OGL.numVertices);
 	for (int i = 0; i < OGL.numVertices; i++) {
 		if(OGL.GXuseCombW)
 			GX_Position3f32( OGL.vertices[i].x, OGL.vertices[i].y, -OGL.vertices[i].w );
@@ -1327,18 +1343,10 @@ void OGL_DrawLine( SPVertex *vertices, int v0, int v1, float width )
 	}
 
 	//set vertex description here
-	GX_ClearVtxDesc();
-	GX_SetVtxDesc(GX_VA_PNMTXIDX, GX_PNMTX0);
-	GX_SetVtxDesc(GX_VA_TEX2MTXIDX, GX_TEXMTX0);
-	GX_SetVtxDesc(GX_VA_POS, GX_DIRECT);
-	GX_SetVtxDesc(GX_VA_CLR0, GX_DIRECT);
-	GX_SetVtxDesc(GX_VA_TEX2, GX_DIRECT);
+	OGL_GXSetVertexLayout(GXLayoutSimple);
 	//set vertex attribute formats here
-	GX_SetVtxAttrFmt(GX_VTXFMT0, GX_VA_POS, GX_POS_XYZ, GX_F32, 0);
-	GX_SetVtxAttrFmt(GX_VTXFMT0, GX_VA_CLR0, GX_CLR_RGBA, GX_RGBA8, 0);
-	GX_SetVtxAttrFmt(GX_VTXFMT0, GX_VA_TEX2, GX_TEX_ST, GX_F32, 0);
 	RIFT_PROFILE_BEGIN(gxStart);
-	GX_Begin(GX_LINES, GX_VTXFMT0, 2);
+	GX_Begin(GX_LINES, GXPrimitiveFormat, 2);
 		for (int i = 0; i < 2; i++)
 		{
 			if(OGL.GXuseCombW)
@@ -1419,19 +1427,11 @@ void OGL_DrawRect( int ulx, int uly, int lrx, int lry, float *color )
 	}
 
 	//set vertex description here
-	GX_ClearVtxDesc();
-	GX_SetVtxDesc(GX_VA_PNMTXIDX, GX_PNMTX0);
-	GX_SetVtxDesc(GX_VA_TEX2MTXIDX, GX_TEXMTX0);
-	GX_SetVtxDesc(GX_VA_POS, GX_DIRECT);
-	GX_SetVtxDesc(GX_VA_CLR0, GX_DIRECT);
-	GX_SetVtxDesc(GX_VA_TEX2, GX_DIRECT);
+	OGL_GXSetVertexLayout(GXLayoutSimple);
 
 	//set vertex attribute formats here
-	GX_SetVtxAttrFmt(GX_VTXFMT0, GX_VA_POS, GX_POS_XYZ, GX_F32, 0);
-	GX_SetVtxAttrFmt(GX_VTXFMT0, GX_VA_CLR0, GX_CLR_RGBA, GX_RGBA8, 0);
-	GX_SetVtxAttrFmt(GX_VTXFMT0, GX_VA_TEX2, GX_TEX_ST, GX_F32, 0);
 	RIFT_PROFILE_BEGIN(gxStart);
-	GX_Begin(GX_QUADS, GX_VTXFMT0, 4);	//TODO: This may fail for G_ZS_PRIM... log and fix, maybe with guOrtho
+	GX_Begin(GX_QUADS, GXPrimitiveFormat, 4);	//TODO: This may fail for G_ZS_PRIM... log and fix, maybe with guOrtho
 //		GX_Position3f32( ulx, uly, (gDP.otherMode.depthSource == G_ZS_PRIM) ? gDP.primDepth.z : gSP.viewport.nearz );
 		GX_Position3f32( ulx, uly, gSP.viewport.nearz );
 		GX_Color4u8(GXcol.r, GXcol.g, GXcol.b, GXcol.a); 
@@ -1740,24 +1740,10 @@ void OGL_DrawTexturedRect( float ulx, float uly, float lrx, float lry, float uls
 	}
 
 	//set vertex description here
-	GX_ClearVtxDesc();
-	GX_SetVtxDesc(GX_VA_PNMTXIDX, GX_PNMTX0);
-	GX_SetVtxDesc(GX_VA_TEX0MTXIDX, GX_TEXMTX0);
-	GX_SetVtxDesc(GX_VA_TEX1MTXIDX, GX_TEXMTX0);
-	GX_SetVtxDesc(GX_VA_TEX2MTXIDX, GX_TEXMTX0);
-	GX_SetVtxDesc(GX_VA_POS, GX_DIRECT);
-	GX_SetVtxDesc(GX_VA_CLR0, GX_DIRECT);
-	GX_SetVtxDesc(GX_VA_TEX0, GX_DIRECT);
-	GX_SetVtxDesc(GX_VA_TEX1, GX_DIRECT);
-	GX_SetVtxDesc(GX_VA_TEX2, GX_DIRECT);
+	OGL_GXSetVertexLayout(GXLayoutTextured);
 	//set vertex attribute formats here
-	GX_SetVtxAttrFmt(GX_VTXFMT0, GX_VA_POS, GX_POS_XYZ, GX_F32, 0);
-	GX_SetVtxAttrFmt(GX_VTXFMT0, GX_VA_CLR0, GX_CLR_RGBA, GX_RGBA8, 0);
-	GX_SetVtxAttrFmt(GX_VTXFMT0, GX_VA_TEX0, GX_TEX_ST, GX_F32, 0);
-	GX_SetVtxAttrFmt(GX_VTXFMT0, GX_VA_TEX1, GX_TEX_ST, GX_F32, 0);
-	GX_SetVtxAttrFmt(GX_VTXFMT0, GX_VA_TEX2, GX_TEX_ST, GX_F32, 0);
 	RIFT_PROFILE_BEGIN(gxStart);
-	GX_Begin(GX_QUADS, GX_VTXFMT0, 4);
+	GX_Begin(GX_QUADS, GXPrimitiveFormat, 4);
 		GX_Position3f32( rect[0].x, rect[0].y, rect[0].z );
 		GX_Color4u8( GXcol.r, GXcol.g, GXcol.b, GXcol.a ); 
 		GX_TexCoord2f32( rect[0].s0, rect[0].t0 );
@@ -1961,6 +1947,8 @@ void OGL_ReadScreen( void **dest, long *width, long *height )
 #ifdef __GX__
 void OGL_GXinitDlist()
 {
+	// The menu and VI can change the vertex descriptors between lists.
+	OGL_GXInvalidateVertexLayout();
 //	if(VI.copy_fb)
 //		VIDEO_WaitVSync();
 

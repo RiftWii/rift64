@@ -533,8 +533,36 @@ const struct
 };
 #endif // !__GX__
 
+static CachedTexture* textureBuckets[1024];
+
+static CachedTexture** TextureCache_Bucket(u32 hash)
+{
+	return &textureBuckets[hash & 1023];
+}
+
+static void TextureCache_UnlinkHash(CachedTexture* texture)
+{
+	if (!texture->hashLink)
+		return;
+	*texture->hashLink = texture->hashNext;
+	if (texture->hashNext)
+		texture->hashNext->hashLink = texture->hashLink;
+	texture->hashLink = NULL;
+}
+
+static void TextureCache_Index(CachedTexture* texture)
+{
+	CachedTexture** bucket = TextureCache_Bucket(texture->hash);
+	texture->hashLink = bucket;
+	texture->hashNext = *bucket;
+	if (*bucket)
+		(*bucket)->hashLink = &texture->hashNext;
+	*bucket = texture;
+}
+
 void TextureCache_Init()
 {
+	memset(textureBuckets, 0, sizeof(textureBuckets));
 	cache.current[0] = NULL;
 	cache.current[1] = NULL;
 	cache.top = NULL;
@@ -659,6 +687,7 @@ BOOL TextureCache_Verify()
 void TextureCache_RemoveBottom()
 {
 	CachedTexture *newBottom = cache.bottom->higher;
+	TextureCache_UnlinkHash(cache.bottom);
 
 #ifndef __GX__
 	glDeleteTextures( 1, &cache.bottom->glName );
@@ -689,6 +718,7 @@ void TextureCache_RemoveBottom()
 
 void TextureCache_Remove( CachedTexture *texture )
 {
+	TextureCache_UnlinkHash(texture);
 #ifdef __GX__
 	if (texture->frameBufferTexture)
 		FrameBuffer_RemoveBuffer( texture->address );
@@ -762,6 +792,8 @@ CachedTexture *TextureCache_AddTop()
 
 	newtop->lower = cache.top;
 	newtop->higher = NULL;
+	newtop->hashNext = NULL;
+	newtop->hashLink = NULL;
 
 	if (cache.top)
 		cache.top->higher = newtop;
@@ -779,6 +811,13 @@ CachedTexture *TextureCache_AddTop()
 void TextureCache_MoveToTop( CachedTexture *newtop )
 {
 	if (newtop == cache.top) return;
+
+	if (newtop->hashLink)
+	{
+		// Preserve the LRU order for textures with the same hash.
+		TextureCache_UnlinkHash(newtop);
+		TextureCache_Index(newtop);
+	}
 
 	if (newtop == cache.bottom)
 	{
@@ -1629,7 +1668,7 @@ void TextureCache_UpdateBackground()
 			hash = Hash_Calculate( hash, &TMEM[0x100], 2048 );
 	}
 
-	CachedTexture *current = cache.top;
+	CachedTexture *current = *TextureCache_Bucket(hash);
 
  	while (current)
   	{
@@ -1646,7 +1685,7 @@ void TextureCache_UpdateBackground()
 			return;
 		}
 
-		current = current->lower;
+		current = current->hashNext;
 	}
 
 	cache.misses++;
@@ -1696,6 +1735,7 @@ void TextureCache_UpdateBackground()
 	cache.current[0]->shiftScaleT = 1.0f;
 
 	TextureCache_LoadBackground( cache.current[0] );
+	TextureCache_Index(cache.current[0]);
 	TextureCache_ActivateTexture( 0, cache.current[0] );
 //	TextureCache_ActivateDummy( 0 );
 
@@ -1853,7 +1893,7 @@ void TextureCache_Update( u32 t )
 //	if (!TextureCache_Verify())
 //		current = cache.top;
 
-	current = cache.top;
+	current = *TextureCache_Bucket(hash);
  	while (current)
   	{
 		if ((current->hash == hash) &&
@@ -1884,7 +1924,7 @@ void TextureCache_Update( u32 t )
 			return;
 		}
 
-		current = current->lower;
+		current = current->hashNext;
 	}
 
 	cache.misses++;
@@ -1979,6 +2019,7 @@ void TextureCache_Update( u32 t )
 		cache.current[t]->shiftScaleT /= (f32)(1 << gSP.textureTile[t]->shiftt);
 
 	TextureCache_Load( cache.current[t] );
+	TextureCache_Index(cache.current[t]);
 	TextureCache_ActivateTexture( t, cache.current[t] );
 //	TextureCache_ActivateDummy( t );
 

@@ -10,6 +10,7 @@
 #include "F3DEX2.h"
 #include "RSP.h"
 #include "ModernF3D.h"
+#include "3DMath.h"
 
 void F3DEX2_Init();
 void F3DEX2_Mtx(u32 w0, u32 w1);
@@ -111,7 +112,7 @@ static f32 Dot(const f32* a, const f32* b)
 	return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 }
 
-static void Normalize(f32* vector)
+static void NormalizeNonzero(f32* vector)
 {
 	const f32 length = sqrtf(Dot(vector, vector));
 	if (length > 0)
@@ -123,7 +124,7 @@ static void ReadDirection(u32 address, f32* direction)
 {
 	for (int i = 0; i < 3; ++i)
 		direction[i] = (s8)ReadByte(address + i);
-	Normalize(direction);
+	NormalizeNonzero(direction);
 }
 
 static void LoadLight(u32 address, u32 index, u32 size)
@@ -260,11 +261,20 @@ static void MoveWord(u32 w0, u32 w1)
 	}
 }
 
+static u32 VertexLimit()
+{
+	if (!dex3)
+		return 32;
+	// Some Beta B builds use slots above the published 56-vertex limit.
+	// Accept the six-bit index range in HLE for those display lists.
+	return (commandFlags & ModernBetaB) ? 64 : 56;
+}
+
 static void LoadVertices(u32 w0, u32 w1)
 {
 	const u32 count = (w0 >> 12) & 0xff;
 	const u32 end = (w0 >> 1) & 0x7f;
-	const u32 limit = dex3 ? 56 : 32;
+	const u32 limit = VertexLimit();
 	const u32 address = RSP_SegmentToPhysical(w1);
 	if (count > end || end > limit || !RdramContains(address, count * 16))
 		return;
@@ -338,7 +348,7 @@ static void LightVertex(SPVertex& v, const f32* world, const f32* normal)
 		f32 view[3];
 		for (int axis = 0; axis < 3; ++axis)
 			view[axis] = gSP.modern.camera[axis] - world[axis];
-		Normalize(view);
+		NormalizeNonzero(view);
 		facing = Dot(view, normal);
 		if (mode & Specular)
 			for (int axis = 0; axis < 3; ++axis)
@@ -400,16 +410,9 @@ static void LightVertex(SPVertex& v, const f32* world, const f32* normal)
 
 void ModernF3D_ProcessVertex(SPVertex& v)
 {
-	const f32 position[4] = {v.x, v.y, v.z, 1};
+	const f32 position[3] = {v.x, v.y, v.z};
 	const f32 (*model)[4] = gSP.matrix.modelView[gSP.matrix.modelViewi];
-	f32 clip[4] = {};
-	for (int axis = 0; axis < 4; ++axis)
-		for (int i = 0; i < 4; ++i)
-			clip[axis] += position[i] * gSP.matrix.combined[i][axis];
-	v.x = clip[0];
-	v.y = clip[1];
-	v.z = clip[2];
-	v.w = clip[3];
+	TransformVertex(&v.x, gSP.matrix.combined);
 	v.occluded = dex3 && Occluded(v);
 
 	const u32 mode = gSP.geometryMode;
@@ -426,7 +429,7 @@ void ModernF3D_ProcessVertex(SPVertex& v)
 				normal[axis] += inputNormal[i] * model[i][axis];
 			}
 		}
-		Normalize(normal);
+		NormalizeNonzero(normal);
 		LightVertex(v, world, normal);
 		if (mode & G_TEXTURE_GEN)
 		{
@@ -450,7 +453,7 @@ void ModernF3D_ProcessVertex(SPVertex& v)
 static void Branch(u32 w0, u32 w1)
 {
 	const u32 index = (w0 >> 1) & 127;
-	if (index >= (dex3 ? 56u : 32u))
+	if (index >= VertexLimit())
 		return;
 
 	const SPVertex& v = gSP.vertices[index];
@@ -467,7 +470,7 @@ static void Branch(u32 w0, u32 w1)
 
 static void Triangle(u32 a, u32 b, u32 c)
 {
-	const u32 limit = dex3 ? 56 : 32;
+	const u32 limit = VertexLimit();
 	if (a >= limit || b >= limit || c >= limit)
 		return;
 

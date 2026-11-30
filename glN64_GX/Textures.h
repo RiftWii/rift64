@@ -57,6 +57,7 @@ struct CachedTexture
 	u32		textureBytes;
 
 	CachedTexture	*lower, *higher;
+	CachedTexture	*hashNext, **hashLink;
 	u32		lastDList;
 
 	u32		frameBufferTexture;
