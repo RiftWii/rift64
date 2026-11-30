@@ -562,6 +562,7 @@ static void TextureCache_Index(CachedTexture* texture)
 
 void TextureCache_Init()
 {
+	TextureCache_PaletteWritten( 0, 4096 );
 	memset(textureBuckets, 0, sizeof(textureBuckets));
 	cache.current[0] = NULL;
 	cache.current[1] = NULL;
@@ -1539,6 +1540,43 @@ void TextureCache_Load( CachedTexture *texInfo )
 #endif // !__GX__
 }
 
+// Rift64: the palette lives in the upper half of TMEM, one 16-bit colour per
+// 8-byte line, so an 8-bit palette is 2 KB to hash. Hashing it again on
+// every texture switch cost as much as the texture itself. It only changes
+// when a load writes the upper half, so keep its hash until then.
+// Entries 0-15 are the 4-bit palettes, entry 16 the whole 8-bit one.
+static u32 paletteHash[17];
+static bool paletteHashValid[17];
+
+void TextureCache_PaletteWritten( u32 tmem, u32 bytes )
+{
+	// Writes that wrap or run past the end are treated as touching it.
+	if (tmem * 8 + bytes <= 0x100 * 8)
+		return;
+	for (int i = 0; i < 17; i++)
+		paletteHashValid[i] = false;
+}
+
+static u32 TextureCache_PaletteHash( int bank )
+{
+	if (!paletteHashValid[bank])
+	{
+		if (bank == 16)
+			paletteHash[bank] = Hash_Fast( 0, &TMEM[0x100], 2048 );
+		else
+			paletteHash[bank] = Hash_Fast( 0, &TMEM[0x100 + (bank << 4)], 128 );
+		paletteHashValid[bank] = true;
+	}
+	return paletteHash[bank];
+}
+
+// Mixes the cached palette hash into a texture's hash.
+static u32 TextureCache_AddPaletteHash( u32 hash, int bank )
+{
+	u32 palette = TextureCache_PaletteHash( bank );
+	return Hash_Finalize( hash ^ Hash_Finalize( palette ) );
+}
+
 u32 TextureCache_CalculateHash( u32 t, u32 width, u32 height )
 {
 	u32 hash;
@@ -1564,23 +1602,23 @@ u32 TextureCache_CalculateHash( u32 t, u32 width, u32 height )
 	const u32 span = height ? lineBytes * (height - 1) + bpl : 0;
 	if (rowsTouch && span && start * 8 + span <= sizeof(TMEM))
 	{
-		hash = Hash_Calculate( hash, &TMEM[start], span );
+		hash = Hash_Fast( hash, &TMEM[start], span );
 	}
 	else
 	{
 		for (y = 0; y < height; y++)
 		{
 			src = (u64*)&TMEM[(start + line * y) & 0x1FF];
-			hash = Hash_Calculate( hash, src, bpl );
+			hash = Hash_Fast( hash, src, bpl );
 		}
 	}
 
 	if ((gDP.otherMode.textureLUT != G_TT_NONE) || (gSP.textureTile[t]->format == G_IM_FMT_CI))
 	{
 		if (gSP.textureTile[t]->size == G_IM_SIZ_4b)
-			hash = Hash_Calculate( hash, &TMEM[0x100 + (gSP.textureTile[t]->palette << 4)], 128 );
+			hash = TextureCache_AddPaletteHash( hash, gSP.textureTile[t]->palette & 15 );
 		else if ((gSP.textureTile[t]->size == G_IM_SIZ_8b) || (gSP.textureTile[t]->size == G_IM_SIZ_16b))
-		hash = Hash_Calculate( hash, &TMEM[0x100], 2048 );
+		hash = TextureCache_AddPaletteHash( hash, 16 );
 	}
 	return hash;
 }
@@ -1674,14 +1712,14 @@ void TextureCache_UpdateBackground()
 	u32 numBytes = gSP.bgImage.width * gSP.bgImage.height << gSP.bgImage.size >> 1;
 	u32 hash;
 
-	hash = Hash_Calculate( 0, &RDRAM[gSP.bgImage.address], numBytes );
+	hash = Hash_Fast( 0, &RDRAM[gSP.bgImage.address], numBytes );
 
    	if (gSP.bgImage.format == G_IM_FMT_CI)
 	{
 		if (gSP.bgImage.size == G_IM_SIZ_4b)
-			hash = Hash_Calculate( hash, &TMEM[0x100 + (gSP.bgImage.palette << 4)], 128 );
+			hash = TextureCache_AddPaletteHash( hash, gSP.bgImage.palette & 15 );
 		else if (gSP.bgImage.size == G_IM_SIZ_8b)
-			hash = Hash_Calculate( hash, &TMEM[0x100], 2048 );
+			hash = TextureCache_AddPaletteHash( hash, 16 );
 	}
 
 	CachedTexture *current = *TextureCache_Bucket(hash);

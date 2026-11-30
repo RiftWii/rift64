@@ -803,6 +803,7 @@ void gDPLoadTile( u32 tile, u32 uls, u32 ult, u32 lrs, u32 lrt )
 		src += gDP.textureImage.bpl;
  		dest += line;
 	}
+	TextureCache_PaletteWritten( gDP.loadTile->tmem, line * 8 * height );
 
 	gDP.textureMode = TEXTUREMODE_NORMAL;
 	gDP.loadType = LOADTYPE_TILE;
@@ -888,6 +889,7 @@ void gDPLoadBlock( u32 tile, u32 uls, u32 ult, u32 lrs, u32 dxt )
 		memcpy( dest, src, bytes );
 #endif // _BIG_ENDIAN
 
+	TextureCache_PaletteWritten( gDP.loadTile->tmem, bytes );
 	gDP.textureMode = TEXTUREMODE_NORMAL;
 	gDP.loadType = LOADTYPE_BLOCK;
 	gDP.changed |= CHANGED_TMEM;
@@ -920,6 +922,7 @@ void gDPLoadTLUT( u32 tile, u32 uls, u32 ult, u32 lrs, u32 lrt )
 #endif // _BIG_ENDIAN
 		}
 	}
+	TextureCache_PaletteWritten( gDP.tiles[tile].tmem, count * 8 );
 
 	gDP.changed |= CHANGED_TMEM;
 
