@@ -886,7 +886,16 @@ void OGL_UpdateStates()
 		Combiner_UpdateCombineColors();
 	}
 
-	if ((gSP.changed & CHANGED_TEXTURE) || (gDP.changed & CHANGED_TILE) || (gDP.changed & CHANGED_TMEM))
+	// Rift64: a texture change that arrives while the combiner uses no
+	// texture used to stay flagged until a textured draw came along, so
+	// every untextured triangle in between ran this whole function again.
+	// Clear the flags now and remember that the textures are owed; a
+	// combiner change (the only way a texture can start being used) then
+	// loads them.
+	static bool texturesOwed = false;
+	const bool texturesChanged = (gSP.changed & CHANGED_TEXTURE) || (gDP.changed & CHANGED_TILE) || (gDP.changed & CHANGED_TMEM);
+	const bool combinerChanged = (gDP.changed & CHANGED_COMBINE) || (gDP.changed & CHANGED_CYCLETYPE);
+	if (texturesChanged || (texturesOwed && combinerChanged))
 	{
 		Combiner_BeginTextureUpdate();
 		if (combiner.usesT0)
@@ -915,6 +924,11 @@ void OGL_UpdateStates()
 			TextureCache_ActivateDummy( 1 );
 		}
 		Combiner_EndTextureUpdate();
+
+		texturesOwed = !combiner.usesT0 && !combiner.usesT1;
+		gSP.changed &= ~CHANGED_TEXTURE;
+		gDP.changed &= ~CHANGED_TILE;
+		gDP.changed &= ~CHANGED_TMEM;
 	}
 
 #ifndef __GX__
