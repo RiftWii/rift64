@@ -12,6 +12,8 @@
 #ifdef __GX__
 #include <gccore.h>
 #include <ogc/lwp_heap.h>
+#include <malloc.h>
+#include <math.h>
 #include <string.h>
 #endif // __GX__
 
@@ -675,6 +677,57 @@ void FrameBuffer_ActivateBufferTexture( s16 t, FrameBuffer *buffer )
 	FrameBuffer_MoveToTop( buffer );
 	TextureCache_ActivateTexture( t, buffer->texture );
 }
+
+#if defined(__GX__) && defined(HW_RVL)
+bool FrameBuffer_CopyRGBA16ToRdram(u32 address, u32 width, u32 height)
+{
+	if (!width || !height || (address & 1) || address > RDRAMSize ||
+	    width > (RDRAMSize - address) / sizeof(u16) / height)
+		return false;
+
+	// GX writes RGB565 in 4x4 tiles. Round out the copy to include the
+	// whole scaled region, then sample each guest pixel at its center.
+	if (OGL.GXorigX < 0 || OGL.GXorigY < 0)
+		return false;
+	const u32 left = (u32)OGL.GXorigX;
+	const u32 top = (u32)OGL.GXorigY;
+	const u32 copyWidth = ((u32)ceilf(width * OGL.GXscaleX) + 3) & ~3u;
+	const u32 copyHeight = ((u32)ceilf(height * OGL.GXscaleY) + 3) & ~3u;
+	if (!copyWidth || !copyHeight || left >= rmode->fbWidth || top >= rmode->efbHeight ||
+	    copyWidth > rmode->fbWidth - left || copyHeight > rmode->efbHeight - top)
+		return false;
+
+	const u32 bytes = copyWidth * copyHeight * sizeof(u16);
+	u16* copy = (u16*)memalign(32, bytes);
+	if (!copy)
+		return false;
+
+	DCInvalidateRange(copy, bytes);
+	GX_SetTexCopySrc(left, top, copyWidth, copyHeight);
+	GX_SetTexCopyDst(copyWidth, copyHeight, GX_TF_RGB565, GX_FALSE);
+	GX_SetCopyFilter(GX_FALSE, NULL, GX_FALSE, NULL);
+	GX_CopyTex(copy, GX_FALSE);
+	GX_DrawDone();
+	GX_SetCopyFilter(rmode->aa, rmode->sample_pattern, GX_TRUE, rmode->vfilter);
+
+	u16* output = (u16*)&RDRAM[address];
+	for (u32 y = 0; y < height; ++y)
+	{
+		const u32 sampleY = (u32)((y + 0.5f) * OGL.GXscaleY);
+		const u32 tileRow = (sampleY / 4) * (copyWidth / 4);
+		for (u32 x = 0; x < width; ++x)
+		{
+			const u32 sampleX = (u32)((x + 0.5f) * OGL.GXscaleX);
+			const u32 tile = tileRow + sampleX / 4;
+			const u16 pixel = copy[tile * 16 + (sampleY % 4) * 4 + sampleX % 4];
+			output[y * width + x] = (pixel & 0xffc0) | ((pixel & 0x1f) << 1) | 1;
+		}
+	}
+
+	free(copy);
+	return true;
+}
+#endif
 
 #ifdef __GX__
 void FrameBuffer_IncrementVIcount()

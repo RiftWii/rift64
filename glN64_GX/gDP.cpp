@@ -32,6 +32,11 @@
 #include "VI.h"
 #ifdef __GX__
 #include "Textures.h"
+#ifdef HW_RVL
+extern "C" {
+#include "../main/rom.h"
+}
+#endif
 #endif // __GX__
 
 #ifdef __LINUX__
@@ -372,6 +377,51 @@ void gDPUpdateColorImage()
 	}
 }
 
+#if defined(__GX__) && defined(HW_RVL)
+// Ocarina of Time's pause prerender copies the 64x112 player pass into
+// RGBA16, then exports I8 coverage for a CPU filter. See zeldaret/oot.
+static const u32 equipmentWidth = 64;
+static const u32 equipmentHeight = 112;
+static bool equipmentCopyTarget;
+
+static bool HandleEquipmentColorImage(u32 format, u32 size, u32 width, u32 address)
+{
+	equipmentCopyTarget = false;
+	if (width != equipmentWidth && gDP.colorImage.width != equipmentWidth)
+		return false;
+	if (ROM_HEADER.CRC1 != 0x693ba2ae || ROM_HEADER.CRC2 != 0xb7f14e9f)
+		return false;
+
+	const u32 pixels = equipmentWidth * equipmentHeight;
+	const u32 source = gDP.colorImage.address;
+	const bool playerSource = gDP.colorImage.width == equipmentWidth &&
+	                          gDP.colorImage.format == G_IM_FMT_RGBA &&
+	                          gDP.colorImage.size == G_IM_SIZ_16b &&
+	                          source + pixels * sizeof(u16) == gDP.depthImageAddress;
+	if (playerSource && width == equipmentWidth && address != source &&
+	    address != gDP.depthImageAddress && gDP.colorImage.changed)
+	{
+		if (format == G_IM_FMT_RGBA && size == G_IM_SIZ_16b &&
+		    gDP.colorImage.height == equipmentHeight)
+		{
+			equipmentCopyTarget = FrameBuffer_CopyRGBA16ToRdram(address, width, equipmentHeight);
+		}
+		else if (format == G_IM_FMT_I && size == G_IM_SIZ_8b &&
+		         address <= RDRAMSize && pixels <= RDRAMSize - address)
+		{
+			// GX stores no N64 coverage bits. Full coverage leaves the
+			// saved pixel colors intact when the game runs its filter.
+			memset(&RDRAM[address], 0xff, pixels);
+			equipmentCopyTarget = true;
+		}
+	}
+
+	// Keep temporary images out of the GPU-only cache and leave the
+	// result in RDRAM for the Equipment screen's normal TMEM loads.
+	return true;
+}
+#endif
+
 void gDPSetColorImage( u32 format, u32 size, u32 width, u32 address )
 {
 /*	if (gDP.colorImage.changed &&
@@ -390,9 +440,14 @@ void gDPSetColorImage( u32 format, u32 size, u32 width, u32 address )
 	}*/
 	address = RSP_SegmentToPhysical( address );
 
-	if (gDP.colorImage.address != address)
+#if defined(__GX__) && defined(HW_RVL)
+	const bool equipmentPass = HandleEquipmentColorImage(format, size, width, address);
+#else
+	const bool equipmentPass = false;
+#endif
+	if (gDP.colorImage.address != address || (equipmentPass && gDP.colorImage.width != width))
 	{
-		if (OGL.frameBufferTextures)
+		if (OGL.frameBufferTextures && !equipmentPass)
 		{
 			if (gDP.colorImage.changed)
 				FrameBuffer_SaveBuffer( gDP.colorImage.address, gDP.colorImage.size, gDP.colorImage.width, gDP.colorImage.height );
@@ -893,6 +948,10 @@ void gDPSetKeyGB(u32 cG, u32 sG, u32 wG, u32 cB, u32 sB, u32 wB )
 
 void gDPTextureRectangle( f32 ulx, f32 uly, f32 lrx, f32 lry, s32 tile, f32 s, f32 t, f32 dsdx, f32 dtdy )
 {
+#if defined(__GX__) && defined(HW_RVL)
+	if (equipmentCopyTarget)
+		return;
+#endif
  	if (gDP.otherMode.cycleType == G_CYC_COPY)
 	{
 		dsdx = 1.0f;

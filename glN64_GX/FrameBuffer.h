@@ -46,6 +46,9 @@ void FrameBuffer_ActivateBufferTexture( s16 t, FrameBuffer *buffer );
 void FrameBuffer_RemoveBottom();
 void FrameBuffer_MoveToTop( FrameBuffer *newtop );
 void FrameBuffer_IncrementVIcount();
+#ifdef HW_RVL
+bool FrameBuffer_CopyRGBA16ToRdram(u32 address, u32 width, u32 height);
+#endif
 #endif //__GX__
 
 #endif
