@@ -31,6 +31,10 @@ struct SPVertex
 	f32		s, t;
 	s16		flag;
 	bool occluded;
+	// Rift64: lighting not computed yet; shadeSlot names the saved lighting
+	// state to compute it with (see gSP.cpp, deferred vertex lighting).
+	bool shadePending;
+	u8 shadeSlot;
 };
 
 typedef SPVertex SPTriangle[3];
@@ -125,6 +129,7 @@ void gSPForceMatrix( u32 mptr );
 void gSPLight( u32 l, s32 n );
 void gSPLookAt( u32 l );
 void gSPVertex( u32 v, u32 n, u32 v0 );
+void gSPResolveAllVertices();
 void gSPNIVertex( u32 v, u32 n, u32 v0 );
 void gSPCIVertex( u32 v, u32 n, u32 v0 );
 void gSPDMAVertex( u32 v, u32 n, u32 v0 );

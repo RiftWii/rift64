@@ -142,21 +142,76 @@ void gSPCombineMatrices()
 #endif //__GX__
 }
 
-void gSPProcessVertex( u32 v )
+// Lighting a vertex: the normal goes through the modelview matrix, then each
+// light adds its colour by the angle. Takes its inputs as arguments so the
+// deferred path below can light a vertex with the state it was loaded under.
+typedef __typeof__(gSP.lights[0]) SPLightEntry;
+
+static void ShadeVertex( SPVertex &vertex, u32 geometryMode, f32 (*modelView)[4], f32 (*projection)[4],
+                         s32 numLights, const SPLightEntry *lights )
 {
 	f32 intensity;
 	f32 r, g, b;
 
-	if (gSP.changed & CHANGED_MATRIX)
-		gSPCombineMatrices();
-
-	SPVertex& vertex = gSP.vertices[v];
-	vertex.occluded = false;
-	if (GBI.current && (GBI.current->type == F3DEX3 || GBI.current->type == F3DZEX))
+	if (geometryMode & G_LIGHTING)
 	{
-		ModernF3D_ProcessVertex(vertex);
-		return;
+		TransformVector( &vertex.nx, modelView );
+#ifndef __GX__
+		Normalize( &vertex.nx );
+#else //!__GX__
+		guVecNormalize((guVector*) &vertex.nx,(guVector*) &vertex.nx );
+#endif //__GX__
+
+		r = lights[numLights].r;
+		g = lights[numLights].g;
+		b = lights[numLights].b;
+
+		for (int i = 0; i < numLights; i++)
+		{
+#ifndef __GX__
+			intensity = DotProduct( &vertex.nx, (f32*)&lights[i].x );
+#else //!__GX__
+			intensity = guVecDotProduct((guVector*) &vertex.nx,(guVector*) &lights[i].x );
+#endif //__GX__
+
+			if (intensity < 0.0f) intensity = 0.0f;
+
+			r += lights[i].r * intensity;
+			g += lights[i].g * intensity;
+			b += lights[i].b * intensity;
+		}
+
+		vertex.r = min(1.0f, r);
+		vertex.g = min(1.0f, g);
+		vertex.b = min(1.0f, b);
+
+		if (geometryMode & G_TEXTURE_GEN)
+		{
+			TransformVector( &vertex.nx, projection );
+
+#ifndef __GX__
+			Normalize( &vertex.nx );
+#else //!__GX__
+			guVecNormalize((guVector*) &vertex.nx,(guVector*) &vertex.nx );
+#endif //__GX__
+
+			if (geometryMode & G_TEXTURE_GEN_LINEAR)
+			{
+				vertex.s = acosf(vertex.nx) * 325.94931f;
+				vertex.t = acosf(vertex.ny) * 325.94931f;
+			}
+			else // G_TEXTURE_GEN
+			{
+				vertex.s = (vertex.nx + 1.0f) * 512.0f;
+				vertex.t = (vertex.ny + 1.0f) * 512.0f;
+			}
+		}
 	}
+}
+
+// Position, clip-space only: everything but lighting.
+static inline void ProcessVertexPosition( SPVertex &vertex )
+{
 	TransformVertex( &vertex.x, gSP.matrix.combined );
 
 #ifdef __GX__
@@ -166,84 +221,141 @@ void gSPProcessVertex( u32 v )
 	//TODO: Properly implement this.
 	if (gSP.matrix.billboard)
 	{
-		gSP.vertices[v].x += gSP.vertices[0].x;
-		gSP.vertices[v].y += gSP.vertices[0].y;
-		gSP.vertices[v].z += gSP.vertices[0].z;
-		gSP.vertices[v].w += gSP.vertices[0].w;
-#ifdef __GX__
-# ifdef SHOW_DEBUG
-		sprintf(txtbuffer,"gSP: Using billboard");
-		DEBUG_print(txtbuffer,6); 
-# endif
-#endif // __GX__
+		vertex.x += gSP.vertices[0].x;
+		vertex.y += gSP.vertices[0].y;
+		vertex.z += gSP.vertices[0].z;
+		vertex.w += gSP.vertices[0].w;
 	}
 
 	//TODO: Investigate this
 	if (!(gSP.geometryMode & G_ZBUFFER))
 	{
-		gSP.vertices[v].z = -gSP.vertices[v].w;
-	}
-
-	if (gSP.geometryMode & G_LIGHTING)
-	{
-		TransformVector( &gSP.vertices[v].nx, gSP.matrix.modelView[gSP.matrix.modelViewi] );
-#ifndef __GX__
-		Normalize( &gSP.vertices[v].nx );
-#else //!__GX__
-		guVecNormalize((guVector*) &gSP.vertices[v].nx,(guVector*) &gSP.vertices[v].nx );
-#endif //__GX__
-
-		r = gSP.lights[gSP.numLights].r;
-		g = gSP.lights[gSP.numLights].g;
-		b = gSP.lights[gSP.numLights].b;
-
-		for (int i = 0; i < gSP.numLights; i++)
-		{
-#ifndef __GX__
-			intensity = DotProduct( &gSP.vertices[v].nx, &gSP.lights[i].x );
-#else //!__GX__
-			intensity = guVecDotProduct((guVector*) &gSP.vertices[v].nx,(guVector*) &gSP.lights[i].x );
-#endif //__GX__
-
-			if (intensity < 0.0f) intensity = 0.0f;
-
-			r += gSP.lights[i].r * intensity;
-			g += gSP.lights[i].g * intensity;
-			b += gSP.lights[i].b * intensity;
-		}
-
-#ifdef GLN64_SDLOG
-		sprintf(txtbuffer,"gSPProcVert%d: Vert RGBA = %.2f, %.2f, %.2f, %.2f, Vert N_XYZ = %.2f, %.2f, %.2f, lighting RGB = %.2f, %.2f, %.2f, numLghts = %d\n", v, gSP.vertices[v].r, gSP.vertices[v].g, gSP.vertices[v].b, gSP.vertices[v].a, r, g, b, gSP.numLights);
-		DEBUG_print(txtbuffer,DBG_SDGECKOPRINT);
-#endif // GLN64_SDLOG
-
-		gSP.vertices[v].r = min(1.0f, r);
-		gSP.vertices[v].g = min(1.0f, g);
-		gSP.vertices[v].b = min(1.0f, b);
-
-		if (gSP.geometryMode & G_TEXTURE_GEN)
-		{
-			TransformVector( &gSP.vertices[v].nx, gSP.matrix.projection );
-
-#ifndef __GX__
-			Normalize( &gSP.vertices[v].nx );
-#else //!__GX__
-			guVecNormalize((guVector*) &gSP.vertices[v].nx,(guVector*) &gSP.vertices[v].nx );
-#endif //__GX__
-
-			if (gSP.geometryMode & G_TEXTURE_GEN_LINEAR)
-			{   
-				gSP.vertices[v].s = acosf(gSP.vertices[v].nx) * 325.94931f;
-				gSP.vertices[v].t = acosf(gSP.vertices[v].ny) * 325.94931f;
-			}
-			else // G_TEXTURE_GEN
-			{
-				gSP.vertices[v].s = (gSP.vertices[v].nx + 1.0f) * 512.0f;
-				gSP.vertices[v].t = (gSP.vertices[v].ny + 1.0f) * 512.0f;
-			}
-		}
+		vertex.z = -vertex.w;
 	}
 }
+
+void gSPProcessVertex( u32 v )
+{
+	if (gSP.changed & CHANGED_MATRIX)
+		gSPCombineMatrices();
+
+	SPVertex& vertex = gSP.vertices[v];
+	vertex.occluded = false;
+	vertex.shadePending = false;
+	if (GBI.current && (GBI.current->type == F3DEX3 || GBI.current->type == F3DZEX))
+	{
+		ModernF3D_ProcessVertex(vertex);
+		return;
+	}
+	ProcessVertexPosition( vertex );
+	ShadeVertex( vertex, gSP.geometryMode, gSP.matrix.modelView[gSP.matrix.modelViewi], gSP.matrix.projection,
+	             gSP.numLights, gSP.lights );
+}
+
+// Rift64: deferred vertex lighting. Most vertices a game loads belong only
+// to triangles that face away or lie off screen (seven in eight in Super
+// Mario 64 hacks), and lighting was most of a vertex's cost. The fast
+// F3D/F3DEX/F3DEX2 loader computes positions at once and leaves lighting
+// until a drawn triangle (or anything else that reads the colour) needs it.
+// The result is the same as lighting at load time: each pending vertex
+// points at a saved copy of the lighting inputs as they were when it was
+// loaded (mode bits, modelview, projection, lights). Eight copies are kept,
+// since games change the matrix for every object; before a copy is reused,
+// the vertices still pointing at it are lit. Anything that writes a vertex
+// directly lights pending vertices first (gSPResolveAllVertices).
+struct ShadingState
+{
+	u32 geometryMode;
+	s32 numLights;
+	f32 modelView[4][4];
+	f32 projection[4][4];
+	SPLightEntry lights[10];
+};
+
+static const int SHADING_STATES = 8;
+static ShadingState shadingStates[SHADING_STATES];
+static int latestShadingState = -1;
+
+static inline u32 ShadingModeBits()
+{
+	return gSP.geometryMode & (G_LIGHTING | G_TEXTURE_GEN | G_TEXTURE_GEN_LINEAR);
+}
+
+static inline s32 SavedLightCount()
+{
+	// Lights 0..numLights are read (the last one is the ambient colour).
+	s32 count = gSP.numLights + 1;
+	if (count < 1) count = 1;
+	if (count > 10) count = 10;
+	return count;
+}
+
+static bool ShadingStateMatches( const ShadingState &state )
+{
+	if (state.geometryMode != ShadingModeBits() || state.numLights != gSP.numLights)
+		return false;
+	if (memcmp( state.modelView, gSP.matrix.modelView[gSP.matrix.modelViewi], sizeof(state.modelView) ) != 0)
+		return false;
+	if ((state.geometryMode & G_TEXTURE_GEN) &&
+	    memcmp( state.projection, gSP.matrix.projection, sizeof(state.projection) ) != 0)
+		return false;
+	return memcmp( state.lights, gSP.lights, SavedLightCount() * sizeof(SPLightEntry) ) == 0;
+}
+
+static inline void ShadePendingVertex( SPVertex &vertex )
+{
+	ShadingState &state = shadingStates[vertex.shadeSlot];
+	ShadeVertex( vertex, state.geometryMode, state.modelView, state.projection, state.numLights, state.lights );
+	vertex.shadePending = false;
+}
+
+static inline void gSPResolveVertex( u32 v )
+{
+	if (v < sizeof(gSP.vertices) / sizeof(gSP.vertices[0]) && gSP.vertices[v].shadePending)
+		ShadePendingVertex( gSP.vertices[v] );
+}
+
+void gSPResolveAllVertices()
+{
+	for (u32 v = 0; v < sizeof(gSP.vertices) / sizeof(gSP.vertices[0]); v++)
+		if (gSP.vertices[v].shadePending)
+			ShadePendingVertex( gSP.vertices[v] );
+}
+
+// The saved state matching the current lighting inputs, saving a new one if
+// none does.
+static u8 CurrentShadingSlot()
+{
+	if (latestShadingState >= 0 && ShadingStateMatches( shadingStates[latestShadingState] ))
+		return (u8)latestShadingState;
+
+	const int slot = (latestShadingState + 1) % SHADING_STATES;
+	for (u32 v = 0; v < sizeof(gSP.vertices) / sizeof(gSP.vertices[0]); v++)
+		if (gSP.vertices[v].shadePending && gSP.vertices[v].shadeSlot == slot)
+			ShadePendingVertex( gSP.vertices[v] );
+
+	ShadingState &state = shadingStates[slot];
+	state.geometryMode = ShadingModeBits();
+	state.numLights = gSP.numLights;
+	memcpy( state.modelView, gSP.matrix.modelView[gSP.matrix.modelViewi], sizeof(state.modelView) );
+	memcpy( state.projection, gSP.matrix.projection, sizeof(state.projection) );
+	memcpy( state.lights, gSP.lights, SavedLightCount() * sizeof(SPLightEntry) );
+	latestShadingState = slot;
+	return (u8)slot;
+}
+
+static inline void gSPProcessVertexDeferred( u32 v, u8 slot )
+{
+	if (gSP.changed & CHANGED_MATRIX)
+		gSPCombineMatrices();
+
+	SPVertex& vertex = gSP.vertices[v];
+	vertex.occluded = false;
+	ProcessVertexPosition( vertex );
+	vertex.shadePending = true;
+	vertex.shadeSlot = slot;
+}
+
 
 void gSPNoOp()
 {
@@ -552,10 +664,16 @@ void gSPVertex( u32 v, u32 n, u32 v0 )
 	if ((n + v0) < (80) && (address & 7) == 0)
 	{
 		const bool lighting = (gSP.geometryMode & G_LIGHTING) != 0;
+		const bool modern = GBI.current && (GBI.current->type == F3DEX3 || GBI.current->type == F3DZEX);
+		const bool defer = lighting && !modern;
+		const u8 slot = defer ? CurrentShadingSlot() : 0;
 		for (unsigned int i = v0; i < n + v0; i++)
 		{
 			LoadVertexFast( gSP.vertices[i], vertex, lighting );
-			gSPProcessVertex( i );
+			if (defer)
+				gSPProcessVertexDeferred( i, slot );
+			else
+				gSPProcessVertex( i );
 			vertex++;
 		}
 		return;
@@ -1005,6 +1123,7 @@ void gSPSprite2DBase( u32 base )
 
 void gSPCopyVertex( SPVertex *dest, SPVertex *src )
 {
+	gSPResolveAllVertices(); // Rift64: these read or write vertices directly
 	dest->x = src->x;
 	dest->y = src->y;
 	dest->z = src->z;
@@ -1019,6 +1138,7 @@ void gSPCopyVertex( SPVertex *dest, SPVertex *src )
 
 void gSPInterpolateVertex( SPVertex *dest, f32 percent, SPVertex *first, SPVertex *second )
 {
+	gSPResolveAllVertices(); // Rift64: these read or write vertices directly
 	dest->x = first->x + percent * (second->x - first->x);
 	dest->y = first->y + percent * (second->y - first->y);
 	dest->z = first->z + percent * (second->z - first->z);
@@ -1130,7 +1250,12 @@ void gSPTriangle( s32 v0, s32 v1, s32 v2 )
 		if (gSP.vertices[v0].occluded && gSP.vertices[v1].occluded && gSP.vertices[v2].occluded)
 			return;
 		if (!TriangleCulled( gSP.vertices[v0], gSP.vertices[v1], gSP.vertices[v2] ))
+		{
+			gSPResolveVertex( v0 );
+			gSPResolveVertex( v1 );
+			gSPResolveVertex( v2 );
 			OGL_AddTriangle( gSP.vertices, v0, v1, v2 );
+		}
 	}
 #ifdef DEBUG
 	else
@@ -1196,6 +1321,7 @@ void gSP4Triangles( s32 v00, s32 v01, s32 v02,
 
 void gSPDMATriangles( u32 tris, u32 n )
 {
+	gSPResolveAllVertices(); // Rift64: these read or write vertices directly
 	u32 address = RSP_SegmentToPhysical( tris );
 
 	if (address + sizeof( DKRTriangle ) * n > RDRAMSize)
@@ -1411,6 +1537,7 @@ void gSPInsertMatrix( u32 where, u32 num )
 
 void gSPModifyVertex( u32 vtx, u32 where, u32 val )
 {
+	gSPResolveAllVertices(); // Rift64: these read or write vertices directly
 	// The index comes from the display list; there are only 80 vertices.
 	if (vtx >= sizeof(gSP.vertices) / sizeof(gSP.vertices[0]))
 		return;
@@ -1627,6 +1754,8 @@ void gSPClearGeometryMode( u32 mode )
 
 void gSPLine3D( s32 v0, s32 v1, s32 flag )
 {
+	gSPResolveVertex( v0 );
+	gSPResolveVertex( v1 );
 	OGL_DrawLine( gSP.vertices, v0, v1, 1.5f );
 
 #ifdef DEBUG
@@ -1636,6 +1765,8 @@ void gSPLine3D( s32 v0, s32 v1, s32 flag )
 
 void gSPLineW3D( s32 v0, s32 v1, s32 wd, s32 flag )
 {
+	gSPResolveVertex( v0 );
+	gSPResolveVertex( v1 );
 	OGL_DrawLine( gSP.vertices, v0, v1, 1.5f + wd * 0.5f );
 #ifdef DEBUG
 	DebugMsg( DEBUG_HIGH | DEBUG_UNHANDLED, "gSPLineW3D( %i, %i, %i, %i );\n", v0, v1, wd, flag );
@@ -1813,6 +1944,7 @@ void gSPObjLoadTxtr( u32 tx )
 
 void gSPObjSprite( u32 sp )
 {
+	gSPResolveAllVertices(); // Rift64: these read or write vertices directly
 	u32 address = RSP_SegmentToPhysical( sp );
 	uObjSprite *objSprite = (uObjSprite*)&RDRAM[address];
 
