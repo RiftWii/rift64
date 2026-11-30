@@ -48,7 +48,7 @@ static void send_dlist_to_gfx_plugin(struct hle_t* hle);
 static ucode_func_t try_audio_task_detection(struct hle_t* hle);
 static ucode_func_t try_normal_task_detection(struct hle_t* hle);
 static ucode_func_t non_task_detection(struct hle_t* hle);
-static ucode_func_t task_detection(struct hle_t* hle);
+static ucode_func_t task_detection(struct hle_t* hle, uint32_t type);
 
 #ifdef ENABLE_TASK_DUMP
 static void dump_binary(struct hle_t* hle, const char *const filename,
@@ -105,46 +105,49 @@ void hle_init(struct hle_t* hle,
     hle->dpc_pipebusy = dpc_pipebusy;
     hle->dpc_tmem     = dpc_tmem;
     hle->user_defined = user_defined;
+    hle->cached_ucodes.count = 0;
+}
+
+static ucode_func_t cached_task(struct hle_t* hle, uint32_t type)
+{
+    const uint32_t uc_start = *dmem_u32(hle, TASK_UCODE);
+    const uint32_t uc_size = *dmem_u32(hle, TASK_UCODE_SIZE);
+    const uint32_t uc_dstart = *dmem_u32(hle, TASK_UCODE_DATA);
+    const uint32_t uc_dsize = *dmem_u32(hle, TASK_UCODE_DATA_SIZE);
+    struct cached_ucodes_t* cache = &hle->cached_ucodes;
+
+    for (unsigned int i = cache->count; i > 0; --i)
+    {
+        const struct ucode_info_t* info = &cache->infos[i - 1];
+        if (info->task_type == type && info->uc_start == uc_start && info->uc_size == uc_size &&
+            info->uc_dstart == uc_dstart && info->uc_dsize == uc_dsize)
+            return info->uc_pfunc;
+    }
+
+    const ucode_func_t function = task_detection(hle, type);
+    // Refresh cached descriptors on saturation in case the game reused their addresses.
+    if (cache->count == CACHED_UCODES_MAX_SIZE)
+        cache->count = 0;
+
+    cache->infos[cache->count] = (struct ucode_info_t){type, uc_start, uc_size, uc_dstart, uc_dsize, function};
+    ++cache->count;
+    return function;
 }
 
 void hle_execute(struct hle_t* hle)
 {
+    // Direct IMEM programs have no meaningful OSTask descriptor.
+    if (!is_task(hle))
+    {
+        non_task_detection(hle)(hle);
+        return;
+    }
+
+    const uint32_t taskType = *dmem_u32(hle, TASK_TYPE);
 #ifdef RIFT64_PROFILE
-    const uint32_t taskType = is_task(hle) ? *dmem_u32(hle, TASK_TYPE) : 0;
     const uint64_t taskStart = (taskType == 1 || taskType == 2) ? rift64_profile_begin() : 0;
 #endif
-    uint32_t uc_start = *dmem_u32(hle, TASK_UCODE);
-    uint32_t uc_dstart = *dmem_u32(hle, TASK_UCODE_DATA);
-    uint32_t uc_dsize = *dmem_u32(hle, TASK_UCODE_DATA_SIZE);
-
-    bool match = false;
-    struct cached_ucodes_t * cached_ucodes = &hle->cached_ucodes;
-    struct ucode_info_t *info = NULL;
-    if (cached_ucodes->count > 0)
-        info = &cached_ucodes->infos[cached_ucodes->count-1];
-    for (int i = 0; i < cached_ucodes->count; i++)
-    {
-        if (info->uc_start == uc_start && info->uc_dstart == uc_dstart && info->uc_dsize == uc_dsize)
-        {
-            match = true;
-            break;
-        }
-        info--;
-    }
-
-    if (!match)
-    {
-        info = &cached_ucodes->infos[cached_ucodes->count];
-        info->uc_start = uc_start;
-        info->uc_dstart = uc_dstart;
-        info->uc_dsize = uc_dsize;
-        info->uc_pfunc = task_detection(hle);
-        cached_ucodes->count++;
-        assert(cached_ucodes->count <= CACHED_UCODES_MAX_SIZE);
-        assert(info->uc_pfunc != NULL);
-    }
-
-    info->uc_pfunc(hle);
+    cached_task(hle, taskType)(hle);
 #ifdef RIFT64_PROFILE
     if (taskType == 1)
         RIFT_PROFILE_END(RIFT_RSP_GRAPHICS, taskStart);
@@ -405,36 +408,22 @@ static ucode_func_t non_task_detection(struct hle_t* hle)
     return &unknown_ucode;
 }
 
-static ucode_func_t task_detection(struct hle_t* hle)
+static ucode_func_t task_detection(struct hle_t* hle, uint32_t type)
 {
-    if (is_task(hle)) {
-        ucode_func_t uc_pfunc;
-        uint32_t type = *dmem_u32(hle, TASK_TYPE);
-
-        if (type == 2) {
-            if (hle->hle_aud) {
-                return &send_alist_to_audio_plugin;
-            }
-            uc_pfunc = try_audio_task_detection(hle);
-            if (uc_pfunc)
-                return uc_pfunc;
-        }
-
-        uc_pfunc = try_normal_task_detection(hle);
+    if (type == 2) {
+        if (hle->hle_aud)
+            return &send_alist_to_audio_plugin;
+        ucode_func_t uc_pfunc = try_audio_task_detection(hle);
         if (uc_pfunc)
             return uc_pfunc;
-        
-        if (type == 1) {
-            if (hle->hle_gfx) {
-                return &send_dlist_to_gfx_plugin;
-            }
-        }
+    }
 
-        return &unknown_task;
-    }
-    else {
-        return non_task_detection(hle);
-    }
+    ucode_func_t uc_pfunc = try_normal_task_detection(hle);
+    if (uc_pfunc)
+        return uc_pfunc;
+    if (type == 1 && hle->hle_gfx)
+        return &send_dlist_to_gfx_plugin;
+    return &unknown_task;
 }
 
 #ifdef ENABLE_TASK_DUMP

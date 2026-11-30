@@ -31,15 +31,17 @@ struct hle_t;
 typedef void(*ucode_func_t)(struct hle_t* hle);
 
 struct ucode_info_t {
+    uint32_t     task_type;
     uint32_t     uc_start;
+    uint32_t     uc_size;
     uint32_t     uc_dstart;
-    uint16_t     uc_dsize;
+    uint32_t     uc_dsize;
     ucode_func_t uc_pfunc;
 };
 
 struct cached_ucodes_t {
     struct ucode_info_t infos[CACHED_UCODES_MAX_SIZE];
-    int count;
+    unsigned int count;
 };
 
 /* cic_x105 ucode */
