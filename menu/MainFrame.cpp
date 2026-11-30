@@ -187,24 +187,20 @@ void Func_Settings()
 
 void Func_Credits()
 {
-	char CreditsInfo[512] = "";
-	strcat(CreditsInfo,"Rift64 build: " __DATE__ " " __TIME__ "\n");
-	strcat(CreditsInfo,"By RiftWii contributors, based on not64\n");
-	strcat(CreditsInfo,"by Extrems' Corner.org and Wii64.\n");
-	strcat(CreditsInfo,"\n");
-	strcat(CreditsInfo,"Wii64 Team:\n");
-	strcat(CreditsInfo,"tehpola - core\n");
-	strcat(CreditsInfo,"sepp256 - graphics & menu\n");
-	strcat(CreditsInfo,"emu_kidid - general coding\n");
-	strcat(CreditsInfo,"\n");
-	strcat(CreditsInfo,"Special thanks to:\n");
-	strcat(CreditsInfo,"drmr - menu graphics\n");
-#ifdef HW_RVL
-	strcat(CreditsInfo,"Team Twiizers - for Wii homebrew\n");
-#endif
-	strcat(CreditsInfo,"Mupen64Plus contributors\n");
-
-	menu::MessageBox::getInstance().setMessage(CreditsInfo);
+	// Rift64: short and grouped so it fits one panel; the full list of
+	// sources and licenses is in the file headers and release/CREDITS-images.md.
+	static const char credits[] =
+		"Rift64\n"
+		"by KakarottoCake\n"
+		"\n"
+		"Based on not64 by Extrems' Corner.org\n"
+		"Wii64 by tehpola, sepp256 and emu_kidid\n"
+		"Mupen64 and Mupen64Plus contributors\n"
+		"Menu art: drmr. Controller photo: Evan-Amos\n"
+		"libogc2, devkitPPC and Team Twiizers\n"
+		"\n"
+		"Build " __DATE__ "";
+	menu::MessageBox::getInstance().setMessage(credits);
 }
 
 extern char shutdown;

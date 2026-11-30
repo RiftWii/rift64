@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <app version="1">
   <name>Rift64</name>
-  <coder>RiftWii contributors</coder>
+  <coder>KakarottoCake</coder>
   <version>1.0</version>
   <short_description>N64 emulator for RiftWii</short_description>
   <long_description>Rift64 plays Nintendo 64 games on the Wii. Put your games in sd:/rift64/roms (or usb:/rift64/roms); saves go to sd:/rift64/saves.
