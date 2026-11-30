@@ -3,6 +3,7 @@
 ****************************************************************************************/
 
 #include <stdio.h>
+#include <unistd.h>
 #include "winlnxdefs.h"
 #include <ogc/timesupp.h>
 #include "rom.h"
@@ -13,7 +14,11 @@
 
 timers Timers = {0.0, 0.0, 0, 1, 0, 100};
 float VILimit = 60.0;
-double VILimitMicroseconds = 1000000.0/60.0;
+static u64 viPeriod;
+static u64 viDeadline;
+static u64 frameSampleStart, viSampleStart;
+static unsigned int frameCount, viCount;
+static char lastLimitMode;
 
 float GetVILimit(void)
 {
@@ -45,112 +50,85 @@ float GetVILimit(void)
 	}
 }
 
-void InitTimer(void) {
-	int temp;
-	VILimit = GetVILimit();
-	if (Timers.useFpsModifier) {
-		temp = Timers.fpsModifier ; 
-	}  
-	else {
-		temp = 100;
-	}
-	VILimitMicroseconds = (double) 1000000.0/(VILimit * temp / 100);
+void ResetTimer(void)
+{
+	viDeadline = frameSampleStart = viSampleStart = 0;
+	frameCount = viCount = 0;
 	Timers.frameDrawn = 0;
 }
 
-extern int stop;
-extern unsigned int usleep(unsigned int us);
-
-void new_frame(void) {
-	DWORD CurrentFPSTime;
-	static DWORD LastFPSTime;
-	static DWORD CounterTime;
-	static int Fps_Counter=0;
-	
-	if (stop) {
-		CounterTime = ticks_to_microsecs(gettick());
-		Fps_Counter = 0;
-		return;
-	}
-	
-	//if (!Config.showFPS) return;
-	Fps_Counter++;
-	Timers.frameDrawn = 1;
-	
-	CurrentFPSTime = ticks_to_microsecs(gettick());
-	
-	if (CounterTime > CurrentFPSTime) {
-		CounterTime = ticks_to_microsecs(gettick());
-		Fps_Counter = 0;
-	}
-	else if (CurrentFPSTime - CounterTime >= 500000.0 ) {
-		Timers.fps = (float) (Fps_Counter * 1000000.0 / (CurrentFPSTime - CounterTime));
-		CounterTime = ticks_to_microsecs(gettick());
-		Fps_Counter = 0;
-	}
-
-	LastFPSTime = CurrentFPSTime;
+void InitTimer(void)
+{
+	const int speed = Timers.useFpsModifier && Timers.fpsModifier > 0 ? Timers.fpsModifier : 100;
+	VILimit = GetVILimit();
+	viPeriod = (u64)(100.0 * secs_to_ticks(1) / (VILimit * speed) + 0.5);
+	Timers.fps = Timers.vis = 0;
+	ResetTimer();
 }
 
-void new_vi(void) {
-	DWORD Dif;
-	DWORD CurrentFPSTime;
-	static DWORD LastFPSTime = 0;
-	static DWORD CounterTime = 0;
-	static DWORD CalculatedTime;
-	static int VI_Counter = 0;
-	static int VI_WaitCounter = 0;
-	long time;
+extern int stop;
 
+static void sample_rate(u64 now, u64* start, unsigned int* count, float* rate)
+{
+	if (!*start) {
+		*start = now;
+	} else if (now - *start >= millisecs_to_ticks(500)) {
+		*rate = (float)*count * secs_to_ticks(1) / (now - *start);
+		*start = now;
+		*count = 0;
+	}
+	++*count;
+}
+
+void new_frame(void)
+{
 	if (stop) {
-		CounterTime = ticks_to_microsecs(gettick());
-		VI_Counter = 0;
+		frameSampleStart = 0;
+		frameCount = 0;
+		return;
+	}
+	Timers.frameDrawn = 1;
+	sample_rate(gettime(), &frameSampleStart, &frameCount, &Timers.fps);
+}
+
+void new_vi(void)
+{
+	if (stop) {
+		ResetTimer();
 		return;
 	}
 
 	start_section(IDLE_SECTION);
-//	if ( (!Config.showVIS) && (!Config.limitFps) ) return;
-	VI_Counter++;
-
-	CurrentFPSTime = ticks_to_microsecs(gettick());
-
-	Dif = CurrentFPSTime - LastFPSTime;
-	if (Timers.limitVIs) {
-		if (Timers.limitVIs == 2 && Timers.frameDrawn == 0)
-			VI_WaitCounter++;
+	u64 now = gettime();
+	const char mode = Timers.limitVIs;
+	if (mode) {
+		if (!viDeadline || mode != lastLimitMode)
+			viDeadline = now;
 		else
-		{
-			if (Dif <  (double) VILimitMicroseconds * (VI_WaitCounter + 1) )
-			{
-				CalculatedTime = CounterTime + (double)VILimitMicroseconds * (double)VI_Counter;
-				time = (int)(CalculatedTime - CurrentFPSTime);
-				if (time>0&&time<1000000) {
-					RIFT_PROFILE_BEGIN(waitStart);
-					usleep(time);
-					RIFT_PROFILE_END(RIFT_VI_WAIT, waitStart);
-				}
-				CurrentFPSTime = CurrentFPSTime + time;
+			viDeadline += viPeriod;
+
+		// Bound catch-up after a stall and backlog when a game stops drawing.
+		if ((viDeadline < now && now - viDeadline > viPeriod) ||
+		    (viDeadline > now && viDeadline - now > secs_to_ticks(1)))
+			viDeadline = now;
+
+		if (viDeadline > now && (mode != 2 || Timers.frameDrawn)) {
+			const unsigned int wait = ticks_to_microsecs(viDeadline - now);
+			if (wait) {
+				RIFT_PROFILE_BEGIN(waitStart);
+				usleep(wait);
+				RIFT_PROFILE_END(RIFT_VI_WAIT, waitStart);
+				now = gettime();
 			}
-			Timers.frameDrawn = 0;
-			VI_WaitCounter = 0;
 		}
+	} else {
+		viDeadline = 0;
 	}
 
-//	DWORD diff_millisecs = ticks_to_millisecs(diff_ticks(CounterTime,CurrentFPSTime));
-	if (CounterTime > CurrentFPSTime) {
-		CounterTime = ticks_to_microsecs(gettick());
-		VI_Counter = 0 ;
-	}
-	else if (CurrentFPSTime - CounterTime >= 500000.0 ) {
-		Timers.vis = (float) (VI_Counter * 1000000.0 / (CurrentFPSTime - CounterTime));
-//		sprintf(txtbuffer,"Timer.VIs: Current = %dus; Last = %dus; diff_ms = %d; FPS_count = %d", CurrentFPSTime, CounterTime, diff_millisecs, VI_Counter);
-//		DEBUG_print(txtbuffer,0);
-		CounterTime = ticks_to_microsecs(gettick());
-		VI_Counter = 0 ;
-	}
-
-	LastFPSTime = CurrentFPSTime ;
-    end_section(IDLE_SECTION);
+	lastLimitMode = mode;
+	Timers.frameDrawn = 0;
+	sample_rate(now, &viSampleStart, &viCount, &Timers.vis);
+	end_section(IDLE_SECTION);
 #ifdef RIFT64_PROFILE
 	rift64_profile_vi();
 #endif

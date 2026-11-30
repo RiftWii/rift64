@@ -19,6 +19,7 @@ typedef struct {
 //extern timers Timers;
 
 void InitTimer();
+void ResetTimer(void);
 
 #endif // __TIMERS_H__
 #ifdef __cplusplus
