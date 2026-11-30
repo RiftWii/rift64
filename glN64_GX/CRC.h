@@ -80,15 +80,25 @@ inline DWORD Hash_Fast( DWORD seed, const void *buffer, DWORD count )
 		chain1 = Hash_Rotate( chain1, 5 ) ^ word1;
 	}
 
-	// Up to seven bytes left: pack them into one word, in order.
+	// Up to seven bytes left: the first four go to lane 0 and the rest to
+	// lane 1, in order, so no byte is shifted out. The length is mixed in
+	// below, so the zero padding cannot collide with real zeros.
 	if (offset < count)
 	{
-		unsigned int tail = 0;
-		for (; offset < count; offset++)
-			tail = (tail << 8) | bytes[offset];
-		sum0 += tail;
+		unsigned int tail0 = 0, tail1 = 0;
+		for (DWORD index = 0; offset < count; offset++, index++)
+		{
+			if (index < 4)
+				tail0 = (tail0 << 8) | bytes[offset];
+			else
+				tail1 = (tail1 << 8) | bytes[offset];
+		}
+		sum0 += tail0;
 		weighted0 += sum0;
-		chain0 = Hash_Rotate( chain0, 5 ) ^ tail;
+		chain0 = Hash_Rotate( chain0, 5 ) ^ tail0;
+		sum1 += tail1;
+		weighted1 += sum1;
+		chain1 = Hash_Rotate( chain1, 5 ) ^ tail1;
 	}
 
 	unsigned int hash = Hash_Finalize( seed ^ count );
