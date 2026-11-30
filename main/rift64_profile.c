@@ -6,6 +6,7 @@
 #include <inttypes.h>
 #include <stdio.h>
 #include <string.h>
+#include <unistd.h>
 #include <ogc/timesupp.h>
 #include "rom.h"
 #include "wii64config.h"
@@ -32,12 +33,49 @@ static const char* const sectionNames[] = {
 static const char* const counterNames[] = {
 	"Recompile lookup hits", "Recompile lookup misses", "Functions invalidated",
 	"Blocks invalidated", "Cache flushes", "Cache eviction passes",
-	"Recompile hits avoiding the function tree"
+	"Recompile hits avoiding the function tree", "ROM pages read ahead"
 };
+
+// Frame pacing: the time between video interrupts. At full speed it is one
+// VI period (16.7 ms NTSC, 20 ms PAL); a longer one is a visible hitch.
+// Totals alone hide those, so keep a histogram and the slowest intervals
+// with what the emulator spent them on.
+#define RIFT_PACE_BUCKETS 6
+#define RIFT_SLOWEST 10
+static const unsigned int paceLimitsUs[RIFT_PACE_BUCKETS - 1] = {
+	18000, 25000, 34000, 50000, 100000
+};
+static const char* const paceNames[RIFT_PACE_BUCKETS] = {
+	"under 18 ms", "18 to 25 ms", "25 to 34 ms", "34 to 50 ms",
+	"50 to 100 ms", "over 100 ms"
+};
+// The sections a slow interval is broken down into, with report names.
+static const enum Rift64ProfileSection spikeSections[] = {
+	RIFT_ROM_MISS, RIFT_COMPILE, RIFT_FALLBACK, RIFT_RSP_GRAPHICS, RIFT_RSP_AUDIO,
+	RIFT_GX, RIFT_VI_WAIT
+};
+static const char* const spikeNames[] = {
+	"ROM reads", "compiling", "interpreter", "RSP graphics", "RSP audio",
+	"GX", "waiting"
+};
+#define RIFT_SPIKE_PARTS (sizeof(spikeSections) / sizeof(spikeSections[0]))
+
+static struct {
+	uint64_t lastVi;
+	uint64_t ticksAtLastVi[RIFT_SECTION_COUNT];
+	uint32_t buckets[RIFT_PACE_BUCKETS];
+	struct {
+		uint64_t interval;
+		uint64_t at;
+		uint64_t parts[RIFT_SPIKE_PARTS];
+	} slowest[RIFT_SLOWEST];
+	int checkpointWritten;
+} pace;
 
 void rift64_profile_start(void)
 {
 	memset(&sample, 0, sizeof(sample));
+	memset(&pace, 0, sizeof(pace));
 	sample.core = dynacore;
 	sample.start = gettime();
 	sample.active = 1;
@@ -95,6 +133,27 @@ static bool write_sample(uint64_t elapsed)
 		fprintf(report, "Recompile lookup hit rate: %.2f%%\n", 100.0 * hits / (hits + misses));
 	else
 		fputs("Recompile lookup hit rate: no lookups\n", report);
+
+	fputs("\nTime between video interrupts (full speed is 16.7 ms, or 20 ms in PAL games):\n", report);
+	for (int i = 0; i < RIFT_PACE_BUCKETS; ++i)
+		fprintf(report, "  %s: %" PRIu32 "\n", paceNames[i], pace.buckets[i]);
+	fputs("Slowest intervals (seconds into the sample: length, and where the time went):\n", report);
+	for (int i = 0; i < RIFT_SLOWEST && pace.slowest[i].interval; ++i)
+	{
+		fprintf(report, "  %.1f s: %.1f ms (",
+		        ticks_to_microsecs(pace.slowest[i].at) / 1000000.0,
+		        ticks_to_microsecs(pace.slowest[i].interval) / 1000.0);
+		for (unsigned int part = 0; part < RIFT_SPIKE_PARTS; ++part)
+		{
+			fprintf(report, "%s%s %.1f", part ? ", " : "", spikeNames[part],
+			        ticks_to_microsecs(pace.slowest[i].parts[part]) / 1000.0);
+		}
+		fputs(")\n", report);
+	}
+	// libfat keeps written sectors in its own cache until a flush. Without
+	// one, turning the console off (or stopping Dolphin) cut the report short.
+	fflush(report);
+	fsync(fileno(report));
 	const bool written = !ferror(report);
 	return fclose(report) == 0 && written;
 }
@@ -107,23 +166,61 @@ void rift64_profile_finish(void)
 	write_sample(gettime() - sample.start);
 }
 
+static void record_pace(uint64_t now)
+{
+	if (pace.lastVi)
+	{
+		const uint64_t interval = now - pace.lastVi;
+		const uint64_t us = ticks_to_microsecs(interval);
+		int bucket = 0;
+		while (bucket < RIFT_PACE_BUCKETS - 1 && us >= paceLimitsUs[bucket])
+			++bucket;
+		++pace.buckets[bucket];
+
+		// Keep the slowest intervals sorted, longest first.
+		int slot = RIFT_SLOWEST;
+		while (slot > 0 && pace.slowest[slot - 1].interval < interval)
+			--slot;
+		if (slot < RIFT_SLOWEST)
+		{
+			memmove(&pace.slowest[slot + 1], &pace.slowest[slot],
+			        (RIFT_SLOWEST - slot - 1) * sizeof(pace.slowest[0]));
+			pace.slowest[slot].interval = interval;
+			pace.slowest[slot].at = now - sample.start;
+			for (unsigned int part = 0; part < RIFT_SPIKE_PARTS; ++part)
+			{
+				const enum Rift64ProfileSection section = spikeSections[part];
+				pace.slowest[slot].parts[part] = sample.ticks[section] - pace.ticksAtLastVi[section];
+			}
+		}
+	}
+	pace.lastVi = now;
+	memcpy(pace.ticksAtLastVi, sample.ticks, sizeof(pace.ticksAtLastVi));
+}
+
 void rift64_profile_vi(void)
 {
 	if (!sample.active)
 		return;
 	++sample.viCount;
+	const uint64_t now = gettime();
+	record_pace(now);
 	if (sample.viCount & 15)
 		return;
 
-	const uint64_t now = gettime();
 	const uint64_t elapsed = now - sample.start;
-	// Large ROMs can spend the first five seconds in IPL and loading.
-	// Include startup work and allow five seconds of rendering, with a cap
-	// so games that do not submit GX primitives still produce a report.
-	const bool sampledRendering = sample.firstSubmission &&
-		ticks_to_microsecs(now - sample.firstSubmission) >= 5000000;
-	if ((sampledRendering || ticks_to_microsecs(elapsed) >= 15000000) &&
-	    write_sample(elapsed))
-		sample.active = 0;
+	// Keep sampling until the player returns to the menu, where
+	// rift64_profile_finish writes the full report. Write one checkpoint
+	// after a minute of play in case they turn the console off instead;
+	// that write itself costs one slow interval.
+	const bool minuteOfPlay = sample.firstSubmission &&
+		ticks_to_microsecs(now - sample.firstSubmission) >= 60000000;
+	if (!pace.checkpointWritten && (minuteOfPlay || ticks_to_microsecs(elapsed) >= 90000000))
+	{
+		pace.checkpointWritten = 1;
+		write_sample(elapsed);
+		// Leave the write out of the pacing numbers.
+		pace.lastVi = 0;
+	}
 }
 #endif

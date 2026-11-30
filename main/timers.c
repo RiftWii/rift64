@@ -9,6 +9,9 @@
 #include "rom.h"
 #include "timers.h"
 #include "rift64_profile.h"
+#ifdef RIFT64
+#include "ROM-Cache.h"
+#endif
 #include "../r4300/r4300.h"
 #include "../gui/DEBUG.h"
 
@@ -113,9 +116,16 @@ void new_vi(void)
 			viDeadline = now;
 
 		if (viDeadline > now && (mode != 2 || Timers.frameDrawn)) {
-			const unsigned int wait = ticks_to_microsecs(viDeadline - now);
+			unsigned int wait = ticks_to_microsecs(viDeadline - now);
 			if (wait) {
 				RIFT_PROFILE_BEGIN(waitStart);
+#ifdef RIFT64
+				// Spend the wait reading ROM pages ahead, then sleep the rest.
+				ROMCache_prefetch(viDeadline);
+				const u64 after = gettime();
+				wait = after < viDeadline ? ticks_to_microsecs(viDeadline - after) : 0;
+				if (wait)
+#endif
 				usleep(wait);
 				RIFT_PROFILE_END(RIFT_VI_WAIT, waitStart);
 				now = gettime();

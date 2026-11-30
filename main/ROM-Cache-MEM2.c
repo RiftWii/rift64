@@ -27,6 +27,7 @@
 #include <string.h>
 #include <ogc/system.h>
 #include <ogc/video.h>
+#include <ogc/lwp_watchdog.h>
 #include "../gc_memory/MEM2.h"
 #include "ROM-Cache.h"
 #include "rift64_profile.h"
@@ -66,6 +67,20 @@ static struct
 } ROMPages[ROM_PAGE_COUNT];
 static u64 ROMPageClock;
 static bool streamReadFailed;
+
+// Read-ahead (ROMCache_prefetch). Pages that follow a demanded read wait in
+// a small ring; when it is empty, never-used slots are filled with the
+// pages after the last read. It has its own handle so the demand cursors
+// keep their positions (a backward seek walks the FAT chain from the start).
+#define ROM_HINT_COUNT 16
+#define ROM_HINT_PAGES 4
+static u32 ROMHints[ROM_HINT_COUNT];
+static u32 ROMHintStart, ROMHintCount;
+static u32 ROMSweepPage;
+static u32 ROMUnusedSlots;
+static FILE* ROMPrefetchFile;
+static u32 ROMPrefetchOffset;
+static u64 ROMPageReadTicks;
 extern int stop;
 
 bool ROMCache_take_read_error(void)
@@ -103,24 +118,23 @@ static bool read_rom_stream(u32 start, void* destination, u32 length)
 	return true;
 }
 
-// Coalesce up to four demanded pages into one FAT read. Use a contiguous
-// run of slots so libfat can read directly into MEM2 without a bounce buffer.
-static char* rom_page(u32 offset, u32 end)
+static void queue_hint(u32 page)
 {
-	const u32 page = offset / ROM_PAGE_SIZE;
-	const u32 slotPlusOne = ROMPageDirectory[page];
-	if (slotPlusOne != 0)
+	if ((u64)page * ROM_PAGE_SIZE >= (u32)rom_length || ROMPageDirectory[page])
+		return;
+	if (ROMHintCount == ROM_HINT_COUNT)
 	{
-		ROMPages[slotPlusOne - 1].used = ++ROMPageClock;
-		return ROMCache + (slotPlusOne - 1) * ROM_PAGE_SIZE;
+		// Drop the oldest hint: the game has moved on from it.
+		ROMHintStart = (ROMHintStart + 1) % ROM_HINT_COUNT;
+		--ROMHintCount;
 	}
+	ROMHints[(ROMHintStart + ROMHintCount) % ROM_HINT_COUNT] = page;
+	++ROMHintCount;
+}
 
-	RIFT_PROFILE_BEGIN(missStart);
-	u32 pages = 1;
-	while (pages < 4 && (page + pages) * ROM_PAGE_SIZE < end &&
-	       !ROMPageDirectory[page + pages])
-		++pages;
-
+// Returns the first slot of the least recently used run of `pages` slots.
+static u32 choose_victim(u32 pages)
+{
 	// Score a run by its newest slot. Skip shifted candidates that still
 	// contain that slot, and stop at the first entirely unused run.
 	u32 victim = 0;
@@ -143,6 +157,12 @@ static char* rom_page(u32 offset, u32 end)
 		slot = newest + 1;
 	}
 
+	return victim;
+}
+
+// Reads `pages` pages starting at `page` into the slots from `victim`.
+static bool load_pages(u32 page, u32 pages, u32 victim, FILE* prefetch)
+{
 	const u32 start = page * ROM_PAGE_SIZE;
 	const u32 remaining = (u32)rom_length - start;
 	const u32 capacity = pages * ROM_PAGE_SIZE;
@@ -152,14 +172,25 @@ static char* rom_page(u32 offset, u32 end)
 	{
 		if (ROMPages[victim + i].used)
 			ROMPageDirectory[ROMPages[victim + i].page] = 0;
+		else if (ROMUnusedSlots)
+			--ROMUnusedSlots;
 		ROMPages[victim + i].used = 0;
 	}
 
-	if (!read_rom_stream(start, destination, length))
+	bool read;
+	if (prefetch)
 	{
-		RIFT_PROFILE_END(RIFT_ROM_MISS, missStart);
-		return NULL;
+		clearerr(prefetch);
+		read = (ROMPrefetchOffset == start || fseek(prefetch, start, SEEK_SET) == 0) &&
+		       fread(destination, 1, length, prefetch) == length;
+		ROMPrefetchOffset = read ? start + length : UINT32_MAX;
 	}
+	else
+	{
+		read = read_rom_stream(start, destination, length);
+	}
+	if (!read)
+		return false;
 	byte_swap(destination, length);
 
 	for (u32 i = 0; i < pages; ++i)
@@ -168,8 +199,105 @@ static char* rom_page(u32 offset, u32 end)
 		ROMPages[victim + i].used = ++ROMPageClock;
 		ROMPageDirectory[page + i] = victim + i + 1;
 	}
+	return true;
+}
+
+// Coalesce up to four demanded pages into one FAT read. Use a contiguous
+// run of slots so libfat can read directly into MEM2 without a bounce buffer.
+static char* rom_page(u32 offset, u32 end)
+{
+	const u32 page = offset / ROM_PAGE_SIZE;
+	const u32 slotPlusOne = ROMPageDirectory[page];
+	if (slotPlusOne != 0)
+	{
+		ROMPages[slotPlusOne - 1].used = ++ROMPageClock;
+		return ROMCache + (slotPlusOne - 1) * ROM_PAGE_SIZE;
+	}
+
+	RIFT_PROFILE_BEGIN(missStart);
+	u32 pages = 1;
+	while (pages < 4 && (page + pages) * ROM_PAGE_SIZE < end &&
+	       !ROMPageDirectory[page + pages])
+		++pages;
+
+	const u32 victim = choose_victim(pages);
+	const bool loaded = load_pages(page, pages, victim, NULL);
 	RIFT_PROFILE_END(RIFT_ROM_MISS, missStart);
-	return destination;
+	if (!loaded)
+		return NULL;
+
+	// Games read files front to back: queue what follows for idle time.
+	for (u32 i = 0; i < ROM_HINT_PAGES; ++i)
+		queue_hint(page + pages + i);
+	ROMSweepPage = page + pages;
+	return ROMCache + victim * ROM_PAGE_SIZE;
+}
+
+static bool next_prefetch_page(u32* page)
+{
+	while (ROMHintCount)
+	{
+		const u32 hint = ROMHints[ROMHintStart];
+		ROMHintStart = (ROMHintStart + 1) % ROM_HINT_COUNT;
+		--ROMHintCount;
+		if (!ROMPageDirectory[hint])
+		{
+			*page = hint;
+			return true;
+		}
+	}
+
+	// Only fill slots nothing has used yet: never evict for a guess.
+	if (!ROMUnusedSlots)
+		return false;
+	const u32 pageCount = ((u32)rom_length + ROM_PAGE_SIZE - 1) / ROM_PAGE_SIZE;
+	for (u32 step = 0; step < pageCount; ++step)
+	{
+		const u32 candidate = (ROMSweepPage + step) % pageCount;
+		if (!ROMPageDirectory[candidate])
+		{
+			ROMSweepPage = candidate + 1;
+			*page = candidate;
+			return true;
+		}
+	}
+	return false;
+}
+
+void ROMCache_prefetch(u64 deadline)
+{
+	if (!ROMPrefetchFile)
+		return;
+	// Start a page only while an average read and a millisecond to spare
+	// still fit before the deadline, so the read-ahead uses idle time.
+	for (;;)
+	{
+		const u64 now = gettime();
+		if (now >= deadline || deadline - now < ROMPageReadTicks + millisecs_to_ticks(1))
+			return;
+		u32 page;
+		if (!next_prefetch_page(&page))
+			return;
+		const bool fresh = ROMUnusedSlots != 0;
+		const u32 victim = choose_victim(1);
+		if (!load_pages(page, 1, victim, ROMPrefetchFile))
+		{
+			// Leave errors to the demand path, which reports them.
+			fclose(ROMPrefetchFile);
+			ROMPrefetchFile = NULL;
+			return;
+		}
+		if (!fresh)
+		{
+			// A guessed page must not push out pages the game uses: make it
+			// the next one to go unless the game asks for it first.
+			ROMPages[victim].used = 1;
+		}
+		const u64 took = gettime() - now;
+		// Running average, weighted to the latest read.
+		ROMPageReadTicks = (ROMPageReadTicks * 3 + took) / 4;
+		RIFT_PROFILE_COUNT(RIFT_ROM_PREFETCH);
+	}
 }
 
 static void report_stream_read_error(void)
@@ -235,6 +363,12 @@ void ROMCache_deinit()
 		ROMCursors[i].file = NULL;
 	}
 	streamReadFailed = false;
+	if (ROMPrefetchFile)
+	{
+		fclose(ROMPrefetchFile);
+		ROMPrefetchFile = NULL;
+	}
+	ROMHintCount = 0;
 #endif
 	// A failed VM_Init leaves no mapping for VM_Deinit to release.
 	if (ROMUsesVM)
@@ -440,6 +574,17 @@ static int open_rom_stream(fileBrowser_file* file, u32 magic)
 	memset(ROMPages, 0, sizeof(ROMPages));
 	memset(ROMPageDirectory, 0, sizeof(ROMPageDirectory));
 	ROMPageClock = 0;
+	ROMUnusedSlots = ROM_PAGE_COUNT;
+	ROMHintStart = ROMHintCount = 0;
+	ROMSweepPage = 0;
+	// A Wii reads a 64 KiB page from SD in about 3 to 4 ms.
+	ROMPageReadTicks = millisecs_to_ticks(4);
+	ROMPrefetchFile = fopen(file->name, "rb");
+	if (ROMPrefetchFile)
+	{
+		setvbuf(ROMPrefetchFile, NULL, _IONBF, 0);
+		ROMPrefetchOffset = 0;
+	}
 	return rom_page(0, 1) ? 0 : ROM_CACHE_ERROR_READ;
 }
 #endif

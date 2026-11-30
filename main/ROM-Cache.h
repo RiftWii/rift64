@@ -42,6 +42,9 @@ void* ROMCache_pointer(u32 rom_offset);
 #include <stdbool.h>
 void* ROMCache_code(u32 rom_offset);
 bool ROMCache_take_read_error(void);
+// Reads ROM pages the game will likely want into the cache, until shortly
+// before `deadline` (a gettime() tick). Called while the VI limiter waits.
+void ROMCache_prefetch(u64 deadline);
 #endif
 
 /* Byteswapping stuff */
