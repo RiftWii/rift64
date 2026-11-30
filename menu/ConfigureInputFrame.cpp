@@ -21,6 +21,7 @@
 #include "MenuContext.h"
 #include "SettingsFrame.h"
 #include "ConfigureInputFrame.h"
+#include "N64ControllerPhoto.h"
 #include "../libgui/Button.h"
 #include "../libgui/TextBox.h"
 #include "../libgui/FocusManager.h"
@@ -91,16 +92,16 @@ struct ButtonInfo
 	ButtonFunc		returnFunc;
 } FRAME_BUTTONS[NUM_FRAME_BUTTONS] =
 { //	button	buttonStyle buttonString		x		y		width	height	Up	Dwn	Lft	Rt	clickFunc				returnFunc
-	{	NULL,	BTN_A_SEL,	FRAME_STRINGS[5],	240.0,	 85.0,	135.0,	 46.0,	 5,	 2,	 1,	 1,	Func_AutoSelectInput,	Func_ReturnFromConfigureInputFrame }, // Automatic Pad Assignment
-	{	NULL,	BTN_A_SEL,	FRAME_STRINGS[6],	395.0,	 85.0,	120.0,	 46.0,	 9,	 6,	 0,	 0,	Func_ManualSelectInput,	Func_ReturnFromConfigureInputFrame }, // Manual Pad Assignment
-	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[11],	240.0,	155.0,	200.0,	 46.0,	 0,	 3,	 6,	 6,	Func_TogglePad0Type,	Func_ReturnFromConfigureInputFrame }, // Toggle Pad 0 Type
-	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[11],	240.0,	225.0,	200.0,	 46.0,	 2,	 4,	 7,	 7,	Func_TogglePad1Type,	Func_ReturnFromConfigureInputFrame }, // Toggle Pad 1 Type
-	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[11],	240.0,	295.0,	200.0,	 46.0,	 3,	 5,	 8,	 8,	Func_TogglePad2Type,	Func_ReturnFromConfigureInputFrame }, // Toggle Pad 2 Type
-	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[11],	240.0,	365.0,	200.0,	 46.0,	 4,	 0,	 9,	 9,	Func_TogglePad3Type,	Func_ReturnFromConfigureInputFrame }, // Toggle Pad 3 Type
-	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[12],	460.0,	155.0,	 55.0,	 46.0,	 1,	 7,	 2,	 2,	Func_TogglePad0Assign,	Func_ReturnFromConfigureInputFrame }, // Toggle Pad 0 Assignment
-	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[12],	460.0,	225.0,	 55.0,	 46.0,	 6,	 8,	 3,	 3,	Func_TogglePad1Assign,	Func_ReturnFromConfigureInputFrame }, // Toggle Pad 1 Assignment
-	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[12],	460.0,	295.0,	 55.0,	 46.0,	 7,	 9,	 4,	 4,	Func_TogglePad2Assign,	Func_ReturnFromConfigureInputFrame }, // Toggle Pad 2 Assignment
-	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[12],	460.0,	365.0,	 55.0,	 46.0,	 8,	 1,	 5,	 5,	Func_TogglePad3Assign,	Func_ReturnFromConfigureInputFrame }, // Toggle Pad 3 Assignment
+	{	NULL,	BTN_A_SEL,	FRAME_STRINGS[5],	360.0,	 89.0,	112.0,	 42.0,	 5,	 2,	 1,	 1,	Func_AutoSelectInput,	Func_ReturnFromConfigureInputFrame }, // Automatic Pad Assignment
+	{	NULL,	BTN_A_SEL,	FRAME_STRINGS[6],	480.0,	 89.0,	112.0,	 42.0,	 9,	 6,	 0,	 0,	Func_ManualSelectInput,	Func_ReturnFromConfigureInputFrame }, // Manual Pad Assignment
+	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[11],	360.0,	153.0,	168.0,	 42.0,	 0,	 3,	 6,	 6,	Func_TogglePad0Type,	Func_ReturnFromConfigureInputFrame }, // Toggle Pad 0 Type
+	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[11],	360.0,	219.0,	168.0,	 42.0,	 2,	 4,	 7,	 7,	Func_TogglePad1Type,	Func_ReturnFromConfigureInputFrame }, // Toggle Pad 1 Type
+	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[11],	360.0,	285.0,	168.0,	 42.0,	 3,	 5,	 8,	 8,	Func_TogglePad2Type,	Func_ReturnFromConfigureInputFrame }, // Toggle Pad 2 Type
+	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[11],	360.0,	351.0,	168.0,	 42.0,	 4,	 0,	 9,	 9,	Func_TogglePad3Type,	Func_ReturnFromConfigureInputFrame }, // Toggle Pad 3 Type
+	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[12],	536.0,	153.0,	 56.0,	 42.0,	 1,	 7,	 2,	 2,	Func_TogglePad0Assign,	Func_ReturnFromConfigureInputFrame }, // Toggle Pad 0 Assignment
+	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[12],	536.0,	219.0,	 56.0,	 42.0,	 6,	 8,	 3,	 3,	Func_TogglePad1Assign,	Func_ReturnFromConfigureInputFrame }, // Toggle Pad 1 Assignment
+	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[12],	536.0,	285.0,	 56.0,	 42.0,	 7,	 9,	 4,	 4,	Func_TogglePad2Assign,	Func_ReturnFromConfigureInputFrame }, // Toggle Pad 2 Assignment
+	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[12],	536.0,	351.0,	 56.0,	 42.0,	 8,	 1,	 5,	 5,	Func_TogglePad3Assign,	Func_ReturnFromConfigureInputFrame }, // Toggle Pad 3 Assignment
 
 };
 
@@ -114,11 +115,11 @@ struct TextBoxInfo
 	bool			centered;
 } FRAME_TEXTBOXES[NUM_FRAME_TEXTBOXES] =
 { //	textBox	textBoxString		x		y		scale	centered
-	{	NULL,	FRAME_STRINGS[0],	125.0,	108.0,	 1.0,	true }, // Pad Assignment
-	{	NULL,	FRAME_STRINGS[1],	125.0,	178.0,	 1.0,	true }, // Pad 1
-	{	NULL,	FRAME_STRINGS[2],	125.0,	248.0,	 1.0,	true }, // Pad 2
-	{	NULL,	FRAME_STRINGS[3],	125.0,	318.0,	 1.0,	true }, // Pad 3
-	{	NULL,	FRAME_STRINGS[4],	125.0,	388.0,	 1.0,	true }, // Pad 4
+	{	NULL,	FRAME_STRINGS[0],	287.0,	110.0,	 0.82,	true }, // Pad Assignment
+	{	NULL,	FRAME_STRINGS[1],	287.0,	174.0,	 0.82,	true }, // Pad 1
+	{	NULL,	FRAME_STRINGS[2],	287.0,	240.0,	 0.82,	true }, // Pad 2
+	{	NULL,	FRAME_STRINGS[3],	287.0,	306.0,	 0.82,	true }, // Pad 3
+	{	NULL,	FRAME_STRINGS[4],	287.0,	372.0,	 0.82,	true }, // Pad 4
 };
 
 ConfigureInputFrame::ConfigureInputFrame()
@@ -167,6 +168,15 @@ ConfigureInputFrame::~ConfigureInputFrame()
 		delete FRAME_BUTTONS[i].button;
 	}
 
+}
+
+void ConfigureInputFrame::drawChildren(menu::Graphics& gfx)
+{
+	if (!isVisible())
+		return;
+
+	drawN64ControllerPhoto(gfx, 48, 154, 168, 164);
+	Frame::drawChildren(gfx);
 }
 
 void ConfigureInputFrame::activateSubmenu(int submenu)

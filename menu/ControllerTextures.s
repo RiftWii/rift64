@@ -15,3 +15,4 @@
 	controller_texture ControlWiimoteNunchukTexture, menu/resources/cntrlWNC.tx
 	controller_texture ControlClassicTexture, menu/resources/cntrlClassic.tx
 	controller_texture ControlWiiUProTexture, menu/resources/cntrlWUPro.tx
+	controller_texture ControlN64PhotoTexture, menu/resources/cntrlN64Photo.tx

@@ -38,6 +38,7 @@ public:
 	};
 
 private:
+	void drawChildren(menu::Graphics& gfx) override;
 
 };
 

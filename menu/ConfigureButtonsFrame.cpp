@@ -22,7 +22,8 @@
 #include "MenuContext.h"
 #include "ConfigureButtonsFrame.h"
 #include "../libgui/GuiTypes.h"
-#include "../libgui/MenuSkin.h"
+#include "N64ControllerPhoto.h"
+#include "../libgui/IPLFont.h"
 #include "../libgui/Button.h"
 #include "../libgui/TextBox.h"
 #include "../libgui/FocusManager.h"
@@ -116,32 +117,32 @@ struct ButtonInfo
 	ButtonFunc		returnFunc;
 } FRAME_BUTTONS[NUM_FRAME_BUTTONS] =
 { //	button	buttonStyle buttonString		x		y		width	height	Up	Dwn	Lft	Rt	clickFunc				returnFunc
-	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[0],	 40.0,	 97.0,	115.0,	 36.0,	21,	 5,	 4,	 1,	Func_NextPad,			Func_ReturnFromConfigureButtonsFrame }, // Next Pad
-	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[1],	175.0,	 97.0,	145.0,	 36.0,	21,	 5,	 0,	 2,	Func_DefaultConfig,		Func_ReturnFromConfigureButtonsFrame }, // Restore Default Config
-	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[2],	340.0,	 97.0,	 80.0,	 36.0,	19,	 7,	 1,	 3,	Func_ToggleConfigSlot,	Func_ReturnFromConfigureButtonsFrame }, // Cycle Through Config Slots
-	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[3],	440.0,	 97.0,	 70.0,	 36.0,	18,	 6,	 2,	 4,	Func_LoadConfig,		Func_ReturnFromConfigureButtonsFrame }, // Load Config
-	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[4],	530.0,	 97.0,	 70.0,	 36.0,	20,	 6,	 3,	 0,	Func_SaveConfig,		Func_ReturnFromConfigureButtonsFrame }, // Save Config
+	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[0],	 48.0,	 91.0,	100.0,	 32.0,	21,	 5,	 4,	 1,	Func_NextPad,			Func_ReturnFromConfigureButtonsFrame }, // Next Pad
+	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[1],	160.0,	 91.0,	120.0,	 32.0,	21,	 5,	 0,	 2,	Func_DefaultConfig,		Func_ReturnFromConfigureButtonsFrame }, // Restore Default Config
+	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[2],	292.0,	 91.0,	 92.0,	 32.0,	19,	 7,	 1,	 3,	Func_ToggleConfigSlot,	Func_ReturnFromConfigureButtonsFrame }, // Cycle Through Config Slots
+	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[3],	396.0,	 91.0,	 92.0,	 32.0,	18,	 6,	 2,	 4,	Func_LoadConfig,		Func_ReturnFromConfigureButtonsFrame }, // Load Config
+	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[4],	500.0,	 91.0,	 92.0,	 32.0,	20,	 6,	 3,	 0,	Func_SaveConfig,		Func_ReturnFromConfigureButtonsFrame }, // Save Config
 
-	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[5],	140.0,	150.0,	 80.0,	 36.0,	 0,	 8,	 6,	 7,	Func_ToggleButtonL,		Func_ReturnFromConfigureButtonsFrame }, // Toggle Button L
-	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[6],	420.0,	150.0,	 80.0,	 36.0,	 3,	12,	 7,	 5,	Func_ToggleButtonR,		Func_ReturnFromConfigureButtonsFrame }, // Toggle Button R
-	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[7],	280.0,	140.0,	 80.0,	 36.0,	 2,	16,	 5,	 6,	Func_ToggleButtonStart,	Func_ReturnFromConfigureButtonsFrame }, // Toggle Button Start
+	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[5],	 48.0,	143.0,	128.0,	 28.0,	 0,	 8,	 6,	 7,	Func_ToggleButtonL,		Func_ReturnFromConfigureButtonsFrame }, // Toggle Button L
+	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[6],	480.0,	143.0,	112.0,	 28.0,	 3,	12,	 7,	 5,	Func_ToggleButtonR,		Func_ReturnFromConfigureButtonsFrame }, // Toggle Button R
+	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[7],	224.0,	143.0,	 96.0,	 28.0,	 2,	16,	 5,	 6,	Func_ToggleButtonStart,	Func_ReturnFromConfigureButtonsFrame }, // Toggle Start
 
-	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[8],	 85.0,	200.0,	 80.0,	 36.0,	 5,	 9,	12,	12,	Func_ToggleButtonDup,	Func_ReturnFromConfigureButtonsFrame }, // Toggle Button D-up
-	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[9],	 40.0,	250.0,	 80.0,	 36.0,	 8,	11,	14,	10,	Func_ToggleButtonDleft,	Func_ReturnFromConfigureButtonsFrame }, // Toggle Button D-left
-	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[10],	130.0,	250.0,	 80.0,	 36.0,	 8,	11,	 9,	13,	Func_ToggleButtonDright,Func_ReturnFromConfigureButtonsFrame }, // Toggle Button D-right
-	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[11],	 85.0,	300.0,	 80.0,	 36.0,	 9,	16,	15,	16,	Func_ToggleButtonDdown,	Func_ReturnFromConfigureButtonsFrame }, // Toggle Button D-down
+	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[8],	 48.0,	189.0,	128.0,	 28.0,	 5,	 9,	12,	12,	Func_ToggleButtonDup,	Func_ReturnFromConfigureButtonsFrame }, // Toggle Button D-up
+	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[9],	 48.0,	235.0,	128.0,	 28.0,	 8,	11,	14,	10,	Func_ToggleButtonDleft,	Func_ReturnFromConfigureButtonsFrame }, // Toggle Button D-left
+	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[10],	 48.0,	327.0,	128.0,	 28.0,	 8,	11,	 9,	13,	Func_ToggleButtonDright,Func_ReturnFromConfigureButtonsFrame }, // Toggle Button D-right
+	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[11],	 48.0,	281.0,	128.0,	 28.0,	 9,	16,	15,	16,	Func_ToggleButtonDdown,	Func_ReturnFromConfigureButtonsFrame }, // Toggle Button D-down
 
-	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[12],	475.0,	200.0,	 80.0,	 36.0,	 6,	13,	 8,	 8,	Func_ToggleButtonCup,	Func_ReturnFromConfigureButtonsFrame }, // Toggle Button C-up
-	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[13],	430.0,	250.0,	 80.0,	 36.0,	12,	15,	10,	14,	Func_ToggleButtonCleft,	Func_ReturnFromConfigureButtonsFrame }, // Toggle Button C-left
-	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[14],	520.0,	250.0,	 80.0,	 36.0,	12,	15,	13,	 9,	Func_ToggleButtonCright,Func_ReturnFromConfigureButtonsFrame }, // Toggle Button C-right
-	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[15],	475.0,	300.0,	 80.0,	 36.0,	13,	17,	17,	11,	Func_ToggleButtonCdown,	Func_ReturnFromConfigureButtonsFrame }, // Toggle Button C-down
+	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[12],	480.0,	189.0,	112.0,	 28.0,	 6,	13,	 8,	 8,	Func_ToggleButtonCup,	Func_ReturnFromConfigureButtonsFrame }, // Toggle Button C-up
+	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[13],	332.0,	143.0,	100.0,	 28.0,	12,	15,	10,	14,	Func_ToggleButtonCleft,	Func_ReturnFromConfigureButtonsFrame }, // Toggle Button C-left
+	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[14],	480.0,	235.0,	112.0,	 28.0,	12,	15,	13,	 9,	Func_ToggleButtonCright,Func_ReturnFromConfigureButtonsFrame }, // Toggle Button C-right
+	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[15],	480.0,	281.0,	112.0,	 28.0,	13,	17,	17,	11,	Func_ToggleButtonCdown,	Func_ReturnFromConfigureButtonsFrame }, // Toggle Button C-down
 
-	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[16],	210.0,	345.0,	 80.0,	 36.0,	11,	19,	11,	17,	Func_ToggleButtonZ,		Func_ReturnFromConfigureButtonsFrame }, // Toggle Button Z
-	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[17],	370.0,	345.0,	 80.0,	 36.0,	15,	18,	16,	15,	Func_ToggleButtonB,		Func_ReturnFromConfigureButtonsFrame }, // Toggle Button B
-	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[18],	395.0,	387.0,	 80.0,	 36.0,	17,	 3,	19,	20,	Func_ToggleButtonA,		Func_ReturnFromConfigureButtonsFrame }, // Toggle Button A
-	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[19],	200.0,	387.0,	160.0,	 36.0,	16,	 2,	21,	18,	Func_ToggleAnalogStick,	Func_ReturnFromConfigureButtonsFrame }, // Toggle Analog Stick
-	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[20],	485.0,	387.0,	115.0,	 36.0,	17,	 4,	18,	21,	Func_ToggleButtonExit,	Func_ReturnFromConfigureButtonsFrame }, // Toggle Button Exit
-	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[22],	 60.0,	387.0,	130.0,	 36.0,	16,	 0,	20,	19,	Func_ToggleInverted,	Func_ReturnFromConfigureButtonsFrame }, // Toggle Inverted
+	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[16],	278.0,	392.0,	 92.0,	 28.0,	11,	19,	11,	17,	Func_ToggleButtonZ,		Func_ReturnFromConfigureButtonsFrame }, // Toggle Z
+	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[17],	382.0,	392.0,	 86.0,	 28.0,	15,	18,	16,	15,	Func_ToggleButtonB,		Func_ReturnFromConfigureButtonsFrame }, // Toggle Button B
+	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[18],	480.0,	327.0,	112.0,	 28.0,	17,	 3,	19,	20,	Func_ToggleButtonA,		Func_ReturnFromConfigureButtonsFrame }, // Toggle Button A
+	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[19],	160.0,	392.0,	106.0,	 28.0,	16,	 2,	21,	18,	Func_ToggleAnalogStick,	Func_ReturnFromConfigureButtonsFrame }, // Toggle Analog Stick
+	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[20],	480.0,	392.0,	112.0,	 28.0,	17,	 4,	18,	21,	Func_ToggleButtonExit,	Func_ReturnFromConfigureButtonsFrame }, // Toggle Button Exit
+	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[22],	 48.0,	392.0,	100.0,	 28.0,	16,	 0,	20,	19,	Func_ToggleInverted,	Func_ReturnFromConfigureButtonsFrame }, // Toggle Inverted
 };
 
 struct TextBoxInfo
@@ -155,7 +156,7 @@ struct TextBoxInfo
 } FRAME_TEXTBOXES[NUM_FRAME_TEXTBOXES] =
 { //	textBox	textBoxString		x		y		scale	centered
 	{	NULL,	TITLE_STRING,		320.0,	 79.0,	 0.73,	true }, // ______ Pad X to N64 Pad Y Mapping
-	{	NULL,	FRAME_STRINGS[21],	545.0,	374.0,	 0.8,	true }, // Menu Combo
+	{	NULL,	FRAME_STRINGS[21],	536.0,	381.0,	 0.65,	true }, // Menu Combo
 };
 
 ConfigureButtonsFrame::ConfigureButtonsFrame()
@@ -344,69 +345,65 @@ void ConfigureButtonsFrame::updateFrame(float deltaTime)
 	activateSubmenu(activePad);
 }
 
-#define NUM_LINES 10
+namespace {
 
-void ConfigureButtonsFrame::drawChildren(menu::Graphics &gfx)
+struct ControllerCallout
 {
-	if(isVisible())
+	int button;
+	const char* label;
+	int cardX, cardY;
+	int elbowX, elbowY;
+	int controlX, controlY;
+};
+
+// Coordinates follow the controls on the overhead photo. Z sits behind the center grip.
+const ControllerCallout callouts[] = {
+	{  5, "L",        176, 157, 212, 157, 251, 197 },
+	{  6, "R",        480, 157, 432, 157, 391, 197 },
+	{  7, "Start",    302, 171, 321, 205, 321, 238 },
+	{  8, "D-Up",     176, 203, 240, 203, 263, 224 },
+	{  9, "D-Left",   176, 249, 226, 249, 253, 233 },
+	{ 10, "D-Right",  176, 341, 281, 290, 272, 233 },
+	{ 11, "D-Down",   176, 295, 229, 295, 263, 243 },
+	{ 12, "C-Up",     480, 203, 424, 203, 383, 215 },
+	{ 13, "C-Left",   360, 171, 360, 210, 372, 226 },
+	{ 14, "C-Right",  480, 249, 443, 249, 394, 226 },
+	{ 15, "C-Down",   480, 295, 431, 275, 383, 237 },
+	{ 16, "Z (rear)", 324, 382, 324, 357, 324, 300 },
+	{ 17, "B",        425, 382, 350, 311, 356, 237 },
+	{ 18, "A",        480, 341, 412, 304, 369, 250 },
+	{ 19, "Stick",    213, 382, 294, 306, 321, 275 },
+};
+
+} // namespace
+
+void ConfigureButtonsFrame::drawChildren(menu::Graphics& gfx)
+{
+	if (!isVisible())
+		return;
+
+	drawN64ControllerPhoto(gfx, 224, 174, 192, 188);
+
+	gfx.setTEV(GX_PASSCLR);
+	gfx.setColor(menu::skin::AccentInk);
+	gfx.setLineWidth(2);
+	for (const ControllerCallout& callout : callouts)
 	{
-		int lines[NUM_LINES][4] = {{320, 160, 320, 237}, //START
-								   {174, 235, 240, 235}, //D-pad
-								   {466, 235, 404, 235}, //C-pad
-								   {264, 197, 220, 170}, //L
-								   {376, 197, 420, 170}, //R
-								   {295, 313, 250, 365}, //Z
-								   {320, 299, 320, 405}, //Analog
-								   {320, 405, 125, 405}, //Invert Y
-								   {373, 268, 373, 325}, //B
-								   {373, 325, 435, 404}};//A
-
-		const GXColor shell = {215, 228, 243, 255};
-		const GXColor outline = {119, 148, 182, 255};
-		const GXColor player = menu::skin::PlayerInk[activePad];
-		const GXColor blue = menu::skin::PlayerInk[0];
-		const GXColor red = menu::skin::PlayerInk[1];
-		const GXColor green = menu::skin::PlayerInk[2];
-		gfx.setTEV(GX_PASSCLR);
-		gfx.enableBlending(true);
-		// Build the mapping diagram from three grips and the control positions.
-		gfx.fillRoundedRect(229, 219, 39, 111, 20, outline, outline);
-		gfx.fillRoundedRect(372, 219, 39, 111, 20, outline, outline);
-		gfx.fillRoundedRect(300, 242, 40, 102, 20, outline, outline);
-		gfx.fillRoundedRect(231, 221, 35, 107, 18, shell, shell);
-		gfx.fillRoundedRect(374, 221, 35, 107, 18, shell, shell);
-		gfx.fillRoundedRect(302, 244, 36, 98, 18, shell, shell);
-		gfx.fillRoundedRect(224, 196, 192, 84, 29, outline, outline);
-		gfx.fillRoundedRect(226, 198, 188, 80, 27, menu::skin::White, shell);
-		gfx.setColor(player);
-		gfx.fillRect(242, 231, 22, 7);
-		gfx.fillRect(249, 224, 8, 21);
-		gfx.fillRoundedRect(310, 291, 20, 20, 10, player, player);
-		gfx.fillRoundedRect(312, 232, 16, 10, 5, red, red);
-		gfx.fillRoundedRect(358, 257, 12, 12, 6, green, green);
-		gfx.fillRoundedRect(373, 265, 13, 13, 7, blue, blue);
-		const GXColor yellow = {181, 128, 31, 255};
-		gfx.fillRoundedRect(380, 218, 8, 8, 4, yellow, yellow);
-		gfx.fillRoundedRect(370, 228, 8, 8, 4, yellow, yellow);
-		gfx.fillRoundedRect(390, 228, 8, 8, 4, yellow, yellow);
-		gfx.fillRoundedRect(380, 238, 8, 8, 4, yellow, yellow);
-
-		//Draw lines and circles
-		gfx.setColor(outline);
-		gfx.setLineWidth(2);
-		gfx.drawCircle(125, 270, 60, 33);
-		gfx.drawCircle(515, 270, 60, 33);
-
-		for (int i=0; i<NUM_LINES; i++)
-			gfx.drawLine(lines[i][0], lines[i][1], lines[i][2], lines[i][3]);
-
-		//Draw buttons
-		menu::ComponentList::const_iterator iteration;
-		for (iteration = componentList.begin(); iteration != componentList.end(); iteration++)
-		{
-			(*iteration)->draw(gfx);
-		}
+		gfx.drawLine(callout.cardX, callout.cardY, callout.elbowX, callout.elbowY);
+		gfx.drawLine(callout.elbowX, callout.elbowY, callout.controlX, callout.controlY);
+		gfx.drawPoint(callout.controlX, callout.controlY, 5);
 	}
+
+	menu::IplFont& font = menu::IplFont::getInstance();
+	font.drawInit(menu::skin::Ink);
+	for (const ControllerCallout& callout : callouts)
+	{
+		const ButtonInfo& button = FRAME_BUTTONS[callout.button];
+		font.drawString(button.x + button.width / 2, button.y - 11, callout.label, 0.66f, true);
+	}
+	font.drawString(98, 381, "Stick Axis", 0.66f, true);
+
+	Frame::drawChildren(gfx);
 }
 
 extern MenuContext *pMenuContext;
