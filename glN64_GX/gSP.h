@@ -119,6 +119,16 @@ struct gSPInfo
 };
 
 extern gSPInfo gSP;
+typedef __typeof__(gSP.lights[0]) SPLightEntry;
+
+// Rift64: deferred lighting for ModernF3D (see gSP.cpp).
+u8 gSPModernShadingSlot( u8 commandFlags, bool dex3 );
+void gSPProcessModernVertexDeferred( u32 v, u8 slot );
+// The position part of ModernF3D_ProcessVertex, and its lighting run later
+// with the inputs saved at load time (ModernF3D.cpp).
+void ModernF3D_ProcessVertexPosition( SPVertex &vertex );
+void ModernF3D_LightDeferred( SPVertex &vertex, u32 mode, bool dex3, u8 commandFlags, const u16 *effects,
+                              s32 numLights, const SPLightEntry *lights, f32 (*model)[4] );
 
 void gSPLoadUcodeEx( u32 uc_start, u32 uc_dstart, u16 uc_dsize );
 void gSPNoOp();

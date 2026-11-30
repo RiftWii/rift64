@@ -145,8 +145,6 @@ void gSPCombineMatrices()
 // Lighting a vertex: the normal goes through the modelview matrix, then each
 // light adds its colour by the angle. Takes its inputs as arguments so the
 // deferred path below can light a vertex with the state it was loaded under.
-typedef __typeof__(gSP.lights[0]) SPLightEntry;
-
 static void ShadeVertex( SPVertex &vertex, u32 geometryMode, f32 (*modelView)[4], f32 (*projection)[4],
                          s32 numLights, const SPLightEntry *lights )
 {
@@ -265,6 +263,12 @@ void gSPProcessVertex( u32 v )
 // directly lights pending vertices first (gSPResolveAllVertices).
 struct ShadingState
 {
+	// Legacy microcodes keep only the lighting bits of the mode; ModernF3D
+	// keeps all of it, plus its microcode flags and effect values.
+	bool modern;
+	bool dex3;
+	u8 commandFlags;
+	u16 effects[12];
 	u32 geometryMode;
 	s32 numLights;
 	f32 modelView[4][4];
@@ -290,9 +294,13 @@ static inline s32 SavedLightCount()
 	return count;
 }
 
-static bool ShadingStateMatches( const ShadingState &state )
+static bool ShadingStateMatches( const ShadingState &state, bool modern, u8 commandFlags, bool dex3 )
 {
-	if (state.geometryMode != ShadingModeBits() || state.numLights != gSP.numLights)
+	const u32 mode = modern ? gSP.geometryMode : ShadingModeBits();
+	if (state.modern != modern || state.geometryMode != mode || state.numLights != gSP.numLights)
+		return false;
+	if (modern && (state.dex3 != dex3 || state.commandFlags != commandFlags ||
+	               memcmp( state.effects, gSP.modern.effects, sizeof(state.effects) ) != 0))
 		return false;
 	if (memcmp( state.modelView, gSP.matrix.modelView[gSP.matrix.modelViewi], sizeof(state.modelView) ) != 0)
 		return false;
@@ -305,7 +313,11 @@ static bool ShadingStateMatches( const ShadingState &state )
 static inline void ShadePendingVertex( SPVertex &vertex )
 {
 	ShadingState &state = shadingStates[vertex.shadeSlot];
-	ShadeVertex( vertex, state.geometryMode, state.modelView, state.projection, state.numLights, state.lights );
+	if (state.modern)
+		ModernF3D_LightDeferred( vertex, state.geometryMode, state.dex3, state.commandFlags, state.effects,
+		                         state.numLights, state.lights, state.modelView );
+	else
+		ShadeVertex( vertex, state.geometryMode, state.modelView, state.projection, state.numLights, state.lights );
 	vertex.shadePending = false;
 }
 
@@ -324,9 +336,9 @@ void gSPResolveAllVertices()
 
 // The saved state matching the current lighting inputs, saving a new one if
 // none does.
-static u8 CurrentShadingSlot()
+static u8 ShadingSlotFor( bool modern, u8 commandFlags, bool dex3 )
 {
-	if (latestShadingState >= 0 && ShadingStateMatches( shadingStates[latestShadingState] ))
+	if (latestShadingState >= 0 && ShadingStateMatches( shadingStates[latestShadingState], modern, commandFlags, dex3 ))
 		return (u8)latestShadingState;
 
 	const int slot = (latestShadingState + 1) % SHADING_STATES;
@@ -335,13 +347,39 @@ static u8 CurrentShadingSlot()
 			ShadePendingVertex( gSP.vertices[v] );
 
 	ShadingState &state = shadingStates[slot];
-	state.geometryMode = ShadingModeBits();
+	state.modern = modern;
+	state.dex3 = dex3;
+	state.commandFlags = commandFlags;
+	memcpy( state.effects, gSP.modern.effects, sizeof(state.effects) );
+	state.geometryMode = modern ? gSP.geometryMode : ShadingModeBits();
 	state.numLights = gSP.numLights;
 	memcpy( state.modelView, gSP.matrix.modelView[gSP.matrix.modelViewi], sizeof(state.modelView) );
 	memcpy( state.projection, gSP.matrix.projection, sizeof(state.projection) );
 	memcpy( state.lights, gSP.lights, SavedLightCount() * sizeof(SPLightEntry) );
 	latestShadingState = slot;
 	return (u8)slot;
+}
+
+static u8 CurrentShadingSlot()
+{
+	return ShadingSlotFor( false, 0, false );
+}
+
+u8 gSPModernShadingSlot( u8 commandFlags, bool dex3 )
+{
+	return ShadingSlotFor( true, commandFlags, dex3 );
+}
+
+void gSPProcessModernVertexDeferred( u32 v, u8 slot )
+{
+	if (gSP.changed & CHANGED_MATRIX)
+		gSPCombineMatrices();
+
+	SPVertex& vertex = gSP.vertices[v];
+	vertex.occluded = false;
+	ModernF3D_ProcessVertexPosition( vertex );
+	vertex.shadePending = true;
+	vertex.shadeSlot = slot;
 }
 
 static inline void gSPProcessVertexDeferred( u32 v, u8 slot )

@@ -292,6 +292,8 @@ static u32 VertexLimit()
 	return (commandFlags & ModernBetaB) ? 64 : 56;
 }
 
+static bool CanDeferLighting(u32 mode);
+
 static void LoadVertices(u32 w0, u32 w1)
 {
 	const u32 count = (w0 >> 12) & 0xff;
@@ -309,6 +311,8 @@ static void LoadVertices(u32 w0, u32 w1)
 	const bool lit = (mode & G_LIGHTING) != 0;
 	const bool packedNormals = dex3 && (mode & PackedNormals);
 	const bool needColor = !lit || (dex3 && (mode & (PackedNormals | LightToAlpha)));
+	const bool defer = CanDeferLighting(mode);
+	const u8 slot = defer ? gSPModernShadingSlot(commandFlags, dex3) : 0;
 	for (u32 index = end - count, source = address; index < end; ++index, source += 16)
 	{
 		SPVertex& vertex = gSP.vertices[index];
@@ -340,7 +344,10 @@ static void LoadVertices(u32 w0, u32 w1)
 				vertex.ny = (s16)((packed << 5) & 0xfc00) / 1024.0f / 32.0f;
 				vertex.nz = (s16)(packed << 11) / 2048.0f / 16.0f;
 			}
-			gSPProcessVertex(index);
+			if (defer)
+				gSPProcessModernVertexDeferred(index, slot);
+			else
+				gSPProcessVertex(index);
 			continue;
 		}
 #endif
@@ -388,7 +395,10 @@ static void LoadVertices(u32 w0, u32 w1)
 				vertex.nz = (s8)byte14 * (1.0f / 128.0f);
 			}
 		}
-		gSPProcessVertex(index);
+		if (defer)
+			gSPProcessModernVertexDeferred(index, slot);
+		else
+			gSPProcessVertex(index);
 	}
 }
 
@@ -415,22 +425,35 @@ static bool Occluded(const SPVertex& v)
 	return depth >= c[11];
 }
 
-static void LightVertex(SPVertex& v, const f32* world, const f32* normal)
+// The inputs lighting reads. Rift64 passes them in so a vertex can be lit
+// later with the state saved when it was loaded (gSP.cpp, deferred lighting).
+struct LightInputs
 {
-	const u32 mode = gSP.geometryMode;
-	const bool ao = dex3 && (mode & ((commandFlags & ModernBetaB) ? 0x100 : 0x40));
+	u32 mode;
+	bool dex3;
+	u8 commandFlags;
+	const u16* effects;
+	s32 numLights;
+	const SPLightEntry* lights;
+	const f32* camera;
+};
+
+static void LightVertex(SPVertex& v, const f32* world, const f32* normal, const LightInputs& in)
+{
+	const u32 mode = in.mode;
+	const bool ao = in.dex3 && (mode & ((in.commandFlags & ModernBetaB) ? 0x100 : 0x40));
 	const f32 alphaOffset = v.a - 1.0f;
-	const f32 ambient = ao ? 1.0f + alphaOffset * gSP.modern.effects[0] / 65536.0f : 1.0f;
-	const int count = gSP.numLights;
-	f32 rgb[3] = {gSP.lights[count].r * ambient, gSP.lights[count].g * ambient,
-	              gSP.lights[count].b * ambient};
+	const f32 ambient = ao ? 1.0f + alphaOffset * in.effects[0] / 65536.0f : 1.0f;
+	const int count = in.numLights;
+	f32 rgb[3] = {in.lights[count].r * ambient, in.lights[count].g * ambient,
+	              in.lights[count].b * ambient};
 	f32 reflected[3] = {normal[0], normal[1], normal[2]};
 	f32 facing = 0;
-	if (dex3 && (mode & (Specular | FresnelColor | FresnelAlpha)))
+	if (in.dex3 && (mode & (Specular | FresnelColor | FresnelAlpha)))
 	{
 		f32 view[3];
 		for (int axis = 0; axis < 3; ++axis)
-			view[axis] = gSP.modern.camera[axis] - world[axis];
+			view[axis] = in.camera[axis] - world[axis];
 		NormalizeNonzero(view);
 		facing = Dot(view, normal);
 		if (mode & Specular)
@@ -440,56 +463,93 @@ static void LightVertex(SPVertex& v, const f32* world, const f32* normal)
 
 	for (int i = 0; i < count; ++i)
 	{
-		const f32* coeff = gSP.lights[i].attenuation;
-		const bool point = coeff[0] != 0 && (dex3 || (mode & PointLighting));
-		f32 direction[3] = {gSP.lights[i].x, gSP.lights[i].y, gSP.lights[i].z};
+		const f32* coeff = in.lights[i].attenuation;
+		const bool point = coeff[0] != 0 && (in.dex3 || (mode & PointLighting));
+		f32 direction[3] = {in.lights[i].x, in.lights[i].y, in.lights[i].z};
 		f32 attenuation = 1;
 		if (point)
 		{
 			for (int axis = 0; axis < 3; ++axis)
-				direction[axis] = gSP.lights[i].position[axis] - world[axis];
+				direction[axis] = in.lights[i].position[axis] - world[axis];
 
 			// F3DZEX uses the original doubled Z term. F3DEX3 fixes the distance calculation.
 			const f32 length = sqrtf(Dot(direction, direction) +
-			                         (dex3 ? 0 : direction[2] * direction[2]));
+			                         (in.dex3 ? 0 : direction[2] * direction[2]));
 			if (length > 0)
 				for (int axis = 0; axis < 3; ++axis)
-					direction[axis] = Clamp(direction[axis] * (dex3 ? 1 : 4) / length, -1, 1);
+					direction[axis] = Clamp(direction[axis] * (in.dex3 ? 1 : 4) / length, -1, 1);
 			const f32 distance = floorf(length);
-			attenuation += ((dex3 ? coeff[0] : 0) + 2 * distance * coeff[1] +
+			attenuation += ((in.dex3 ? coeff[0] : 0) + 2 * distance * coeff[1] +
 			                distance * distance * coeff[2] / 8) / 65536.0f;
 		}
 
 		f32 intensity = Clamp(Dot(reflected, direction), 0, 1);
-		if (dex3 && (mode & Specular))
-			intensity = Clamp(1.0f - (1.0f - intensity) * gSP.lights[i].specularSize, 0, 1);
+		if (in.dex3 && (mode & Specular))
+			intensity = Clamp(1.0f - (1.0f - intensity) * in.lights[i].specularSize, 0, 1);
 		if (ao)
-			intensity *= 1.0f + alphaOffset * gSP.modern.effects[point ? 2 : 1] / 65536.0f;
+			intensity *= 1.0f + alphaOffset * in.effects[point ? 2 : 1] / 65536.0f;
 		if (point)
 			intensity /= attenuation;
-		rgb[0] += gSP.lights[i].r * intensity;
-		rgb[1] += gSP.lights[i].g * intensity;
-		rgb[2] += gSP.lights[i].b * intensity;
+		rgb[0] += in.lights[i].r * intensity;
+		rgb[1] += in.lights[i].g * intensity;
+		rgb[2] += in.lights[i].b * intensity;
 	}
 
-	if (dex3 && (mode & LightToAlpha))
+	if (in.dex3 && (mode & LightToAlpha))
 		v.a *= Clamp((rgb[0] + rgb[1] + rgb[2]) / 3.0f, 0, 1);
 	else
 	{
-		const bool packed = dex3 && (mode & PackedNormals);
+		const bool packed = in.dex3 && (mode & PackedNormals);
 		v.r = Clamp(rgb[0], 0, 1) * (packed ? v.r : 1);
 		v.g = Clamp(rgb[1], 0, 1) * (packed ? v.g : 1);
 		v.b = Clamp(rgb[2], 0, 1) * (packed ? v.b : 1);
 	}
-	if (dex3 && (mode & (FresnelColor | FresnelAlpha)))
+	if (in.dex3 && (mode & (FresnelColor | FresnelAlpha)))
 	{
-		const f32 fresnel = Clamp(facing * (s16)gSP.modern.effects[6] / 32768.0f +
-		                          (s16)gSP.modern.effects[7] / 32768.0f, 0, 1);
+		const f32 fresnel = Clamp(facing * (s16)in.effects[6] / 32768.0f +
+		                          (s16)in.effects[7] / 32768.0f, 0, 1);
 		if (mode & FresnelColor)
 			v.r = v.g = v.b = fresnel;
 		if (mode & FresnelAlpha)
 			v.a = fresnel;
 	}
+}
+
+static LightInputs CurrentLightInputs()
+{
+	LightInputs in;
+	in.mode = gSP.geometryMode;
+	in.dex3 = dex3;
+	in.commandFlags = commandFlags;
+	in.effects = gSP.modern.effects;
+	in.numLights = gSP.numLights;
+	in.lights = gSP.lights;
+	in.camera = gSP.modern.camera;
+	return in;
+}
+
+static void TransformNormal(const SPVertex& v, const f32 (*model)[4], f32* normal)
+{
+	const f32 inputNormal[3] = {v.nx, v.ny, v.nz};
+	normal[0] = normal[1] = normal[2] = 0;
+	for (int axis = 0; axis < 3; ++axis)
+		for (int i = 0; i < 3; ++i)
+			normal[axis] += inputNormal[i] * model[i][axis];
+	NormalizeNonzero(normal);
+}
+
+// The effects after lighting that only move texture coordinates or depth.
+static void ApplyVertexOffsets(SPVertex& v, u32 mode)
+{
+	if (dex3 && (mode & ((commandFlags & ModernBetaB) ? 0x80 : 0x100)))
+	{
+		v.s += (s16)gSP.modern.effects[8] / 32.0f;
+		v.t += (s16)gSP.modern.effects[9] / 32.0f;
+	}
+	if (dex3 && !(commandFlags & ModernBetaB) && (mode & 0x80))
+		v.z += (s16)gSP.modern.effects[10] * v.w / 32768.0f;
+	// GX applies linear fog at submission, matching F3DEX3's draw-time fog state.
+	// It also samples F3DZEX fog at submission when the list changes fog after loading vertices.
 }
 
 void ModernF3D_ProcessVertex(SPVertex& v)
@@ -502,11 +562,8 @@ void ModernF3D_ProcessVertex(SPVertex& v)
 	const u32 mode = gSP.geometryMode;
 	if (mode & G_LIGHTING)
 	{
-		const f32 inputNormal[3] = {v.nx, v.ny, v.nz};
-		f32 world[3] = {}, normal[3] = {};
-		for (int axis = 0; axis < 3; ++axis)
-			for (int i = 0; i < 3; ++i)
-				normal[axis] += inputNormal[i] * model[i][axis];
+		f32 world[3] = {}, normal[3];
+		TransformNormal(v, model, normal);
 		// The world position only feeds point lights and the view vector of
 		// specular and Fresnel shading; skip its 12 multiply-adds otherwise.
 		bool needWorld = dex3 && (mode & (Specular | FresnelColor | FresnelAlpha));
@@ -521,8 +578,7 @@ void ModernF3D_ProcessVertex(SPVertex& v)
 					world[axis] += position[i] * model[i][axis];
 			}
 		}
-		NormalizeNonzero(normal);
-		LightVertex(v, world, normal);
+		LightVertex(v, world, normal, CurrentLightInputs());
 		if (mode & G_TEXTURE_GEN)
 		{
 			f32 s = gSP.modern.lookAtLoaded[0] ? Dot(normal, gSP.modern.lookAt[0]) : normal[0];
@@ -531,16 +587,49 @@ void ModernF3D_ProcessVertex(SPVertex& v)
 			v.t = (mode & G_TEXTURE_GEN_LINEAR) ? acosf(Clamp(t, -1, 1)) * 325.94931f : (t + 1) * 512;
 		}
 	}
-	if (dex3 && (mode & ((commandFlags & ModernBetaB) ? 0x80 : 0x100)))
-	{
-		v.s += (s16)gSP.modern.effects[8] / 32.0f;
-		v.t += (s16)gSP.modern.effects[9] / 32.0f;
-	}
-	if (dex3 && !(commandFlags & ModernBetaB) && (mode & 0x80))
-		v.z += (s16)gSP.modern.effects[10] * v.w / 32768.0f;
-	// GX applies linear fog at submission, matching F3DEX3's draw-time fog state.
-	// It also samples F3DZEX fog at submission when the list changes fog after loading vertices.
+	ApplyVertexOffsets(v, mode);
 }
+
+// Rift64: lighting can wait for a drawn triangle only when it writes nothing
+// but the colour and needs no world position: no texture generation, no
+// specular, Fresnel or light-to-alpha (they change alpha, which triangle
+// alpha culling reads, or need the camera), and no point lights.
+static bool CanDeferLighting(u32 mode)
+{
+	if (!(mode & G_LIGHTING) || (mode & G_TEXTURE_GEN))
+		return false;
+	if (dex3 && (mode & (Specular | FresnelColor | FresnelAlpha | LightToAlpha)))
+		return false;
+	for (int i = 0; i < gSP.numLights; ++i)
+		if (gSP.lights[i].attenuation[0] != 0 && (dex3 || (mode & PointLighting)))
+			return false;
+	return true;
+}
+
+void ModernF3D_ProcessVertexPosition(SPVertex& v)
+{
+	TransformVertex(&v.x, gSP.matrix.combined);
+	v.occluded = dex3 && Occluded(v);
+	ApplyVertexOffsets(v, gSP.geometryMode);
+}
+
+void ModernF3D_LightDeferred(SPVertex& v, u32 mode, bool savedDex3, u8 savedFlags, const u16* effects,
+                             s32 numLights, const SPLightEntry* lights, f32 (*model)[4])
+{
+	LightInputs in;
+	in.mode = mode;
+	in.dex3 = savedDex3;
+	in.commandFlags = savedFlags;
+	in.effects = effects;
+	in.numLights = numLights;
+	in.lights = lights;
+	in.camera = gSP.modern.camera; // unused: deferred lighting has no specular or Fresnel
+	const f32 world[3] = {0, 0, 0}; // unused: and no point lights
+	f32 normal[3];
+	TransformNormal(v, model, normal);
+	LightVertex(v, world, normal, in);
+}
+
 
 static void Branch(u32 w0, u32 w1)
 {
