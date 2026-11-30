@@ -88,8 +88,12 @@ int has_next_src(void){ return (src_last-src) > 0; }
 // Returns the MIPS PC
 unsigned int get_src_pc(void){ return addr_first + ((src-1-src_first)<<2); }
 void set_next_dst(PowerPC_instr ppc){ *(dst++) = ppc; ++code_length; }
-// Adjusts the code_addr for the current instruction to account for flushes
-void reset_code_addr(void){ if(src<=src_last) code_addr[src-1-src_first] = dst; }
+// A native entry point can be reached without executing the preceding code.
+void reset_code_addr(void){
+	invalidateConstants();
+	if(src <= src_last)
+		code_addr[src-1-src_first] = dst;
+}
 
 int add_jump(int old_jump, int is_j, int is_call){
 	int id = current_jump;

@@ -23,8 +23,11 @@
 #ifndef RECOMP_CACHE_H
 #define RECOMP_CACHE_H
 
-// Hold 10MB worth of recompiled data max on Wii, 7 on GC
-#ifdef HW_RVL
+// Rift64 uses the libogc2 MEM1 heap for executable code. Leave room for
+// the emulator's other allocations alongside the 8 MiB guest RDRAM.
+#if defined(HW_RVL) && defined(RIFT64)
+#define RECOMP_CACHE_SIZE (6*1024*1024)
+#elif defined(HW_RVL)
 #define RECOMP_CACHE_SIZE (10*1024*1024)
 #else
 #define RECOMP_CACHE_SIZE (7*1024*1024)
@@ -43,7 +46,7 @@ void RecompCache_Free(unsigned int addr);
 void RecompCache_Update(PowerPC_func* func);
 void RecompCache_Link(PowerPC_func* src_func, PowerPC_instr* src_instr,
                       PowerPC_func* dst_func, PowerPC_instr* dst_instr);
-void RecompCache_Init(void);
+int RecompCache_Init(void);
 
 // Allocate memory from the meta cache
 //   This will free from both the recomp and meta caches if capacity is hit

@@ -236,7 +236,7 @@ void cpu_deinit();
 extern "C" {
 void pauseAudio(void);  void pauseInput(void);
 void resumeAudio(void); void resumeInput(void);
-void go(void); 
+int go(void);
 }
 
 extern char menuActive;
@@ -291,7 +291,7 @@ void Func_PlayGame()
 #ifdef RIFT64_PROFILE
 	rift64_profile_start();
 #endif
-	go();
+	const bool started = go();
 #ifdef RIFT64_PROFILE
 	rift64_profile_finish();
 #endif
@@ -302,7 +302,7 @@ void Func_PlayGame()
 	pauseInput();
 	pauseAudio();
 
-  if(autoSave==AUTOSAVE_ENABLE) {
+  if(started && autoSave==AUTOSAVE_ENABLE) {
     if(flashramWritten || sramWritten || eepromWritten || mempakWritten) {  //something needs saving
       switch (nativeSaveDevice)
     	{
@@ -363,6 +363,11 @@ void Func_PlayGame()
 
 	continueRemovalThread();
 	resume_netinit_thread();
+	if(!started)
+	{
+		menu::MessageBox::getInstance().setMessage("Not enough memory for the recompiler. Select Pure Interpreter in Settings to play.");
+		return;
+	}
 	FRAME_BUTTONS[PLAY_GAME].label = FRAME_STRINGS[6];
 	menu::Cursor::getInstance().clearCursorFocus();
 	menu::Focus::getInstance().clearPrimaryFocus();

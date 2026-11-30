@@ -772,8 +772,10 @@ static void Initialise (void){
 	CAST_SetGQR2(GQR_TYPE_U8, 8);
 	CAST_SetGQR3(GQR_TYPE_U16, 16);
 #ifdef RIFT64
-	// libogc-rice initialized GQR7 at startup. glN64's paired-single
-	// matrix loader needs it for the signed integer halves of N64 matrices.
+	// The recompiler loads the lower halves of signed integers as U16.
+	// Use GQR6 because libogc2 assigns GQR5 to signed-short casts.
+	CAST_SetGQR6(GQR_TYPE_U16, 0);
+	// The recompiler and glN64 matrix loader both use signed halves here.
 	CAST_SetGQR7(GQR_TYPE_S16, 0);
 #endif
 }

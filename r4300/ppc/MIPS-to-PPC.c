@@ -114,7 +114,6 @@ void start_new_block(void){
 }
 void start_new_mapping(void){
 	flushRegisters();
-	invalidateConstants();
 	reset_code_addr();
 	FP_need_check = 1;
 }
@@ -5162,6 +5161,12 @@ static int D(MIPS_instr mips){
 /* Rift64: loaded through r13 (SDAREL), so it lives in small data. */
 static float two16 __attribute__((section(".sdata"))) = 0x1p16;
 
+#ifdef RIFT64
+#define QR_INT_LOW QR6 // GQR5 is reserved for signed shorts by libogc2.
+#else
+#define QR_INT_LOW QR5
+#endif
+
 static int CVT_FP_W(MIPS_instr mips, int dbl){
 	PowerPC_instr ppc;
 
@@ -5178,7 +5183,7 @@ static int CVT_FP_W(MIPS_instr mips, int dbl){
 	set_next_dst(ppc);
 	GEN_PSQ_L(ppc, fd, 0, R2, QR7);
 	set_next_dst(ppc);
-	GEN_PSQ_L(ppc, tmp, 2, R2, QR5);
+	GEN_PSQ_L(ppc, tmp, 2, R2, QR_INT_LOW);
 	set_next_dst(ppc);
 	GEN_FMADD(ppc, fd, fd, F0, tmp, dbl);
 	set_next_dst(ppc);
@@ -5218,15 +5223,15 @@ static int CVT_FP_L(MIPS_instr mips, int dbl){
 	set_next_dst(ppc);
 	GEN_PSQ_L(ppc, fd, 0, R2, QR7);
 	set_next_dst(ppc);
-	GEN_PSQ_L(ppc, tmp, 2, R2, QR5);
+	GEN_PSQ_L(ppc, tmp, 2, R2, QR_INT_LOW);
 	set_next_dst(ppc);
 	GEN_FMADD(ppc, fd, fd, F0, tmp, dbl);
 	set_next_dst(ppc);
-	GEN_PSQ_L(ppc, tmp, 4, R2, QR5);
+	GEN_PSQ_L(ppc, tmp, 4, R2, QR_INT_LOW);
 	set_next_dst(ppc);
 	GEN_FMADD(ppc, fd, fd, F0, tmp, dbl);
 	set_next_dst(ppc);
-	GEN_PSQ_L(ppc, tmp, 6, R2, QR5);
+	GEN_PSQ_L(ppc, tmp, 6, R2, QR_INT_LOW);
 	set_next_dst(ppc);
 	GEN_FMADD(ppc, fd, fd, F0, tmp, dbl);
 	set_next_dst(ppc);
@@ -5279,7 +5284,6 @@ static int (*gen_ops[64])(MIPS_instr) =
 static void genCallInterp(MIPS_instr mips){
 	PowerPC_instr ppc = NEW_PPC_INSTR();
 	flushRegisters();
-	invalidateConstants();
 	reset_code_addr();
 	// Pass in whether this instruction is in the delay slot
 	GEN_LI(ppc, R5, isDelaySlot);

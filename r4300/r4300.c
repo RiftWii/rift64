@@ -32,6 +32,9 @@
 #include "../main/ROM-Cache.h"
 #include "r4300.h"
 #include "../main/rift64_profile.h"
+#ifdef GEKKO
+#include "../main/timers.h"
+#endif
 #include "ops.h"
 #include "../gc_memory/memory.h"
 #include "exception.h"
@@ -1593,8 +1596,11 @@ void init_blocks()
 }
 
 static int cpu_inited;
-void go()
+int go(void)
 {
+#ifdef GEKKO
+	ResetTimer();
+#endif
 	stop = 0;
 
    if (!dynacore)
@@ -1666,7 +1672,10 @@ void go()
 	dynacore = 1;
 	//printf("dynamic recompiler\n");
 	if(cpu_inited){
-		RecompCache_Init();
+		if(!RecompCache_Init()){
+			stop = 1;
+			return 0;
+		}
 		init_blocks();
 		cpu_inited = 0;
 	}
@@ -1679,6 +1688,7 @@ void go()
 #endif
 	//PC++;
      }
+   return 1;
 }
 
 void cpu_init(void){

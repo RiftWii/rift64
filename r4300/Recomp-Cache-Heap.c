@@ -42,6 +42,7 @@ typedef struct _meta_node {
 
 unsigned int nextLRU __attribute__((section(".sbss"))) = 0; /* Rift64: reached through r13 (SDAREL) */
 
+static heap_cntrl codeHeap, metadataHeap;
 static heap_cntrl* cache = NULL, * meta_cache = NULL;
 static int cacheSize = 0;
 
@@ -312,22 +313,37 @@ void RecompCache_Link(PowerPC_func* src_func, PowerPC_instr* src_instr,
 //	end_section(LINK_SECTION);
 }
 
-void RecompCache_Init(void){
-	if(!cache){
-		cache = malloc(sizeof(heap_cntrl));
-		__lwp_heap_init(cache, memalign(32,RECOMP_CACHE_SIZE),
-		                RECOMP_CACHE_SIZE, 32);
+int RecompCache_Init(void){
+	if(cache) return 1;
+
+	unsigned int capacity = RECOMP_CACHE_SIZE;
+	void* code = memalign(32, capacity);
+#if defined(HW_RVL) && defined(RIFT64)
+	// Direct calls from generated code require a MEM1 cache. Retry a
+	// smaller reservation if the current heap is fragmented.
+	while(!code && capacity > 2*MB){
+		capacity -= MB;
+		code = memalign(32, capacity);
 	}
-	if(!meta_cache){
-		meta_cache = malloc(sizeof(heap_cntrl));
-#ifdef HW_RVL		
-		__lwp_heap_init(meta_cache, RECOMPMETA_LO,
-		                RECOMPMETA_SIZE, 32);
-#else
-    __lwp_heap_init(meta_cache, memalign(32,1*1024*1024),
-		                1*1024*1024, 32);
 #endif
+	if(!code) return 0;
+
+#ifdef HW_RVL
+	void* metadata = RECOMPMETA_LO;
+	const unsigned int metadataSize = RECOMPMETA_SIZE;
+#else
+	const unsigned int metadataSize = MB;
+	void* metadata = memalign(32, metadataSize);
+	if(!metadata){
+		free(code);
+		return 0;
 	}
+#endif
+	__lwp_heap_init(&codeHeap, code, capacity, 32);
+	__lwp_heap_init(&metadataHeap, metadata, metadataSize, 32);
+	cache = &codeHeap;
+	meta_cache = &metadataHeap;
+	return 1;
 }
 
 void* MetaCache_Alloc(unsigned int size){
