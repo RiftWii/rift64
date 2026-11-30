@@ -422,6 +422,64 @@ static bool HandleEquipmentColorImage(u32 format, u32 size, u32 width, u32 addre
 }
 #endif
 
+#if defined(__GX__) && defined(HW_RVL)
+// Rift64: games copy the frame they just drew into another RDRAM buffer with
+// texture rectangles that read the first buffer back (Ocarina's pause
+// background, PreRender_SaveFramebuffer in zeldaret/oot). Without
+// framebuffer textures that RDRAM was never written, so the rectangles drew
+// stale memory over the screen (black frames as the pause menu opened) and
+// saved nothing. Instead, read the rendered frame back from the EFB into
+// both buffers once, and draw none of those rectangles. The restore later
+// reads the saved buffer and draws normally.
+static u32 lastRenderedAddress;
+static u32 lastRenderedWidth;
+static u32 frameCopyDone;
+static u32 copiedFrameAddress;
+static u32 copiedFrameDList;
+
+static bool HandleFrameCopy()
+{
+	// Any cycle type: Ocarina's PreRender_SaveFramebuffer draws its copy in
+	// 1-cycle mode, and only the restore later uses copy mode.
+	if (OGL.frameBufferTextures || !lastRenderedAddress)
+		return false;
+	// Right after the save, Ocarina draws the frame onto itself to measure
+	// its edge coverage (PreRender_DrawCoverage). That frame is never shown
+	// on a console, but here it would flash grey: keep the colour frame.
+	const bool redrawsCopiedFrame = RSP.DList == copiedFrameDList &&
+	                                gDP.textureImage.address == copiedFrameAddress &&
+	                                gDP.colorImage.address == copiedFrameAddress;
+	if (copiedFrameAddress && redrawsCopiedFrame)
+		return true;
+	const bool readsRenderedFrame = gDP.textureImage.address == lastRenderedAddress &&
+	                                gDP.textureImage.width == lastRenderedWidth;
+	const bool intoAnotherBuffer = gDP.colorImage.address != lastRenderedAddress &&
+	                                gDP.colorImage.width == lastRenderedWidth &&
+	                                gDP.colorImage.format == G_IM_FMT_RGBA &&
+	                                gDP.colorImage.size == G_IM_SIZ_16b;
+	if (!readsRenderedFrame || !intoAnotherBuffer)
+		return false;
+	if (frameCopyDone != gDP.colorImage.address)
+	{
+		OGL_DrawTriangles();  // the frame's last triangles must be in the EFB
+		const u32 height = (u32)gDP.scissor.lry;
+		// Fill the frame's own RDRAM too: the game may read it back again
+		// later in the same frame (Ocarina draws it onto itself next).
+		const u32 bytes = lastRenderedWidth * height * sizeof(u16);
+		const bool fits = gDP.colorImage.address < RDRAMSize &&
+		                  bytes <= RDRAMSize - gDP.colorImage.address;
+		if (height && fits && FrameBuffer_CopyRGBA16ToRdram(lastRenderedAddress, lastRenderedWidth, height))
+		{
+			memcpy(&RDRAM[gDP.colorImage.address], &RDRAM[lastRenderedAddress], bytes);
+			frameCopyDone = gDP.colorImage.address;
+			copiedFrameAddress = lastRenderedAddress;
+			copiedFrameDList = RSP.DList;
+		}
+	}
+	return true;
+}
+#endif
+
 void gDPSetColorImage( u32 format, u32 size, u32 width, u32 address )
 {
 /*	if (gDP.colorImage.changed &&
@@ -441,6 +499,15 @@ void gDPSetColorImage( u32 format, u32 size, u32 width, u32 address )
 	address = RSP_SegmentToPhysical( address );
 
 #if defined(__GX__) && defined(HW_RVL)
+	if (gDP.colorImage.address != address)
+	{
+		if (gDP.colorImage.changed)
+		{
+			lastRenderedAddress = gDP.colorImage.address;
+			lastRenderedWidth = gDP.colorImage.width;
+		}
+		frameCopyDone = 0;
+	}
 	const bool equipmentPass = HandleEquipmentColorImage(format, size, width, address);
 #else
 	const bool equipmentPass = false;
@@ -949,7 +1016,7 @@ void gDPSetKeyGB(u32 cG, u32 sG, u32 wG, u32 cB, u32 sB, u32 wB )
 void gDPTextureRectangle( f32 ulx, f32 uly, f32 lrx, f32 lry, s32 tile, f32 s, f32 t, f32 dsdx, f32 dtdy )
 {
 #if defined(__GX__) && defined(HW_RVL)
-	if (equipmentCopyTarget)
+	if (equipmentCopyTarget || HandleFrameCopy())
 		return;
 #endif
  	if (gDP.otherMode.cycleType == G_CYC_COPY)
