@@ -26,6 +26,7 @@
 #include "../libgui/Button.h"
 #include "../libgui/TextBox.h"
 #include "../libgui/FocusManager.h"
+#include "../libgui/InputManager.h"
 #include "../libgui/CursorManager.h"
 #include "../libgui/MessageBox.h"
 //#include "../main/timers.h"
@@ -494,7 +495,7 @@ void SettingsFrame::drawChildren(menu::Graphics &gfx)
 #endif
 		for (int i=0; i<4; i++)
 		{
-			u16 currentButtonsGC = PAD_ButtonsHeld(i);
+			u16 currentButtonsGC = menu::Input::getInstance().gcButtonsHeld(i);
 #ifdef HW_RVL
 			u32 currentButtonsWii = WPAD_ButtonsHeld(i);
 #endif

@@ -22,6 +22,9 @@
 #include "FocusManager.h"
 #include "CursorManager.h"
 #include "../main/wii64config.h"
+#ifdef RIFT64
+#include "../riftwii/gcadapter.h"
+#endif
 
 extern char shutdown;
 extern int stop;
@@ -50,10 +53,26 @@ Input::~Input()
 
 void Input::refreshInput()
 {
+#ifdef RIFT64
+	gcConnected = PAD_ScanPads();
+	gcadapter_poll();
+#else
 	PAD_ScanPads();
+#endif
 #ifdef HW_RVL
 	WPAD_ScanPads();
 #endif
+}
+
+u32 Input::gcButtonsHeld(int port)
+{
+#ifdef RIFT64
+	if (!(gcConnected & (1u << port))) {
+		gcad_pad pad;
+		if (gcadapter_read(port, &pad)) return pad.buttons;
+	}
+#endif
+	return PAD_ButtonsHeld(port);
 }
 
 #ifdef HW_RVL

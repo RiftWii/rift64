@@ -114,6 +114,7 @@ void InputStatusBar::drawComponent(Graphics& gfx)
 	}
 
 	// Refresh the same controller assignments used when play resumes.
+	controller_GC.refreshAvailable();
 	for (int i = 0; i < 4; i++)
 	{
 		Image* icon = &emptyIcon;
@@ -121,9 +122,6 @@ void InputStatusBar::drawComponent(Graphics& gfx)
 		switch (padType[i])
 		{
 		case PADTYPE_GAMECUBE:
-			u32 type;
-			type = SI_Probe((int)padAssign[i]);
-			controller_GC.available[(int)padAssign[i]] = (type == SI_GC_CONTROLLER || type == SI_GC_WAVEBIRD || type == SI_GC_STEERING) ? 1 : 0;
 			icon = &gameCubeIcon;
 			connected = controller_GC.available[(int)padAssign[i]];
 			if (connected)
@@ -131,6 +129,7 @@ void InputStatusBar::drawComponent(Graphics& gfx)
 			break;
 #ifdef HW_RVL
 		case PADTYPE_WII:
+			u32 type;
 			s32 err;
 			err = WPAD_Probe((int)padAssign[i], &type);
 			controller_ExtenmoteGC.available[(int)padAssign[i]] = (err == WPAD_ERR_NONE && type == WPAD_EXP_GC) ? 1 : 0;

@@ -29,6 +29,7 @@ class Input
 {
 public:
 	void refreshInput();
+	u32 gcButtonsHeld(int port);
 #ifdef HW_RVL
 	WPADData* getWpad();
 #endif
@@ -41,6 +42,9 @@ public:
 
 private:
 	Input();
+#ifdef RIFT64
+	u32 gcConnected = 0;
+#endif
 	~Input();
 
 };

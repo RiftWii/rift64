@@ -91,16 +91,24 @@
 #define RECOMPMETA_LO   (BLOCKS_HI)
 #define RECOMPMETA_HI   (RECOMPMETA_LO + RECOMPMETA_SIZE)
 
-// Expanded MEM2 ROM caches must start beyond the recompiler metadata heap.
-#define UNCLAIMED_SIZE (MEM2_HI - RECOMPMETA_HI)
-#define UNCLAIMED_LO   (RECOMPMETA_HI)
+#define MEM2_RECOMP_END (2*XFB_SIZE + 4*KB + ROMCACHE_SIZE + TLBLUT_SIZE \
+                         + TEXCACHE_SIZE + INVCODE_SIZE + FONT_SIZE + FLASHRAM_SIZE \
+                         + SRAM_SIZE + MEMPACK_SIZE + BLOCKS_SIZE + RECOMPMETA_SIZE)
+
+// Reserve the adapter's DMA state outside both fixed and expanded ROM caches.
+#ifdef RIFT64
+#define GCAD_MEM2_SIZE   (8*KB)
+#define GCAD_MEM2_OFFSET MEM2_RECOMP_END
+#define GCAD_MEM2_LO     (MEM2_LO + GCAD_MEM2_OFFSET)
+#define MEM2_USED_SIZE   (GCAD_MEM2_OFFSET + GCAD_MEM2_SIZE)
+#else
+#define MEM2_USED_SIZE MEM2_RECOMP_END
+#endif
+
+#define UNCLAIMED_LO   (MEM2_LO + MEM2_USED_SIZE)
+#define UNCLAIMED_SIZE (MEM2_HI - UNCLAIMED_LO)
 #define UNCLAIMED_HI   (MEM2_HI)
 
-#define MEM2_USED_SIZE (2*XFB_SIZE + 4*KB + ROMCACHE_SIZE + TLBLUT_SIZE \
-                        + TEXCACHE_SIZE + INVCODE_SIZE \
-                        + FONT_SIZE + FLASHRAM_SIZE \
-                        + SRAM_SIZE + MEMPACK_SIZE \
-                        + BLOCKS_SIZE + RECOMPMETA_SIZE)
 #if MEM2_USED_SIZE > (0x933E0000-0x90000000)
 #error Too much MEM2 used!
 #endif

@@ -42,6 +42,10 @@
 //#include "../gui/menu.h"
 #include "../gui/DEBUG.h"
 #include "timers.h"
+#ifdef RIFT64
+#include "../riftwii/gcadapter.h"
+#include "../riftwii/rift64_return.h"
+#endif
 
 #include "winlnxdefs.h"
 extern "C" {
@@ -444,6 +448,10 @@ int main(int argc, char* argv[]){
 			readArgs(argc, argv);
 	}
 
+#ifdef RIFT64
+	gcadapter_start();
+#endif
+
 	MenuContext *menu = new MenuContext(vmode);
 
 	// Initialize the network if the user has specified something in their SMB settings
@@ -454,6 +462,9 @@ int main(int argc, char* argv[]){
 	while (menu->isRunning()) {}
 
 	delete menu;
+#ifdef RIFT64
+	rift64_prepare_exit();
+#endif
 
 	return 0;
 }
