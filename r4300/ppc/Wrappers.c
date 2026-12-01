@@ -385,6 +385,36 @@ void invalidate_func(unsigned int addr){
 	}
 }
 
+#ifdef RIFT64
+void invalidate_func_range(unsigned int start, unsigned int end){
+	while (start < end) {
+		const unsigned int page = start >> 12;
+		const unsigned int nextPage = (page + 1) << 12;
+		const unsigned int pageEnd = nextPage < end ? nextPage : end;
+		if (!invalid_code_get(page)) {
+			PowerPC_block* block = blocks_get(page);
+			for (;;) {
+				// The tree holds non-overlapping functions. Search by range,
+				// then restart at its root since freeing can change it.
+				PowerPC_func_node* node = block->funcs;
+				while (node && (node->function->end_addr <= start ||
+				                node->function->start_addr >= pageEnd)) {
+					if (node->function->end_addr <= start)
+						node = node->right;
+					else
+						node = node->left;
+				}
+				if (!node)
+					break;
+				RIFT_PROFILE_COUNT(RIFT_FUNCTION_INVALIDATED);
+				RecompCache_Free(node->function->start_addr);
+			}
+		}
+		start = pageEnd;
+	}
+}
+#endif
+
 unsigned int dyna_mem(unsigned int addr, unsigned int value, int count,
                       memType type, unsigned int pc, int isDelaySlot){
 	int i;

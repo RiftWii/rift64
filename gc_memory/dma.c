@@ -50,6 +50,9 @@
 #include "../r4300/ARAM-blocks.h"
 #include "../r4300/Invalid_Code.h"
 #include "../r4300/ops.h"
+#ifdef RIFT64
+#include "../r4300/ppc/Wrappers.h"
+#endif
 #include "../fileBrowser/fileBrowser.h"
 #include "pif.h"
 #include "flashram.h"
@@ -128,6 +131,11 @@ static void invalidate_pi_code(u32 start, u32 length)
 
 	RIFT_PROFILE_BEGIN(invalidateStart);
 	const u32 end = start + length;
+#ifdef RIFT64
+	// Most DMA pages contain no translated code at all.
+	invalidate_func_range((start & ~3u) + 0x80000000, end + 0x80000000);
+	invalidate_func_range((start & ~3u) + 0xa0000000, end + 0xa0000000);
+#else
 	// Compiled function bounds are MIPS word-aligned. Visit each touched
 	// instruction and both aliases once, including any partial endpoint.
 	for (u32 address = start & ~3u; address < end; address += 4)
@@ -135,6 +143,7 @@ static void invalidate_pi_code(u32 start, u32 length)
 		invalidate_func(address + 0x80000000);
 		invalidate_func(address + 0xa0000000);
 	}
+#endif
 	RIFT_PROFILE_END(RIFT_PI_INVALIDATE, invalidateStart);
 }
 

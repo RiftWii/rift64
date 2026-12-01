@@ -80,6 +80,7 @@ int dyna_update_count(unsigned int pc);
 unsigned int dyna_check_cop1_unusable(unsigned int pc, int isDelaySlot);
 void invalidate_func(unsigned int addr);
 #ifdef RIFT64
+void invalidate_func_range(unsigned int start, unsigned int end);
 void dyna_double_multiply(unsigned int rs, unsigned int rt, int signedMultiply);
 int dyna_skip_self_idle(unsigned int pc);
 int dyna_wait_for_next_event(void);
