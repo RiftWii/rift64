@@ -578,10 +578,16 @@ unsigned int rift64_hle_call(unsigned int pc)
 	// afterwards (or the interrupt it takes returns here).
 	if (!ROMCache_range_ready(romStart, compressedSize))
 	{
-		if (++waits <= HLE_MAX_WAITS && dyna_wait_for_next_event())
-			return pc;
-		waits = 0;
-		return 0;
+		// Let a range finish in the remaining idle time before advancing
+		// the guest to another event and retrying the whole call.
+		ROMCache_yield_range(dyna_next_event_budget());
+		if (!ROMCache_range_ready(romStart, compressedSize))
+		{
+			if (++waits <= HLE_MAX_WAITS && dyna_wait_for_next_event())
+				return pc;
+			waits = 0;
+			return 0;
+		}
 	}
 	waits = 0;
 #ifdef RIFT64_PROFILE

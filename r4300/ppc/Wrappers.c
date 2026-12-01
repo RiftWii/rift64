@@ -37,6 +37,7 @@
 #include "../../main/rift64_profile.h"
 #ifdef RIFT64
 #include "../../main/ROM-Cache.h"
+#include "../../main/timers.h"
 #endif
 
 extern int stop;
@@ -304,13 +305,21 @@ static int canSkipIdle(void){
 // threads carry on meanwhile. Returns 0 when the CPU is not in a state where
 // that is safe (interrupts off or one already pending), so the caller runs
 // the game's own code instead.
-int dyna_wait_for_next_event(void){
+static int canWaitForNextEvent(void){
 	if (!(Status & 0x8400) || !canSkipIdle())
 		return 0;
-	unsigned long ticks = next_interupt - Count;
-	if (ticks >= 0x80000000 || ticks > 0xffffffff - Count)
+	const unsigned long ticks = next_interupt - Count;
+	return ticks < 0x80000000 && ticks <= 0xffffffff - Count;
+}
+
+unsigned int dyna_next_event_budget(void){
+	return canWaitForNextEvent() ? vi_idle_budget(next_interupt) : 0;
+}
+
+int dyna_wait_for_next_event(void){
+	if (!canWaitForNextEvent())
 		return 0;
-	Count += ticks;
+	Count = next_interupt;
 	return 1;
 }
 

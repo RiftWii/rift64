@@ -84,6 +84,7 @@ void invalidate_func_range(unsigned int start, unsigned int end);
 void dyna_double_multiply(unsigned int rs, unsigned int rt, int signedMultiply);
 int dyna_skip_self_idle(unsigned int pc);
 int dyna_wait_for_next_event(void);
+unsigned int dyna_next_event_budget(void);
 void dyna_skip_scheduler_idle(unsigned int queue, unsigned int tail);
 #endif
 unsigned int dyna_mem(unsigned int addr, unsigned int value, int count,
