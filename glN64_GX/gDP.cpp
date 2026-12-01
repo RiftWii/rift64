@@ -481,6 +481,45 @@ static bool HandleFrameCopy()
 	}
 	return true;
 }
+
+// Right after saving a frame, Ocarina exports its edge coverage into an
+// 8-bit image (in its other frame buffer) with texture rectangles, and the
+// CPU then smooths every pixel that is not fully covered
+// (PreRender_ApplyFilters in zeldaret/oot). GX keeps no N64 coverage and
+// those rectangles never reached RDRAM, so the image stayed 0: all 76,800
+// pixels counted as edges and the CPU filter ran for over two seconds before
+// the pause menu appeared. Write full coverage instead, as for the Equipment
+// screen's player picture: the saved colours are kept as they are and the
+// filter skips every pixel. Checked before HandleFrameCopy, which would take
+// these rectangles for a redraw of the copied frame and drop them.
+static bool HandleCoverageExport(f32 ulx, f32 uly, f32 lrx, f32 lry)
+{
+	// RSP.DList counts display lists, so this only matches the list that
+	// just saved a frame, and only an 8-bit image in that frame's buffer.
+	if (OGL.frameBufferTextures || !copiedFrameAddress || RSP.DList != copiedFrameDList)
+		return false;
+	const u32 width = gDP.colorImage.width;
+	const u32 address = gDP.colorImage.address;
+	const bool frameSizedCoverage = gDP.colorImage.format == G_IM_FMT_I &&
+	                                gDP.colorImage.size == G_IM_SIZ_8b &&
+	                                address == copiedFrameAddress &&
+	                                width == lastRenderedWidth && width;
+	if (!frameSizedCoverage || address >= RDRAMSize)
+		return false;
+	// Copy mode's lower-right corner is inclusive (as gDPTextureRectangle
+	// adjusts it below).
+	const f32 edge = gDP.otherMode.cycleType == G_CYC_COPY ? 1.0f : 0.0f;
+	const f32 rightEdge = lrx + edge;
+	const f32 bottomEdge = lry + edge;
+	const u32 left = ulx > 0.0f ? (u32)ulx : 0;
+	const u32 right = rightEdge > (f32)width ? width : (rightEdge > 0.0f ? (u32)rightEdge : 0);
+	const u32 top = uly > 0.0f ? (u32)uly : 0;
+	const u32 bottom = bottomEdge > 0.0f ? (u32)bottomEdge : 0;
+	const u32 rows = (RDRAMSize - address) / width;  // whole rows inside RDRAM
+	for (u32 y = top; y < bottom && y < rows && left < right; ++y)
+		memset(&RDRAM[address + y * width + left], 0xff, right - left);
+	return true;
+}
 #endif
 
 void gDPSetColorImage( u32 format, u32 size, u32 width, u32 address )
@@ -1023,7 +1062,7 @@ void gDPSetKeyGB(u32 cG, u32 sG, u32 wG, u32 cB, u32 sB, u32 wB )
 void gDPTextureRectangle( f32 ulx, f32 uly, f32 lrx, f32 lry, s32 tile, f32 s, f32 t, f32 dsdx, f32 dtdy )
 {
 #if defined(__GX__) && defined(HW_RVL)
-	if (equipmentCopyTarget || HandleFrameCopy())
+	if (equipmentCopyTarget || HandleCoverageExport(ulx, uly, lrx, lry) || HandleFrameCopy())
 		return;
 #endif
  	if (gDP.otherMode.cycleType == G_CYC_COPY)
