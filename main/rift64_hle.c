@@ -12,6 +12,10 @@
 #include "../r4300/r4300.h"
 #include "../r4300/ppc/Wrappers.h"
 
+#ifdef RIFT64_PROFILE
+extern volatile unsigned int rift64_sample_stage;
+#endif
+
 #ifdef USE_EXPANSION
 #define RDRAM_BYTES 0x800000u
 #else
@@ -233,7 +237,14 @@ unsigned int rift64_hle_call(unsigned int pc)
 		return 0;
 	}
 	waits = 0;
-	if (!yaz0_decompress(romStart, destination, compressedSize))
+#ifdef RIFT64_PROFILE
+	rift64_sample_stage = 1;  // the PC sampler in main/timers.c
+#endif
+	const bool decoded = yaz0_decompress(romStart, destination, compressedSize);
+#ifdef RIFT64_PROFILE
+	rift64_sample_stage = 0;
+#endif
+	if (!decoded)
 		return 0;
 	return returnAddress;
 }

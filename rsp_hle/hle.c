@@ -134,6 +134,12 @@ static ucode_func_t cached_task(struct hle_t* hle, uint32_t type)
     return function;
 }
 
+#ifdef RIFT64_PROFILE
+// The RSP task running now (1 graphics, 2 audio), for the PC sampler in
+// main/timers.c.
+extern volatile unsigned int rift64_rsp_task;
+#endif
+
 void hle_execute(struct hle_t* hle)
 {
     // Direct IMEM programs have no meaningful OSTask descriptor.
@@ -147,8 +153,12 @@ void hle_execute(struct hle_t* hle)
 #ifdef RIFT64_PROFILE
     const uint64_t taskStart = (taskType == 1 || taskType == 2) ? rift64_profile_begin() : 0;
 #endif
+#ifdef RIFT64_PROFILE
+    rift64_rsp_task = taskType;
+#endif
     cached_task(hle, taskType)(hle);
 #ifdef RIFT64_PROFILE
+    rift64_rsp_task = 0;
     if (taskType == 1)
         RIFT_PROFILE_END(RIFT_RSP_GRAPHICS, taskStart);
     else if (taskType == 2)

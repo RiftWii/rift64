@@ -22,6 +22,7 @@
 #include <ogc/machine/processor.h>
 #include "../r4300/macros.h"
 #include "../gc_memory/memory.h"
+#include "../gc_memory/dma.h"
 #endif
 
 timers Timers = {0.0, 0.0, 0, 1, 0, 100};
@@ -108,11 +109,65 @@ static volatile u32 realTimeCount;		// Count at the last VI
 static volatile u64 realTimeTick;		// the time at the last VI
 static volatile u32 realTimeCountsPerVI;	// Count ticks in one VI
 
+#ifdef RIFT64_PROFILE
+// Profile builds: where the time goes in a game's loading pauses. While a
+// test sets pcSampleOn, the real-time clock's alarm records every half
+// millisecond the last translated branch (last_addr) and what the emulator
+// was doing; new_vi keeps a VI's samples only inside a picture gap, 4 or more
+// VIs without a finished picture (past Ocarina's 3-VI rhythm), and drops the
+// rest. Each sample's info word holds:
+//   bits 0-15   a VI counter (wraps), to tell the gaps apart
+//   bits 16-19  rift64_sample_stage: 1 while a native function from
+//               rift64_hle.c runs
+//   bit 22      inside new_vi (the limiter's sleep, read-ahead, the adapter)
+//   bit 23      a cartridge transfer waiting for the ROM cache
+//   bits 24-31  the RSP task running (1 graphics, 2 audio, 4 JPEG), or 0
+// The sampler needs the real-time clock on (its alarm takes the samples).
+#define PC_SAMPLE_CAPACITY 32768
+static struct { u32 pc, info; } pcSamples[PC_SAMPLE_CAPACITY] __attribute__((used));
+static volatile u32 pcSampleCount __attribute__((used));
+static volatile u32 pcSampleOn __attribute__((used));
+static volatile u32 pcSampleInVi;
+static u32 pcSampleViStart, pcSampleVi, pcSampleGapVis;
+volatile unsigned int rift64_rsp_task;		// set by rsp_hle/hle.c
+volatile unsigned int rift64_sample_stage;	// set by main/rift64_hle.c
+
+static void pc_sample(void)
+{
+	if (!pcSampleOn || pcSampleCount >= PC_SAMPLE_CAPACITY)
+		return;
+	const u32 info = (pcSampleVi & 0xffff) | ((rift64_sample_stage & 15) << 16) |
+	                 (pcSampleInVi ? 0x400000 : 0) |
+	                 (dma_pi_transfer_pending() ? 0x800000 : 0) |
+	                 (rift64_rsp_task << 24);
+	pcSamples[pcSampleCount].pc = last_addr;
+	pcSamples[pcSampleCount].info = info;
+	++pcSampleCount;
+}
+
+// At the start of new_vi: keep the samples of the VI just ended only if it
+// lies inside a picture gap.
+static void pc_sample_vi(void)
+{
+	pcSampleGapVis = Timers.frameDrawn ? 0 : pcSampleGapVis + 1;
+	u32 level;
+	_CPU_ISR_Disable(level);
+	if (pcSampleGapVis < 4)
+		pcSampleCount = pcSampleViStart;
+	pcSampleViStart = pcSampleCount;
+	_CPU_ISR_Restore(level);
+	++pcSampleVi;
+}
+#endif
+
 // Runs from the alarm interrupt.
 static void real_time_check(syswd_t alarm, void* arg)
 {
 	(void)alarm;
 	(void)arg;
+#ifdef RIFT64_PROFILE
+	pc_sample();
+#endif
 	if (!realTimeActive || !viPeriod)
 		return;
 	const u64 elapsed = gettime() - realTimeTick;
@@ -209,6 +264,8 @@ void new_vi(void)
 #ifdef RIFT64
 #ifdef RIFT64_PROFILE
     const u64 attachStart = rift64_profile_begin();
+	pc_sample_vi();
+	pcSampleInVi = 1;
 #endif
 	if (gcadapter_poll() && padAutoAssign == PADAUTOASSIGN_AUTOMATIC)
 		auto_assign_controllers();
@@ -267,6 +324,7 @@ void new_vi(void)
 	end_section(IDLE_SECTION);
 #ifdef RIFT64_PROFILE
     rift64_stutter_vi(ready, viDeadline, beforeSleep, gettime());
+	pcSampleInVi = 0;
 	rift64_profile_vi();
 #endif
 }
