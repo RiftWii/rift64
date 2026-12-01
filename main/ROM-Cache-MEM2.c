@@ -419,7 +419,9 @@ static void publish_worker_pages(void)
 		evict_page(slot);
 		memcpy(ROMCache + slot * ROM_PAGE_SIZE, ROM_IO_LO + i * ROM_PAGE_SIZE,
 		       rom_page_length(page, 1));
-		publish_page(page, slot, !ROMWorkerDemand);
+		// An explicit range is a file the guest has requested, not a sweep
+		// guess. Keep it long enough for the decoder to consume it.
+		publish_page(page, slot, !ROMWorkerDemand && !ROMWorkerForRange);
 	}
 
 	if (ROMWorkerDemand)
