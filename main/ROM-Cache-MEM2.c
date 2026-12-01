@@ -497,33 +497,23 @@ static void prefetch_in_background(u64 deadline)
 {
 	if (ROMDmaEndPage)
 		return;
+	const u64 now = gettime();
 	const u64 spare = millisecs_to_ticks(1);
-	for (;;)
-	{
-		const u64 now = gettime();
-		if (now >= deadline || deadline - now <= spare)
-			return;
-		if (!collect_worker(false))
-		{
-			// The limiter can sleep while a read is underway. A long SD read
-			// is left running when the guest's next VI is due.
-			const u64 usecs = ticks_to_microsecs(deadline - now - spare);
-			const struct timespec timeout = {
-				.tv_sec = usecs / 1000000,
-				.tv_nsec = (usecs % 1000000) * 1000
-			};
-			if (LWP_SemTimedWait(ROMWorkDone, &timeout) != 0)
-				return;
-			publish_worker_pages();
-			continue;
-		}
-		if (!ROMPrefetchEnabled || deadline - now < ROMPageReadTicks + spare)
-			return;
-		u32 page;
-		if (!next_prefetch_page(&page))
-			return;
+	if (now >= deadline || deadline - now <= spare)
+		return;
+	// Never wait here for a read underway: a timed wait could wake after the
+	// guest's next VI is due and push that frame late. Pick up a finished
+	// read and let the limiter sleep; the worker reads while the game runs.
+	if (!collect_worker(false) || !ROMPrefetchEnabled)
+		return;
+	// The worker outranks the emulator thread (so a game waiting on PI is
+	// served at once), and its file-system work runs as soon as it is woken.
+	// Start a guess only while an average read still fits before the VI.
+	if (deadline - now < ROMPageReadTicks + spare)
+		return;
+	u32 page;
+	if (next_prefetch_page(&page))
 		request_pages(page, 1, false);
-	}
 }
 
 void ROMCache_prefetch(u64 deadline)
