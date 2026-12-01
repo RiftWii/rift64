@@ -391,7 +391,10 @@ static void publish_worker_pages(void)
 	if (!ROMWorkerRead)
 	{
 		if (ROMWorkerForRange)
-			ROMRangeFailed = true;
+		{
+			if (ROMWorkerDemand)
+				ROMRangeFailed = true;
+		}
 		else if (ROMWorkerDemand)
 			ROMDmaFailed = true;
 		else if (!ROMWorkerCancelled)
@@ -416,7 +419,9 @@ static void publish_worker_pages(void)
 		hint_after_read(ROMWorkerPage + ROMWorkerPages);
 	else if (!ROMWorkerCancelled)
 	{
-		ROMPageReadTicks = (ROMPageReadTicks * 3 + ROMWorkerTicks) / 4;
+		// The idle predictor measures single-page reads, not range hints.
+		if (!ROMWorkerForRange)
+			ROMPageReadTicks = (ROMPageReadTicks * 3 + ROMWorkerTicks) / 4;
 		RIFT_PROFILE_COUNT(RIFT_ROM_PREFETCH);
 	}
 }
@@ -448,14 +453,35 @@ static bool advance_dma(bool wait)
 	return false;
 }
 
+static void request_range(u32 page, u32 endPage, bool demand)
+{
+	const u32 pages = missing_pages(page, endPage);
+	request_pages(page, pages, demand);
+	ROMWorkerForRange = true;
+}
+
+void ROMCache_prefetch_range(u32 offset, u32 length)
+{
+	if (ROMWorker == LWP_THREAD_NULL || ROMDmaEndPage || !length ||
+	    offset >= (u32)rom_length || length > (u32)rom_length - offset || !collect_worker(false))
+		return;
+
+	const u32 endPage = (offset + length - 1) / ROM_PAGE_SIZE + 1;
+	u32 page = offset / ROM_PAGE_SIZE;
+	while (page < endPage && ROMPageDirectory[page])
+		++page;
+	if (page < endPage)
+		request_range(page, endPage, false);
+}
+
 bool ROMCache_range_ready(u32 offset, u32 length)
 {
 	if (ROMWorker == LWP_THREAD_NULL || !length)
-		return true;  // without the reader thread, ROMCache_read reads directly
+		return true;  // the native decoder itself will reject a cold span
 	collect_worker(false);
 	if (ROMRangeFailed)
 	{
-		// Let ROMCache_read try the card directly and report what fails.
+		// Stop waiting and let the guest handle the read if it is still cold.
 		ROMRangeFailed = false;
 		return true;
 	}
@@ -468,10 +494,7 @@ bool ROMCache_range_ready(u32 offset, u32 length)
 	// Leave the reader to a cartridge transfer in progress; otherwise fetch
 	// the first missing pages, as a transfer would.
 	if (!ROMWorkerPending && !ROMDmaEndPage)
-	{
-		request_pages(page, missing_pages(page, endPage), true);
-		ROMWorkerForRange = true;
-	}
+		request_range(page, endPage, true);
 	return false;
 }
 

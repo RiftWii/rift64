@@ -23,6 +23,8 @@ extern volatile unsigned int rift64_sample_stage;
 #define RDRAM_BYTES 0x400000u
 #endif
 
+typedef enum { HLE_YAZ0, HLE_JPEG, HLE_DMA_HINT } HleAction;
+
 // A hooked function: the ROM it belongs to, its entry and its exact code
 // there, compared word for word before the hook is used.
 typedef struct {
@@ -30,7 +32,8 @@ typedef struct {
 	unsigned int entry;
 	const unsigned int* code;
 	unsigned int words;
-	unsigned int jpegGlobals;
+	HleAction action;
+	unsigned int dataAddress, dataCount;
 } HleHook;
 
 // Ocarina of Time 1.2's Yaz0_Decompress(romStart, dest, compressedSize),
@@ -113,11 +116,27 @@ static const unsigned int ootJpegDecode12[] = {
 	0x3062FFFF,
 };
 
+// DmaMgr's request entry, where the calling thread still has the VROM
+// address and size. The worker thread will do the actual DMA later.
+static const unsigned int ootDmaRequest12[] = {
+	0x27BDFFD0, 0xAFB00028, 0x00808025, 0xAFBF002C, 0xAFA50034, 0xAFA60038,
+	0xAFA7003C, 0x3C028012, 0x8C421AF0, 0x50400013, 0x8FB90038, 0x8C430070,
+	0x02002025, 0x8FA50034, 0x1060000D, 0x8FA60038, 0x8FAE0040, 0x8FAF0044,
+	0x8FB80048, 0x8FA7003C, 0xAFAE0010, 0xAFAF0014, 0x0060F809, 0xAFB80018,
+	0x50400004, 0x8FB90038, 0x10000012, 0x00001025, 0x8FB90038, 0x3C048001,
+	0x24848A30, 0xAE190000, 0x8FA80034, 0x02002825, 0x24060001, 0xAE080004,
+	0x8FA9003C, 0xAE000014, 0xAE090008, 0x8FAA0044, 0xAE0A0018, 0x8FAB0048,
+	0x0C0007F4, 0xAE0B001C, 0x00001025, 0x8FBF002C, 0x8FB00028, 0x27BD0030,
+	0x03E00008, 0x00000000,
+};
+
 static const HleHook hooks[] = {
 	{0x693BA2AE, 0xB7F14E9F, 0x800013E4, ootYaz0Decompress12,
-	 sizeof(ootYaz0Decompress12) / sizeof(ootYaz0Decompress12[0]), 0},
+	 sizeof(ootYaz0Decompress12) / sizeof(ootYaz0Decompress12[0]), HLE_YAZ0, 0, 0},
 	{0x693BA2AE, 0xB7F14E9F, 0x800CF5C0, ootJpegDecode12,
-	 sizeof(ootJpegDecode12) / sizeof(ootJpegDecode12[0]), 0x8012C380},
+	 sizeof(ootJpegDecode12) / sizeof(ootJpegDecode12[0]), HLE_JPEG, 0x8012C380, 0},
+	{0x693BA2AE, 0xB7F14E9F, 0x80000EB8, ootDmaRequest12,
+	 sizeof(ootDmaRequest12) / sizeof(ootDmaRequest12[0]), HLE_DMA_HINT, 0x8000B780, 1510},
 };
 
 static const HleHook* activeHooks[sizeof(hooks) / sizeof(hooks[0])];
@@ -316,13 +335,59 @@ static bool yaz0_decompress(const HleHook* hook, unsigned int romStart,
 // whole while it waits for the pages.
 #define HLE_MAX_COMPRESSED (4u * 1024 * 1024)
 
+static unsigned int guest_word(const unsigned char* bytes)
+{
+	return (unsigned int)bytes[0] << 24 | (unsigned int)bytes[1] << 16 |
+	       (unsigned int)bytes[2] << 8 | bytes[3];
+}
+
+static void prefetch_compressed_request(const HleHook* hook)
+{
+	const unsigned int requested = reg[6];
+	const unsigned int count = reg[7];
+	const long table = rdram_offset(hook->dataAddress);
+	if (!count || table < 0 || hook->dataCount > (RDRAM_BYTES - table) / 16)
+		return;
+
+	// The ROM's file table is sorted by virtual start. Only hint exact,
+	// compressed files; the guest still validates and sends the request.
+	unsigned int first = 0;
+	unsigned int end = hook->dataCount;
+	while (first < end)
+	{
+		const unsigned int middle = first + (end - first) / 2;
+		const unsigned char* entry = rdramb + table + middle * 16;
+		const unsigned int virtualStart = guest_word(entry);
+		if (requested < virtualStart)
+			end = middle;
+		else if (requested > virtualStart)
+			first = middle + 1;
+		else
+		{
+			const unsigned int virtualEnd = guest_word(entry + 4);
+			const unsigned int romStart = guest_word(entry + 8);
+			const unsigned int romEnd = guest_word(entry + 12);
+			if (virtualEnd > virtualStart && virtualEnd - virtualStart == count &&
+			    romEnd > romStart && romEnd <= (unsigned int)rom_length &&
+			    romEnd - romStart <= HLE_MAX_COMPRESSED)
+				ROMCache_prefetch_range(romStart, romEnd - romStart);
+			return;
+		}
+	}
+}
+
 unsigned int rift64_hle_call(unsigned int pc)
 {
 	const HleHook* hook = matching_hook(pc);
 	if (!hook || dma_pi_transfer_pending())
 		return 0;
-	if (hook->jpegGlobals)
-		return rift64_jpeg_call(hook->jpegGlobals, pc, hook->words * 4);
+	if (hook->action == HLE_JPEG)
+		return rift64_jpeg_call(hook->dataAddress, pc, hook->words * 4);
+	if (hook->action == HLE_DMA_HINT)
+	{
+		prefetch_compressed_request(hook);
+		return 0;
+	}
 	// DmaMgr passes cartridge offsets (without the PI's 0x10000000 base).
 	const unsigned int romStart = (unsigned int)reg[4];
 	const unsigned int destination = (unsigned int)reg[5];

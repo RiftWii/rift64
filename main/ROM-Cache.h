@@ -48,6 +48,9 @@ bool ROMCache_take_read_error(void);
 // [offset, offset + length) is in the cache. If not, the first missing pages
 // are read in the background, so a later call finds them.
 bool ROMCache_range_ready(u32 offset, u32 length);
+// Start an upcoming range if the asynchronous reader is idle. No I/O is
+// done on the caller's thread and the guest's DMA remains unchanged.
+void ROMCache_prefetch_range(u32 offset, u32 length);
 // Borrow up to length resident bytes. The span ends at the cache page
 // boundary for streamed ROMs and is valid until the next cache operation.
 // A miss returns NULL without doing I/O.
