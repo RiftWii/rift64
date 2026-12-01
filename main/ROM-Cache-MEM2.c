@@ -237,10 +237,18 @@ static void evict_page(u32 slot)
 	ROMPages[slot].used = 0;
 }
 
+static u64 page_use_stamp(bool speculative)
+{
+	// Filling unused slots is free, but those reads are still guesses. In
+	// a full cache evict an unused guess before any page the game has read.
+	const u64 order = ++ROMPageClock;
+	return speculative ? order : order | (1ull << 63);
+}
+
 static void publish_page(u32 page, u32 slot, bool speculative)
 {
 	ROMPages[slot].page = page;
-	ROMPages[slot].used = speculative ? 1 : ++ROMPageClock;
+	ROMPages[slot].used = page_use_stamp(speculative);
 	ROMPageDirectory[page] = slot + 1;
 }
 
@@ -260,7 +268,7 @@ static bool load_pages(u32 page, u32 pages, u32 victim, FILE* prefetch)
 	byte_swap(destination, length);
 
 	for (u32 i = 0; i < pages; ++i)
-		publish_page(page + i, victim + i, false);
+		publish_page(page + i, victim + i, prefetch != NULL);
 	return true;
 }
 
@@ -272,7 +280,7 @@ static char* rom_page(u32 offset, u32 end)
 	const u32 slotPlusOne = ROMPageDirectory[page];
 	if (slotPlusOne != 0)
 	{
-		ROMPages[slotPlusOne - 1].used = ++ROMPageClock;
+		ROMPages[slotPlusOne - 1].used = page_use_stamp(false);
 		return ROMCache + (slotPlusOne - 1) * ROM_PAGE_SIZE;
 	}
 
@@ -407,12 +415,11 @@ static void publish_worker_pages(void)
 		const u32 page = ROMWorkerPage + i;
 		if (ROMPageDirectory[page])
 			continue; // A direct cartridge read may have loaded it already.
-		const bool speculative = !ROMWorkerDemand && !ROMUnusedSlots;
 		const u32 slot = choose_victim(1);
 		evict_page(slot);
 		memcpy(ROMCache + slot * ROM_PAGE_SIZE, ROM_IO_LO + i * ROM_PAGE_SIZE,
 		       rom_page_length(page, 1));
-		publish_page(page, slot, speculative);
+		publish_page(page, slot, !ROMWorkerDemand);
 	}
 
 	if (ROMWorkerDemand)
@@ -601,7 +608,6 @@ void ROMCache_prefetch(u64 deadline)
 		u32 page;
 		if (!next_prefetch_page(&page))
 			return;
-		const bool fresh = ROMUnusedSlots != 0;
 		const u32 victim = choose_victim(1);
 		if (!load_pages(page, 1, victim, ROMPrefetchFile))
 		{
@@ -609,12 +615,6 @@ void ROMCache_prefetch(u64 deadline)
 			fclose(ROMPrefetchFile);
 			ROMPrefetchFile = NULL;
 			return;
-		}
-		if (!fresh)
-		{
-			// A guessed page must not push out pages the game uses: make it
-			// the next one to go unless the game asks for it first.
-			ROMPages[victim].used = 1;
 		}
 		const u64 took = gettime() - now;
 		// Running average, weighted to the latest read.
@@ -776,7 +776,7 @@ const u8* ROMCache_cached_span(u32 offset, u32 length, u32* available)
 		const u32 inPage = ROM_PAGE_SIZE - pageOffset;
 		if (span > inPage)
 			span = inPage;
-		ROMPages[slot - 1].used = ++ROMPageClock;
+		ROMPages[slot - 1].used = page_use_stamp(false);
 		bytes = ROMCache + (slot - 1) * ROM_PAGE_SIZE + pageOffset;
 	}
 	else
