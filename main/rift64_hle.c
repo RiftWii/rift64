@@ -25,7 +25,7 @@ extern volatile unsigned int rift64_sample_stage;
 #endif
 
 typedef enum {
-	HLE_YAZ0, HLE_JPEG, HLE_DMA_HINT, HLE_BZERO,
+	HLE_YAZ0, HLE_JPEG, HLE_DMA_HINT, HLE_BZERO, HLE_MIO0,
 } HleAction;
 
 // A hooked function: the ROM it belongs to, its entry and its exact code
@@ -53,6 +53,17 @@ static const unsigned int libultraBzero[] = {
 
 static const HleHook bzeroHook = {
 	0, 0, 0, libultraBzero, sizeof(libultraBzero) / sizeof(libultraBzero[0]), HLE_BZERO, 0, 0,
+};
+
+// Mario 64's leaf decoder, including all branches and the return delay slot.
+static const unsigned int sm64Mio0Us[] = {
+	0x8C980004, 0x8C870008, 0x8C99000C, 0x00003025, 0x0305C020, 0x00E43820,
+	0x0324C820, 0x20840010, 0x14C00004, 0x00000000, 0x8C880000, 0x24060020,
+	0x20840004, 0x0100482A, 0x11200007, 0x00000000, 0x832A0000, 0x23390001,
+	0xA0AA0000, 0x20A50001, 0x1000000E, 0x00000000, 0x94EA0000, 0x20E70002,
+	0x000A5B02, 0x314A0FFF, 0x00AA4822, 0x216B0003, 0x812AFFFF, 0x216BFFFF,
+	0x21290001, 0xA0AA0000, 0x20A50001, 0x1560FFFA, 0x00000000, 0x00084040,
+	0x20C6FFFF, 0x14B8FFE2, 0x00000000, 0x03E00008, 0x00000000,
 };
 
 // Ocarina of Time 1.2's Yaz0_Decompress(romStart, dest, compressedSize),
@@ -150,6 +161,8 @@ static const unsigned int ootDmaRequest12[] = {
 };
 
 static const HleHook hooks[] = {
+	{0x635A2BFF, 0x8B022326, 0x8027F4E0, sm64Mio0Us,
+	 sizeof(sm64Mio0Us) / sizeof(sm64Mio0Us[0]), HLE_MIO0, 0, 0},
 	{0x693BA2AE, 0xB7F14E9F, 0x800013E4, ootYaz0Decompress12,
 	 sizeof(ootYaz0Decompress12) / sizeof(ootYaz0Decompress12[0]), HLE_YAZ0, 0, 0},
 	{0x693BA2AE, 0xB7F14E9F, 0x800CF5C0, ootJpegDecode12,
@@ -413,6 +426,86 @@ static unsigned int guest_word(const unsigned char* bytes)
 	       (unsigned int)bytes[2] << 8 | bytes[3];
 }
 
+typedef struct {
+	unsigned int flags, pairs, literals;
+} Mio0Streams;
+
+static bool mio0_expand(Mio0Streams streams, unsigned int length, unsigned int literalEnd, unsigned char* output)
+{
+	const unsigned int pairStart = streams.pairs;
+	const unsigned int literalStart = streams.literals;
+	unsigned int produced = 0;
+	while (produced < length)
+	{
+		if (pairStart - streams.flags < 4)
+			return false;
+		unsigned int layout = guest_word(rdramb + streams.flags);
+		streams.flags += 4;
+		for (unsigned int bits = 32; bits && produced < length; --bits, layout <<= 1)
+		{
+			if (layout & 0x80000000u)
+			{
+				if (streams.literals == literalEnd)
+					return false;
+				if (output)
+					output[produced] = rdramb[streams.literals];
+				++streams.literals;
+				++produced;
+			}
+			else
+			{
+				if (literalStart - streams.pairs < 2)
+					return false;
+				const unsigned int token = (rdramb[streams.pairs] << 8) | rdramb[streams.pairs + 1];
+				streams.pairs += 2;
+				const unsigned int count = (token >> 12) + 3;
+				const unsigned int distance = (token & 0xfff) + 1;
+				if (distance > produced || count > length - produced)
+					return false;
+				if (output)
+					for (unsigned int index = 0; index < count; ++index)
+						output[produced + index] = output[produced + index - distance];
+				produced += count;
+			}
+		}
+	}
+	return true;
+}
+
+static unsigned int sm64_mio0(unsigned int pc)
+{
+	const unsigned int returnAddress = reg[31];
+	const long source = guest_span(4, 16);
+	if (!returnAddress || (returnAddress & 3) || source < 0 || (source & 3))
+		return 0;
+	const unsigned char* header = rdramb + source;
+	if (guest_word(header) != 0x4d494f30)
+		return 0;
+	const unsigned int length = guest_word(header + 4);
+	const unsigned int pairs = guest_word(header + 8);
+	const unsigned int literals = guest_word(header + 12);
+	const long destination = guest_span(5, length);
+	if (!length || pairs < 16 || (pairs & 1) || pairs > literals ||
+	    literals > RDRAM_BYTES - source || destination < 0 ||
+	    !native_write_safe(pc, destination, length))
+		return 0;
+
+	// The game places the packed streams and the output in separate buffers.
+	// Bound the literal stream by the output when it lies above the header.
+	unsigned int literalEnd = RDRAM_BYTES;
+	if (destination >= source + literals)
+		literalEnd = destination;
+	else if (destination + length > source)
+		return 0;
+	const Mio0Streams streams = {source + 16, source + pairs, source + literals};
+	if (!mio0_expand(streams, length, literalEnd, NULL))
+		return 0;
+	// Validate before writing, so a rejected stream leaves the original input intact.
+	mio0_expand(streams, length, literalEnd, rdramb + destination);
+	dma_invalidate_ram_code(destination, length);
+	return returnAddress;
+}
+
 static void prefetch_compressed_request(const HleHook* hook)
 {
 	const unsigned int requested = reg[6];
@@ -455,6 +548,8 @@ unsigned int rift64_hle_call(unsigned int pc)
 	const HleHook* hook = matching_rom_hook(pc);
 	if (!hook)
 		return code_matches(&bzeroHook, pc) ? libultra_bzero(pc) : 0;
+	if (hook->action == HLE_MIO0)
+		return sm64_mio0(pc);
 	if (hook->action == HLE_JPEG)
 		return rift64_jpeg_call(hook->dataAddress, pc, hook->words * 4);
 	if (hook->action == HLE_DMA_HINT)
