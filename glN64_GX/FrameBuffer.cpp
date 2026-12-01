@@ -710,6 +710,9 @@ bool FrameBuffer_CopyRGBA16ToRdram(u32 address, u32 width, u32 height)
 	GX_SetCopyFilter(GX_FALSE, NULL, GX_FALSE, NULL);
 	GX_CopyTex(copy, GX_FALSE);
 	GX_DrawDone();
+	// The GPU wrote the copy to memory behind the CPU's cache: drop any
+	// line the CPU may have fetched since the invalidate above.
+	DCInvalidateRange(copy, bytes);
 	GX_SetCopyFilter(rmode->aa, rmode->sample_pattern, GX_TRUE, rmode->vfilter);
 
 	u16* output = (u16*)&RDRAM[address];
