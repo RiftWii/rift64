@@ -3965,7 +3965,10 @@ static int genMTC0Status(MIPS_instr mips){
 	set_next_dst(ppc);
 	GEN_LWZ(ppc, R2, SDAREL(next_interupt), R13);
 	set_next_dst(ppc);
-	GEN_CMPL(ppc, CR0, R2, R0);
+	// The signed distance to the deadline, as interrupt_due() tests it.
+	GEN_SUBF(ppc, R2, R0, R2);
+	set_next_dst(ppc);
+	GEN_CMPI(ppc, CR0, R2, 0);
 	set_next_dst(ppc);
 	toSlowEventDue = get_curr_dst();
 	set_next_dst(PPC_NOP);
@@ -4037,7 +4040,7 @@ static int genMTC0Status(MIPS_instr mips){
 	*toSlowMI = ppc;
 	GEN_BNE(ppc, CR0, slowPath - toSlowCauseMI, 0, 0);
 	*toSlowCauseMI = ppc;
-	// next_interupt <= Count, unsigned, as the interpreter tests it
+	// Due when the distance is zero or less, as the interpreter tests it
 	GEN_BLE(ppc, CR0, slowPath - toSlowEventDue, 0, 0);
 	*toSlowEventDue = ppc;
 	GEN_B(ppc, done - toDone, 0, 0);
@@ -5770,8 +5773,11 @@ static void genUpdateCount(int checkCount){
 	GEN_STW(ppc, R0, SDAREL(Count), R13);
 	set_next_dst(ppc);
 	if(checkCount){
-		// cmpl   cr3,  r2,  r0  // cr3 = next_interupt ? Count
-		GEN_CMPL(ppc, CR3, R2, R0);
+		// subf   r2,  r0,  r2   // r2 = next_interupt - Count
+		GEN_SUBF(ppc, R2, R0, R2);
+		set_next_dst(ppc);
+		// cmpi   cr3,  r2,  0   // signed distance, as interrupt_due()
+		GEN_CMPI(ppc, CR3, R2, 0);
 		set_next_dst(ppc);
 	}
 #else

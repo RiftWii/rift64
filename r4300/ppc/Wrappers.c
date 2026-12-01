@@ -198,7 +198,7 @@ void dynarec(unsigned int address){
 		if(!noCheckInterrupt){
 			last_addr = interp_addr;
 			// Check for interrupts
-			if(next_interupt <= Count){
+			if(interrupt_due(Count)){
 				gen_interupt();
 				address = interp_addr;
 			}
@@ -294,7 +294,7 @@ void dyna_double_multiply(unsigned int rs, unsigned int rt, int signedMultiply){
 
 static int canSkipIdle(void){
 	return !stop && !skip_jump && (Status & 7) == 1 &&
-	       !(Status & Cause & 0xff00) && next_interupt > Count &&
+	       !(Status & Cause & 0xff00) && !interrupt_due(Count) &&
 	       !((Status & 0x400) &&
 	         (MI_register.mi_intr_reg & MI_register.mi_intr_mask_reg));
 }
@@ -317,7 +317,7 @@ int dyna_skip_self_idle(unsigned int pc){
 		}
 	}
 
-	return stop || next_interupt <= Count;
+	return stop || interrupt_due(Count);
 }
 
 static const unsigned long* schedulerThread(unsigned int address){

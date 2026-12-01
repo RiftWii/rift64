@@ -80,7 +80,7 @@ void MTC0()
 	break;
       case 9:    // Count
 	update_count();
-	if (next_interupt <= Count) gen_interupt();
+	if (interrupt_due(Count)) gen_interupt();
 	translate_event_queue(rrt & 0xFFFFFFFF);
 	Count = rrt & 0xFFFFFFFF;
 	break;
@@ -101,7 +101,7 @@ void MTC0()
 	update_count();
 	PC++;
 	check_interupt();
-	if (next_interupt <= Count) gen_interupt();
+	if (interrupt_due(Count)) gen_interupt();
 	PC--;
 	break;
       case 13:   // Cause

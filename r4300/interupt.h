@@ -27,6 +27,21 @@
  *
 **/
 
+extern unsigned long next_interupt;
+
+// Count wraps every 2^32 ticks, and the queue's wrap event (SPECIAL_INT)
+// sits at count 0. Tested unsigned, a next_interupt of 0 is always "due",
+// so every block end ran the interrupt handler from the last event before
+// the wrap until the wrap itself (up to a frame of N64 time, once every
+// 91 seconds: Ocarina's 70-80 ms stalls). As a signed distance a deadline
+// just past the wrap is a little in the future, as it is. To run the
+// handler at once, set next_interupt to Count, not 0: 0 is only due while
+// Count is in its lower half.
+static inline int interrupt_due(unsigned long count)
+{
+  return (long)(next_interupt - count) <= 0;
+}
+
 void compare_interupt();
 void schedule_dp_interrupt(unsigned long delay);
 void init_interupt();

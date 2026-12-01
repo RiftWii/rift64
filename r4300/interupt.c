@@ -210,12 +210,7 @@ void remove_interupt_event()
   }
   queue_free(q);
   q = aux;
-  if (q != NULL && (q->count > Count || (Count - q->count) < 0x80000000)) {
-    next_interupt = q->count;
-  }
-  else {
-    next_interupt = 0;
-  }
+  next_interupt = q != NULL ? q->count : Count;
 }
 
 unsigned long get_event(int type)
@@ -244,12 +239,7 @@ void remove_event(int type)
     aux = aux->next;
     queue_free(q);
     q = aux;
-    if (q != NULL && (q->count > Count || (Count - q->count) < 0x80000000)) {
-      next_interupt = q->count;
-    }
-    else {
-      next_interupt = 0;
-    }
+    next_interupt = q != NULL ? q->count : Count;
     return;
   }
   while (aux->next != NULL && aux->next->type != type) {
@@ -277,12 +267,7 @@ void translate_event_queue(unsigned long base)
   // The adds above only update next_interupt when their event becomes the
   // head. When Count is written while COMPARE_INT led the queue, the head is
   // now an older event whose count was just rebased, so take its new count.
-  if (q != NULL && (q->count > Count || (Count - q->count) < 0x80000000)) {
-    next_interupt = q->count;
-  }
-  else {
-    next_interupt = 0;
-  }
+  next_interupt = q != NULL ? q->count : Count;
 }
 
 // save the queue (for save states)
@@ -400,12 +385,7 @@ void gen_interupt()
     return;
   }
   if (skip_jump) {
-    if (q->count > Count || (Count - q->count) < 0x80000000) {
-      next_interupt = q->count;
-    }
-    else {
-      next_interupt = 0;
-    }
+    next_interupt = q->count;
     interp_addr = skip_jump;
     last_addr = interp_addr;
     skip_jump=0;

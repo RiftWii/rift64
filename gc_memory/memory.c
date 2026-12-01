@@ -1823,7 +1823,7 @@ void write_mi()
 	
 	check_interupt();
 	update_count();
-	if (next_interupt <= Count) gen_interupt();
+	if (interrupt_due(Count)) gen_interupt();
 	break;
      }
 }
@@ -1850,7 +1850,7 @@ void write_mib()
 	
 	check_interupt();
 	update_count();
-	if (next_interupt <= Count) gen_interupt();
+	if (interrupt_due(Count)) gen_interupt();
 	break;
      }
 }
@@ -1873,7 +1873,7 @@ void write_mih()
 	
 	check_interupt();
 	update_count();
-	if (next_interupt <= Count) gen_interupt();
+	if (interrupt_due(Count)) gen_interupt();
 	break;
      }
 }
@@ -1892,7 +1892,7 @@ void write_mid()
 	
 	check_interupt();
 	update_count();
-	if (next_interupt <= Count) gen_interupt();
+	if (interrupt_due(Count)) gen_interupt();
 	break;
      }
 }

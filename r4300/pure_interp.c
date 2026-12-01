@@ -138,7 +138,7 @@ static void JR()
    delay_slot=0;
    interp_addr = local_rs32;
    last_addr = interp_addr;
-   if (next_interupt <= Count) gen_interupt();
+   if (interrupt_due(Count)) gen_interupt();
 }
 
 static void JALR()
@@ -159,7 +159,7 @@ static void JALR()
 	interp_addr = local_rs32;
      }
    last_addr = interp_addr;
-   if (next_interupt <= Count) gen_interupt();
+   if (interrupt_due(Count)) gen_interupt();
 }
 
 static void SYSCALL()
@@ -556,7 +556,7 @@ static void BLTZ()
    if (local_rs < 0)
      interp_addr += (local_immediate-1)*4;
    last_addr = interp_addr;
-   if (next_interupt <= Count) gen_interupt();
+   if (interrupt_due(Count)) gen_interupt();
 }
 
 static void BGEZ()
@@ -586,7 +586,7 @@ static void BGEZ()
    if (local_rs >= 0)
      interp_addr += (local_immediate-1)*4;
    last_addr = interp_addr;
-   if (next_interupt <= Count) gen_interupt();
+   if (interrupt_due(Count)) gen_interupt();
 }
 
 static void BLTZL()
@@ -619,7 +619,7 @@ static void BLTZL()
      }
    else interp_addr+=8;
    last_addr = interp_addr;
-   if (next_interupt <= Count) gen_interupt();
+   if (interrupt_due(Count)) gen_interupt();
 }
 
 static void BGEZL()
@@ -652,7 +652,7 @@ static void BGEZL()
      }
    else interp_addr+=8;
    last_addr = interp_addr;
-   if (next_interupt <= Count) gen_interupt();
+   if (interrupt_due(Count)) gen_interupt();
 }
 
 static void BLTZAL()
@@ -687,7 +687,7 @@ static void BLTZAL()
      }
    else printf("erreur dans bltzal\n");
    last_addr = interp_addr;
-   if (next_interupt <= Count) gen_interupt();
+   if (interrupt_due(Count)) gen_interupt();
 }
 
 static void BGEZAL()
@@ -722,7 +722,7 @@ static void BGEZAL()
      }
    else printf("erreur dans bgezal\n");
    last_addr = interp_addr;
-   if (next_interupt <= Count) gen_interupt();
+   if (interrupt_due(Count)) gen_interupt();
 }
 
 static void BLTZALL()
@@ -760,7 +760,7 @@ static void BLTZALL()
      }
    else printf("erreur dans bltzall\n");
    last_addr = interp_addr;
-   if (next_interupt <= Count) gen_interupt();
+   if (interrupt_due(Count)) gen_interupt();
 }
 
 static void BGEZALL()
@@ -798,7 +798,7 @@ static void BGEZALL()
      }
    else printf("erreur dans bgezall\n");
    last_addr = interp_addr;
-   if (next_interupt <= Count) gen_interupt();
+   if (interrupt_due(Count)) gen_interupt();
 }
 
 static void (*interp_regimm[32])(void) =
@@ -1090,7 +1090,7 @@ static void ERET()
    llbit = 0;
    check_interupt();
    last_addr = interp_addr;
-   if (next_interupt <= Count) gen_interupt();
+   if (interrupt_due(Count)) gen_interupt();
 }
 
 static void (*interp_tlb[64])(void) =
@@ -1159,7 +1159,7 @@ static void MTC0()
 	break;
       case 9:    // Count
 	update_count();
-	if (next_interupt <= Count) gen_interupt();
+	if (interrupt_due(Count)) gen_interupt();
 	translate_event_queue(rrt & 0xFFFFFFFF);
 	Count = rrt & 0xFFFFFFFF;
 	break;
@@ -1180,7 +1180,7 @@ static void MTC0()
 	update_count();
 	interp_addr+=4;
 	check_interupt();
-	if (next_interupt <= Count) gen_interupt();
+	if (interrupt_due(Count)) gen_interupt();
 	interp_addr-=4;
 	break;
       case 13:   // Cause
@@ -1270,7 +1270,7 @@ static void BC1F()
    if ((FCR31 & 0x800000)==0)
      interp_addr += (local_immediate-1)*4;
    last_addr = interp_addr;
-   if (next_interupt <= Count) gen_interupt();
+   if (interrupt_due(Count)) gen_interupt();
 }
 
 static void BC1T()
@@ -1299,7 +1299,7 @@ static void BC1T()
    if ((FCR31 & 0x800000)!=0)
      interp_addr += (local_immediate-1)*4;
    last_addr = interp_addr;
-   if (next_interupt <= Count) gen_interupt();
+   if (interrupt_due(Count)) gen_interupt();
 }
 
 static void BC1FL()
@@ -1332,7 +1332,7 @@ static void BC1FL()
    else
      interp_addr+=8;
    last_addr = interp_addr;
-   if (next_interupt <= Count) gen_interupt();
+   if (interrupt_due(Count)) gen_interupt();
 }
 
 static void BC1TL()
@@ -1365,7 +1365,7 @@ static void BC1TL()
    else
      interp_addr+=8;
    last_addr = interp_addr;
-   if (next_interupt <= Count) gen_interupt();
+   if (interrupt_due(Count)) gen_interupt();
 }
 
 static void (*interp_cop1_bc[4])(void) =
@@ -2252,7 +2252,7 @@ static void J()
    delay_slot=0;
    interp_addr = naddr;
    last_addr = interp_addr;
-   if (next_interupt <= Count) gen_interupt();
+   if (interrupt_due(Count)) gen_interupt();
 }
 
 static void JAL()
@@ -2285,7 +2285,7 @@ static void JAL()
 	interp_addr = naddr;
      }
    last_addr = interp_addr;
-   if (next_interupt <= Count) gen_interupt();
+   if (interrupt_due(Count)) gen_interupt();
 }
 
 static void BEQ()
@@ -2316,7 +2316,7 @@ static void BEQ()
    if (local_rs == local_rt)
      interp_addr += (local_immediate-1)*4;
    last_addr = interp_addr;
-   if (next_interupt <= Count) gen_interupt();
+   if (interrupt_due(Count)) gen_interupt();
 }
 
 static void BNE()
@@ -2347,7 +2347,7 @@ static void BNE()
    if (local_rs != local_rt)
      interp_addr += (local_immediate-1)*4;
    last_addr = interp_addr;
-   if (next_interupt <= Count) gen_interupt();
+   if (interrupt_due(Count)) gen_interupt();
 }
 
 static void BLEZ()
@@ -2377,7 +2377,7 @@ static void BLEZ()
    if (local_rs <= 0)
      interp_addr += (local_immediate-1)*4;
    last_addr = interp_addr;
-   if (next_interupt <= Count) gen_interupt();
+   if (interrupt_due(Count)) gen_interupt();
 }
 
 static void BGTZ()
@@ -2407,7 +2407,7 @@ static void BGTZ()
    if (local_rs > 0)
      interp_addr += (local_immediate-1)*4;
    last_addr = interp_addr;
-   if (next_interupt <= Count) gen_interupt();
+   if (interrupt_due(Count)) gen_interupt();
 }
 
 static void ADDI()
@@ -2512,7 +2512,7 @@ static void BEQL()
 	update_count();
      }
    last_addr = interp_addr;
-   if (next_interupt <= Count) gen_interupt();
+   if (interrupt_due(Count)) gen_interupt();
 }
 
 static void BNEL()
@@ -2550,7 +2550,7 @@ static void BNEL()
 	update_count();
      }
    last_addr = interp_addr;
-   if (next_interupt <= Count) gen_interupt();
+   if (interrupt_due(Count)) gen_interupt();
 }
 
 static void BLEZL()
@@ -2587,7 +2587,7 @@ static void BLEZL()
 	update_count();
      }
    last_addr = interp_addr;
-   if (next_interupt <= Count) gen_interupt();
+   if (interrupt_due(Count)) gen_interupt();
 }
 
 static void BGTZL()
@@ -2624,7 +2624,7 @@ static void BGTZL()
 	update_count();
      }
    last_addr = interp_addr;
-   if (next_interupt <= Count) gen_interupt();
+   if (interrupt_due(Count)) gen_interupt();
 }
 
 static void DADDI()

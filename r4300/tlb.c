@@ -599,5 +599,5 @@ void ERET()
    llbit = 0;
    check_interupt();
    last_addr = PC->addr;
-   if (next_interupt <= Count) gen_interupt();
+   if (interrupt_due(Count)) gen_interupt();
 }

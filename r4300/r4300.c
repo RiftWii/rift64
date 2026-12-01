@@ -177,7 +177,7 @@ void J()
      (((((PC-2)->f.j.inst_index<<2) | ((PC-1)->addr & 0xF0000000))-actual->start)>>2);
 #endif
    last_addr = PC->addr;
-   if (next_interupt <= Count) gen_interupt();
+   if (interrupt_due(Count)) gen_interupt();
 }
 
 void J_OUT()
@@ -191,7 +191,7 @@ void J_OUT()
    if (!skip_jump)
      jump_to(jump_target);
    last_addr = PC->addr;
-   if (next_interupt <= Count) gen_interupt();
+   if (interrupt_due(Count)) gen_interupt();
 }
 
 void J_IDLE()
@@ -220,7 +220,7 @@ void JAL()
 #endif
      }
    last_addr = PC->addr;
-   if (next_interupt <= Count) gen_interupt();
+   if (interrupt_due(Count)) gen_interupt();
 }
 
 void JAL_OUT()
@@ -239,7 +239,7 @@ void JAL_OUT()
 	jump_to(jump_target);
      }
    last_addr = PC->addr;
-   if (next_interupt <= Count) gen_interupt();
+   if (interrupt_due(Count)) gen_interupt();
 }
 
 void JAL_IDLE()
@@ -263,7 +263,7 @@ void BEQ()
    if (local_rs == local_rt && !skip_jump)
      PC += (PC-2)->f.i.immediate-1;
    last_addr = PC->addr;
-   if (next_interupt <= Count) gen_interupt();
+   if (interrupt_due(Count)) gen_interupt();
 }
 
 void BEQ_OUT()
@@ -279,7 +279,7 @@ void BEQ_OUT()
    if (!skip_jump && local_rs == local_rt)
      jump_to(PC->addr + ((jump_target-1)<<2));
    last_addr = PC->addr;
-   if (next_interupt <= Count) gen_interupt();
+   if (interrupt_due(Count)) gen_interupt();
 }
 
 void BEQ_IDLE()
@@ -307,7 +307,7 @@ void BNE()
    if (local_rs != local_rt && !skip_jump)
      PC += (PC-2)->f.i.immediate-1;
    last_addr = PC->addr;
-   if (next_interupt <= Count) gen_interupt();
+   if (interrupt_due(Count)) gen_interupt();
 }
 
 void BNE_OUT()
@@ -323,7 +323,7 @@ void BNE_OUT()
    if (!skip_jump && local_rs != local_rt)
      jump_to(PC->addr + ((jump_target-1)<<2));
    last_addr = PC->addr;
-   if (next_interupt <= Count) gen_interupt();
+   if (interrupt_due(Count)) gen_interupt();
 }
 
 void BNE_IDLE()
@@ -350,7 +350,7 @@ void BLEZ()
    if (local_rs <= 0 && !skip_jump)
      PC += (PC-2)->f.i.immediate-1;
    last_addr = PC->addr;
-   if (next_interupt <= Count) gen_interupt();
+   if (interrupt_due(Count)) gen_interupt();
 }
 
 void BLEZ_OUT()
@@ -365,7 +365,7 @@ void BLEZ_OUT()
    if (!skip_jump && local_rs <= 0)
      jump_to(PC->addr + ((jump_target-1)<<2));
    last_addr = PC->addr;
-   if (next_interupt <= Count) gen_interupt();
+   if (interrupt_due(Count)) gen_interupt();
 }
 
 void BLEZ_IDLE()
@@ -392,7 +392,7 @@ void BGTZ()
    if (local_rs > 0 && !skip_jump)
      PC += (PC-2)->f.i.immediate-1;
    last_addr = PC->addr;
-   if (next_interupt <= Count) gen_interupt();
+   if (interrupt_due(Count)) gen_interupt();
 }
 
 void BGTZ_OUT()
@@ -407,7 +407,7 @@ void BGTZ_OUT()
    if (!skip_jump && local_rs > 0)
      jump_to(PC->addr + ((jump_target-1)<<2));
    last_addr = PC->addr;
-   if (next_interupt <= Count) gen_interupt();
+   if (interrupt_due(Count)) gen_interupt();
 }
 
 void BGTZ_IDLE()
@@ -495,7 +495,7 @@ void BEQL()
 	update_count();
      }
    last_addr = PC->addr;
-   if (next_interupt <= Count) gen_interupt();
+   if (interrupt_due(Count)) gen_interupt();
 }
 
 void BEQL_OUT()
@@ -517,7 +517,7 @@ void BEQL_OUT()
 	update_count();
      }
    last_addr = PC->addr;
-   if (next_interupt <= Count) gen_interupt();
+   if (interrupt_due(Count)) gen_interupt();
 }
 
 void BEQL_IDLE()
@@ -551,7 +551,7 @@ void BNEL()
 	update_count();
      }
    last_addr = PC->addr;
-   if (next_interupt <= Count) gen_interupt();
+   if (interrupt_due(Count)) gen_interupt();
 }
 
 void BNEL_OUT()
@@ -573,7 +573,7 @@ void BNEL_OUT()
 	update_count();
      }
    last_addr = PC->addr;
-   if (next_interupt <= Count) gen_interupt();
+   if (interrupt_due(Count)) gen_interupt();
 }
 
 void BNEL_IDLE()
@@ -607,7 +607,7 @@ void BLEZL()
 	update_count();
      }
    last_addr = PC->addr;
-   if (next_interupt <= Count) gen_interupt();
+   if (interrupt_due(Count)) gen_interupt();
 }
 
 void BLEZL_OUT()
@@ -629,7 +629,7 @@ void BLEZL_OUT()
 	update_count();
      }
    last_addr = PC->addr;
-   if (next_interupt <= Count) gen_interupt();
+   if (interrupt_due(Count)) gen_interupt();
 }
 
 void BLEZL_IDLE()
@@ -663,7 +663,7 @@ void BGTZL()
 	update_count();
      }
    last_addr = PC->addr;
-   if (next_interupt <= Count) gen_interupt();
+   if (interrupt_due(Count)) gen_interupt();
 }
 
 void BGTZL_OUT()
@@ -685,7 +685,7 @@ void BGTZL_OUT()
 	update_count();
      }
    last_addr = PC->addr;
-   if (next_interupt <= Count) gen_interupt();
+   if (interrupt_due(Count)) gen_interupt();
 }
 
 void BGTZL_IDLE()

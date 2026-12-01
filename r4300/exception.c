@@ -134,7 +134,7 @@ void TLB_refill_exception(unsigned long address, int w)
   
   if (delay_slot) {
     skip_jump = interp_addr;
-    next_interupt = 0;
+    next_interupt = Count; // due at once (interrupt_due)
   }
 }
 
@@ -179,6 +179,6 @@ void exception_general()
   
   if (delay_slot) {
     skip_jump = interp_addr;
-    next_interupt = 0;
+    next_interupt = Count; // due at once (interrupt_due)
   }
 }

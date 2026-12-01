@@ -91,7 +91,7 @@ void JR()
    delay_slot=0;
    jump_to(local_rs32);
    last_addr = PC->addr;
-   if (next_interupt <= Count) gen_interupt();
+   if (interrupt_due(Count)) gen_interupt();
 }
 
 void JALR()
@@ -111,7 +111,7 @@ void JALR()
 	jump_to(local_rs32);
      }
    last_addr = PC->addr;
-   if (next_interupt <= Count) gen_interupt();
+   if (interrupt_due(Count)) gen_interupt();
 }
 
 void SYSCALL()
