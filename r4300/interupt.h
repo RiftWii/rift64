@@ -57,6 +57,9 @@ void remove_event(int type);
 void add_interupt_event_count(int type, unsigned long count);
 void add_interupt_event(int type, unsigned long delay);
 unsigned long get_event(int type);
+#ifdef RIFT64
+void yield_idle_pi_event(void);
+#endif
 
 int save_eventqueue_infos(char *buf);
 void load_eventqueue_infos(char *buf);

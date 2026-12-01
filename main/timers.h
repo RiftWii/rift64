@@ -22,6 +22,9 @@ void InitTimer();
 void ResetTimer(void);
 void real_time_clock_start(void);
 void real_time_clock_stop(void);
+#ifdef RIFT64
+unsigned int vi_idle_budget(unsigned long eventCount);
+#endif
 
 #endif // __TIMERS_H__
 #ifdef __cplusplus

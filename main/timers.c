@@ -21,6 +21,7 @@
 #include <ogc/system.h>
 #include <ogc/machine/processor.h>
 #include "../r4300/macros.h"
+#include "../r4300/interupt.h"
 #include "../gc_memory/memory.h"
 #include "../gc_memory/dma.h"
 #endif
@@ -179,6 +180,32 @@ static void real_time_check(syswd_t alarm, void* arg)
 	count_per_op_live = hold ? 0 : count_per_op_game;
 }
 
+static u32 counts_per_vi(void)
+{
+	const u32 vSync = vi_register.vi_v_sync & 0x3ff;
+	return vSync ? (vSync + 1) * 1500 : 500000;
+}
+
+unsigned int vi_idle_budget(unsigned long eventCount)
+{
+	if (!viDeadline || Timers.limitVIs != LIMITVIS_WAIT_FOR_VI ||
+	    lastLimitMode != LIMITVIS_WAIT_FOR_VI)
+		return 0;
+
+	// Project an event at or before the next VI onto the limiter's clock.
+	// Do not borrow sleep time from the next non-PI event.
+	const unsigned long beforeVi = next_vi - eventCount;
+	const u32 countsPerVI = counts_per_vi();
+	if (beforeVi > countsPerVI)
+		return 0;
+	const u64 deadline = viDeadline + viPeriod - beforeVi * viPeriod / countsPerVI;
+	const u64 now = gettime();
+	if (deadline <= now)
+		return 0;
+	const unsigned int remaining = ticks_to_microsecs(deadline - now);
+	return remaining < 3000 ? remaining : 3000;
+}
+
 // At every VI, once the limiter has waited: measure from here. Only with the
 // limiter on "VI"; without a limit, or limiting by display lists, games are
 // meant to run ahead of the TV.
@@ -194,8 +221,7 @@ static void real_time_rebase(char mode, u64 now)
 	}
 	// The VI period in Count ticks, as gen_interupt schedules it (V_SYNC is
 	// a 10-bit register).
-	const u32 vSync = vi_register.vi_v_sync & 0x3ff;
-	const u32 countsPerVI = vSync ? (vSync + 1) * 1500 : 500000;
+	const u32 countsPerVI = counts_per_vi();
 	_CPU_ISR_Disable(level);
 	realTimeCount = Count;
 	realTimeTick = now;

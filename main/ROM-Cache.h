@@ -57,6 +57,7 @@ void ROMCache_prefetch_range(u32 offset, u32 length);
 const u8* ROMCache_cached_span(u32 offset, u32 length, u32* available);
 bool ROMCache_begin_dma(u32 offset, u32 length);
 bool ROMCache_finish_dma(u8* destination, u32 offset, u32 length, bool wait, bool* read);
+void ROMCache_yield_dma(unsigned int microseconds);
 void ROMCache_cancel_dma(void);
 // Reads ROM pages the game will likely want into the cache, until shortly
 // before `deadline` (a gettime() tick). Called while the VI limiter waits.

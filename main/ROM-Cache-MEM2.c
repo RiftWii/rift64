@@ -549,6 +549,16 @@ bool ROMCache_finish_dma(u8* destination, u32 offset, u32 length, bool wait, boo
 	return true;
 }
 
+void ROMCache_yield_dma(unsigned int microseconds)
+{
+	if (!ROMDmaEndPage || !ROMWorkerPending)
+		return;
+
+	const struct timespec timeout = {0, microseconds * 1000};
+	if (LWP_SemTimedWait(ROMWorkDone, &timeout) == 0)
+		publish_worker_pages();
+}
+
 static void prefetch_in_background(u64 deadline)
 {
 	if (ROMDmaEndPage)

@@ -42,6 +42,10 @@
 #include "../main/savestates.h"
 #include "../gc_memory/memory.h"
 #include "../gc_memory/dma.h"
+#ifdef RIFT64
+#include "../main/ROM-Cache.h"
+#include "../main/timers.h"
+#endif
 
 static int SPECIAL_done = 0;
 int vi_field            = 0;
@@ -53,6 +57,21 @@ static interupt_queue *q = NULL;
 static interupt_queue *qstack[QUEUE_SIZE];
 static unsigned int qstackindex = 0;
 static interupt_queue *qbase = NULL;
+
+#ifdef RIFT64
+void yield_idle_pi_event(void)
+{
+   if (!dma_pi_transfer_pending() || !q || q->type != PI_INT || !q->next)
+      return;
+
+   // A guest with no runnable work can reach the next VI before the card
+   // reader has run. Give the reader some of that idle budget before polling
+   // the PI again, without changing Count or taking an interrupt early.
+   const unsigned int budget = vi_idle_budget(q->next->count);
+   if (budget >= 100)
+      ROMCache_yield_dma(budget);
+}
+#endif
 
 static interupt_queue* queue_malloc(size_t Bytes)
 {

@@ -321,6 +321,7 @@ int dyna_skip_self_idle(unsigned int pc){
 	last_addr = pc;
 
 	if ((Status & 0x8400) && canSkipIdle()) {
+		yield_idle_pi_event();
 		unsigned long ticks = next_interupt - Count;
 		if (ticks < 0x80000000) {
 			// The ordinary interrupt check runs after each delay slot.
