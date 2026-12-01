@@ -403,6 +403,7 @@ void invalidate_func_range(unsigned int start, unsigned int end){
 		const unsigned int pageEnd = nextPage < end ? nextPage : end;
 		if (!invalid_code_get(page)) {
 			PowerPC_block* block = blocks_get(page);
+			const PowerPC_func* lastFreed = NULL;
 			for (;;) {
 				// The tree holds non-overlapping functions. Search by range,
 				// then restart at its root since freeing can change it.
@@ -414,9 +415,10 @@ void invalidate_func_range(unsigned int start, unsigned int end){
 					else
 						node = node->left;
 				}
-				if (!node)
-					break;
+				if (!node || node->function == lastFreed)
+					break;  // a function the cache could not free stays
 				RIFT_PROFILE_COUNT(RIFT_FUNCTION_INVALIDATED);
+				lastFreed = node->function;
 				RecompCache_Free(node->function->start_addr);
 			}
 		}
