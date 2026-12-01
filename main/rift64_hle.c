@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #include <stdbool.h>
 #include <stddef.h>
+#include <stdint.h>
 #include <string.h>
 
 #include "rift64_hle.h"
@@ -23,7 +24,9 @@ extern volatile unsigned int rift64_sample_stage;
 #define RDRAM_BYTES 0x400000u
 #endif
 
-typedef enum { HLE_YAZ0, HLE_JPEG, HLE_DMA_HINT } HleAction;
+typedef enum {
+	HLE_YAZ0, HLE_JPEG, HLE_DMA_HINT, HLE_BZERO,
+} HleAction;
 
 // A hooked function: the ROM it belongs to, its entry and its exact code
 // there, compared word for word before the hook is used.
@@ -35,6 +38,22 @@ typedef struct {
 	HleAction action;
 	unsigned int dataAddress, dataCount;
 } HleHook;
+
+// This libultra leaf is the same in Kirby 64 and Mario 64. Match through
+// the return delay slot so other library versions keep running guest code.
+static const unsigned int libultraBzero[] = {
+	0x28A1000C, 0x1420001D, 0x00041823, 0x30630003, 0x10600003, 0x00A32823,
+	0xA8800000, 0x00832021, 0x2401FFE0, 0x00A13824, 0x10E0000C, 0x00A72823,
+	0x00E43821, 0x24840020, 0xAC80FFE0, 0xAC80FFE4, 0xAC80FFE8, 0xAC80FFEC,
+	0xAC80FFF0, 0xAC80FFF4, 0xAC80FFF8, 0x1487FFF7, 0xAC80FFFC, 0x2401FFFC,
+	0x00A13824, 0x10E00005, 0x00A72823, 0x00E43821, 0x24840004, 0x1487FFFE,
+	0xAC80FFFC, 0x18A00005, 0x00000000, 0x00A42821, 0x24840001, 0x1485FFFE,
+	0xA080FFFF, 0x03E00008, 0x00000000,
+};
+
+static const HleHook bzeroHook = {
+	0, 0, 0, libultraBzero, sizeof(libultraBzero) / sizeof(libultraBzero[0]), HLE_BZERO, 0, 0,
+};
 
 // Ocarina of Time 1.2's Yaz0_Decompress(romStart, dest, compressedSize),
 // as zeldaret/oot names it: it sets up its read-ahead buffer and calls the
@@ -163,26 +182,79 @@ static long rdram_offset(unsigned int address)
 	return physical < RDRAM_BYTES ? (long)physical : -1;
 }
 
-static const HleHook* matching_hook(unsigned int pc)
+static bool code_matches(const HleHook* hook, unsigned int pc)
+{
+	const long offset = rdram_offset(pc);
+	if (offset < 0 || (offset & 3) || hook->words > (RDRAM_BYTES - offset) / 4)
+		return false;
+
+	// RDRAM and the signatures are big-endian. Compare aligned words so
+	// rechecking leaf functions does not cost more than the calls save.
+	const unsigned long* guest = rdram + offset / 4;
+	const unsigned int* expected = hook->code;
+	unsigned int words = hook->words;
+	for (; words >= 4; words -= 4, guest += 4, expected += 4)
+	{
+		const unsigned long difference = (guest[0] ^ expected[0]) | (guest[1] ^ expected[1]) |
+		                                 (guest[2] ^ expected[2]) | (guest[3] ^ expected[3]);
+		if (difference)
+			return false;
+	}
+	while (words--)
+		if (*guest++ != *expected++)
+			return false;
+	return true;
+}
+
+static const HleHook* matching_rom_hook(unsigned int pc)
 {
 	for (unsigned int i = 0; i < activeCount; ++i)
 	{
 		const HleHook* hook = activeHooks[i];
-		if (pc != hook->entry)
-			continue;
-		const long offset = rdram_offset(pc);
-		const unsigned int bytes = hook->words * 4;
-		// Both Wii memory and the guest's instruction bytes are big-endian.
-		if (offset >= 0 && bytes <= RDRAM_BYTES - offset &&
-		    memcmp(rdramb + offset, hook->code, bytes) == 0)
+		if (pc == hook->entry && code_matches(hook, pc))
 			return hook;
 	}
 	return NULL;
 }
 
-int rift64_hle_hooked(unsigned int pc)
+int rift64_hle_hooked(unsigned int pc, unsigned int instruction)
 {
-	return matching_hook(pc) != NULL;
+	return (instruction == libultraBzero[0] && code_matches(&bzeroHook, pc)) ||
+	       matching_rom_hook(pc) != NULL;
+}
+
+static bool guest_word_register(unsigned int index)
+{
+	return reg[index] == (int32_t)reg[index];
+}
+
+static long guest_span(unsigned int index, unsigned int length)
+{
+	const long offset = guest_word_register(index) ? rdram_offset(reg[index]) : -1;
+	return offset >= 0 && length <= RDRAM_BYTES - offset ? offset : -1;
+}
+
+static bool native_write_safe(unsigned int pc, unsigned int offset, unsigned int length)
+{
+	// The translated caller of this helper must survive until it returns.
+	const unsigned int codePage = rdram_offset(pc) & ~0xfffu;
+	return !length || offset + length <= codePage || offset >= codePage + 0x1000;
+}
+
+static unsigned int libultra_bzero(unsigned int pc)
+{
+	const unsigned int returnAddress = reg[31];
+	if (!returnAddress || (returnAddress & 3) || !guest_word_register(5))
+		return 0;
+	const int32_t length = reg[5];
+	if (length <= 0)
+		return returnAddress;
+	const long destination = guest_span(4, length);
+	if (destination < 0 || !native_write_safe(pc, destination, length))
+		return 0;
+	memset(rdramb + destination, 0, length);
+	dma_invalidate_ram_code(destination, length);
+	return returnAddress;
 }
 
 // Only the header and groups near a cache boundary need a copy.
@@ -378,9 +450,11 @@ static void prefetch_compressed_request(const HleHook* hook)
 
 unsigned int rift64_hle_call(unsigned int pc)
 {
-	const HleHook* hook = matching_hook(pc);
-	if (!hook || dma_pi_transfer_pending())
+	if (dma_pi_transfer_pending())
 		return 0;
+	const HleHook* hook = matching_rom_hook(pc);
+	if (!hook)
+		return code_matches(&bzeroHook, pc) ? libultra_bzero(pc) : 0;
 	if (hook->action == HLE_JPEG)
 		return rift64_jpeg_call(hook->dataAddress, pc, hook->words * 4);
 	if (hook->action == HLE_DMA_HINT)

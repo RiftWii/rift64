@@ -19,7 +19,7 @@ void rift64_hle_select(unsigned int crc1, unsigned int crc2);
 // The recompiler asks this for each instruction: nonzero when `pc` is the
 // entry of a hooked function whose code in RDRAM is exactly what was
 // expected (an overlay or another version at that address does not match).
-int rift64_hle_hooked(unsigned int pc);
+int rift64_hle_hooked(unsigned int pc, unsigned int instruction);
 
 // Runs the native version of the function entered at `pc`, using the MIPS
 // argument registers. Returns the caller's return address, or 0 to run the

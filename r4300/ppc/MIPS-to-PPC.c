@@ -468,7 +468,7 @@ int convert(void){
 
 	MIPS_instr mips = get_next_src();
 #ifdef RIFT64
-	if(!isDelaySlot && rift64_hle_hooked(get_src_pc()))
+	if(!isDelaySlot && rift64_hle_hooked(get_src_pc(), mips))
 		genCallHle();
 #endif
 	int result = gen_ops[MIPS_GET_OPCODE(mips)](mips);
