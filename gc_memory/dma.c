@@ -138,6 +138,14 @@ static void invalidate_pi_code(u32 start, u32 length)
 	RIFT_PROFILE_END(RIFT_PI_INVALIDATE, invalidateStart);
 }
 
+// For code that writes RDRAM itself (rift64_hle.c): drop translations of
+// what it overwrote, as a PI transfer does.
+void dma_invalidate_ram_code(u32 start, u32 length)
+{
+	if (!interpcore)
+		invalidate_pi_code(start, length);
+}
+
 #ifdef RIFT64
 static struct
 {
@@ -301,6 +309,11 @@ static void complete_pi_rom_read(u32 dram, u32 length, bool boot)
 }
 
 #ifdef RIFT64
+bool dma_pi_transfer_pending(void)
+{
+	return pendingPi.pending;
+}
+
 enum PiDmaResult dma_pi_finish(bool wait)
 {
    if (!pendingPi.pending)

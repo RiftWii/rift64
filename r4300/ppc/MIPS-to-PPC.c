@@ -35,6 +35,7 @@
 #include "../../gc_memory/memory.h"
 #include "../../gc_memory/MEM2.h"
 #include "../../main/rift64_gamedb.h"
+#include "../../main/rift64_hle.h"
 #ifdef RIFT64
 #include "../../main/rom.h"
 #endif
@@ -434,12 +435,41 @@ static int branch(short offset, condition cond, int link, int likely){
 
 static int (*gen_ops[64])(MIPS_instr);
 
+#ifdef RIFT64
+// At the entry of a function Rift64 runs natively (rift64_hle.c): call it,
+// and go to the address it returns (the caller's), or carry on into the
+// game's own code when it returns 0. Registers are flushed first, so the
+// native code reads the arguments from reg[].
+static void genCallHle(void){
+	PowerPC_instr ppc;
+	flushRegisters();
+	GEN_LIS(ppc, R3, get_src_pc()>>16);
+	set_next_dst(ppc);
+	GEN_ORI(ppc, R3, R3, get_src_pc());
+	set_next_dst(ppc);
+	GEN_B(ppc, add_jump((int)rift64_hle_call, 1, 1), 0, 1);
+	set_next_dst(ppc);
+	GEN_LWZ(ppc, R0, DYNAOFF_LR, R1);
+	set_next_dst(ppc);
+	GEN_CMPI(ppc, CR5, R3, 0);
+	set_next_dst(ppc);
+	GEN_MTLR(ppc, R0);
+	set_next_dst(ppc);
+	GEN_BNELR(ppc, CR5, 0);
+	set_next_dst(ppc);
+}
+#endif
+
 int convert(void){
 	int needFlush = delaySlotNext;
 	isDelaySlot = (delaySlotNext == 1);
 	delaySlotNext = 0;
 
 	MIPS_instr mips = get_next_src();
+#ifdef RIFT64
+	if(!isDelaySlot && rift64_hle_hooked(get_src_pc()))
+		genCallHle();
+#endif
 	int result = gen_ops[MIPS_GET_OPCODE(mips)](mips);
 
 	if(needFlush){

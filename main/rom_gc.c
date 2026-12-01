@@ -29,6 +29,7 @@
 **/
 
 #include "rift64_gamedb.h"
+#include "rift64_hle.h"
 #include "../r4300/r4300.h"
 #include "../rift64_compat.h" /* Rift64: libogc2 */
 #include <stdio.h>
@@ -176,6 +177,7 @@ void rom_apply_game_settings(void)
 	if (effective.saveType == RIFT64_EEPROM_4K || effective.saveType == RIFT64_EEPROM_16K)
 		ROM_SETTINGS.isEEPROM16k = effective.saveType == RIFT64_EEPROM_16K;
 	count_per_op_game = effective.countPerOp;
+	rift64_hle_select(ROM_HEADER.CRC1, ROM_HEADER.CRC2);
 #else
 	count_per_op_game = (game && game->countPerOp) ? game->countPerOp : count_per_op;
 #endif

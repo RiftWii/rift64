@@ -44,6 +44,10 @@ void* ROMCache_code(u32 rom_offset);
 bool ROMCache_take_read_error(void);
 // First try a validated PI range. A cold streamed range stays pinned until
 // finish copies it or cancel releases it. Only savestate creation may wait.
+// For code that reads the ROM itself (rift64_hle.c): whether all of
+// [offset, offset + length) is in the cache. If not, the first missing pages
+// are read in the background, so a later call finds them.
+bool ROMCache_range_ready(u32 offset, u32 length);
 bool ROMCache_begin_dma(u32 offset, u32 length);
 bool ROMCache_finish_dma(u8* destination, u32 offset, u32 length, bool wait, bool* read);
 void ROMCache_cancel_dma(void);

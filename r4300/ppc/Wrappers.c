@@ -299,6 +299,21 @@ static int canSkipIdle(void){
 	         (MI_register.mi_intr_reg & MI_register.mi_intr_mask_reg));
 }
 
+// Native code that waits for the ROM cache (rift64_hle.c) lets emulated time
+// run on to the next event, as an idle loop does, so VIs and the other N64
+// threads carry on meanwhile. Returns 0 when the CPU is not in a state where
+// that is safe (interrupts off or one already pending), so the caller runs
+// the game's own code instead.
+int dyna_wait_for_next_event(void){
+	if (!(Status & 0x8400) || !canSkipIdle())
+		return 0;
+	unsigned long ticks = next_interupt - Count;
+	if (ticks >= 0x80000000 || ticks > 0xffffffff - Count)
+		return 0;
+	Count += ticks;
+	return 1;
+}
+
 int dyna_skip_self_idle(unsigned int pc){
 	// Account for the branch, its delay slot and any preceding instructions
 	// since the last Count update.

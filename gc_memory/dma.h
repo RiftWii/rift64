@@ -37,7 +37,9 @@ void dma_pi_read();
 enum PiDmaResult { PI_DMA_PENDING, PI_DMA_COMPLETE, PI_DMA_FAILED };
 enum PiDmaResult dma_pi_finish(bool wait);
 bool dma_pi_cancel(void);
+bool dma_pi_transfer_pending(void);
 #endif
+void dma_invalidate_ram_code(unsigned int start, unsigned int length);
 void dma_si_write();
 void dma_si_read();
 void dma_sp_write();

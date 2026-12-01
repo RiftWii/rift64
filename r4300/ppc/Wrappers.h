@@ -82,6 +82,7 @@ void invalidate_func(unsigned int addr);
 #ifdef RIFT64
 void dyna_double_multiply(unsigned int rs, unsigned int rt, int signedMultiply);
 int dyna_skip_self_idle(unsigned int pc);
+int dyna_wait_for_next_event(void);
 void dyna_skip_scheduler_idle(unsigned int queue, unsigned int tail);
 #endif
 unsigned int dyna_mem(unsigned int addr, unsigned int value, int count,

@@ -96,6 +96,9 @@ static sem_t ROMWorkReady, ROMWorkDone;
 static bool ROMWorkerQuit, ROMWorkerPending, ROMWorkerDemand, ROMWorkerRead;
 // The demand read in flight belonged to a PI transfer that was cancelled.
 static bool ROMWorkerCancelled;
+// A read ROMCache_range_ready started, and whether one of those failed (kept
+// apart from ROMDmaFailed, which belongs to the cartridge transfer).
+static bool ROMWorkerForRange, ROMRangeFailed;
 static bool ROMPrefetchEnabled;
 static u32 ROMWorkerPage, ROMWorkerPages;
 static u64 ROMWorkerTicks;
@@ -377,6 +380,7 @@ static void request_pages(u32 page, u32 pages, bool demand)
 	ROMWorkerPages = pages;
 	ROMWorkerPending = true;
 	ROMWorkerDemand = demand;
+	ROMWorkerForRange = false;
 	ROMWorkerCancelled = false;
 	LWP_SemPost(ROMWorkReady);
 }
@@ -386,7 +390,9 @@ static void publish_worker_pages(void)
 	ROMWorkerPending = false;
 	if (!ROMWorkerRead)
 	{
-		if (ROMWorkerDemand)
+		if (ROMWorkerForRange)
+			ROMRangeFailed = true;
+		else if (ROMWorkerDemand)
 			ROMDmaFailed = true;
 		else if (!ROMWorkerCancelled)
 			ROMPrefetchEnabled = false;
@@ -438,6 +444,33 @@ static bool advance_dma(bool wait)
 			return true;
 		const u32 pages = missing_pages(ROMDmaNextPage, ROMDmaEndPage);
 		request_pages(ROMDmaNextPage, pages, true);
+	}
+	return false;
+}
+
+bool ROMCache_range_ready(u32 offset, u32 length)
+{
+	if (ROMWorker == LWP_THREAD_NULL || !length)
+		return true;  // without the reader thread, ROMCache_read reads directly
+	collect_worker(false);
+	if (ROMRangeFailed)
+	{
+		// Let ROMCache_read try the card directly and report what fails.
+		ROMRangeFailed = false;
+		return true;
+	}
+	const u32 endPage = (offset + length - 1) / ROM_PAGE_SIZE + 1;
+	u32 page = offset / ROM_PAGE_SIZE;
+	while (page < endPage && ROMPageDirectory[page])
+		++page;
+	if (page == endPage)
+		return true;
+	// Leave the reader to a cartridge transfer in progress; otherwise fetch
+	// the first missing pages, as a transfer would.
+	if (!ROMWorkerPending && !ROMDmaEndPage)
+	{
+		request_pages(page, missing_pages(page, endPage), true);
+		ROMWorkerForRange = true;
 	}
 	return false;
 }
