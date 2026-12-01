@@ -35,6 +35,9 @@
 #ifdef HW_RVL
 extern "C" {
 #include "../main/rom.h"
+#ifdef RIFT64
+#include "../r4300/interupt.h"
+#endif
 }
 #endif
 #endif // __GX__
@@ -1082,6 +1085,14 @@ void gDPTextureRectangleFlip( f32 ulx, f32 uly, f32 lrx, f32 lry, s32 tile, f32 
 
 void gDPFullSync()
 {
+#if defined(RIFT64) && defined(__GX__) && defined(HW_RVL)
+	const u32 delay = rift64_gamedb_dp_interrupt_delay( ROM_HEADER.CRC1, ROM_HEADER.CRC2 );
+	if (delay)
+	{
+		schedule_dp_interrupt( delay );
+		return;
+	}
+#endif
 	*REG.MI_INTR |= MI_INTR_DP;
 
 	CheckInterrupts();

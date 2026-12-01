@@ -34,6 +34,9 @@ typedef struct {
 const Rift64IdleLoop* rift64_gamedb_idle_loop(unsigned int crc1, unsigned int crc2,
                                               unsigned int pc, unsigned int opcode);
 
+// CP0 Count ticks before a graphics FullSync raises MI's DP interrupt.
+unsigned int rift64_gamedb_dp_interrupt_delay(unsigned int crc1, unsigned int crc2);
+
 extern const Rift64GameEntry rift64_gamedb[];
 extern const unsigned int rift64_gamedb_count;
 

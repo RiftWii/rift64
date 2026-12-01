@@ -191,6 +191,12 @@ void add_interupt_event(int type, unsigned long delay)
   }
 }
 
+void schedule_dp_interrupt(unsigned long delay)
+{
+  update_count();
+  add_interupt_event(DP_INT, delay);
+}
+
 void add_interupt_event_count(int type, unsigned long count)
 {
   add_interupt_event(type, (count - Count));
@@ -494,6 +500,14 @@ void gen_interupt()
         ai_register.ai_status &= ~0x40000000;
       }
       MI_register.mi_intr_reg |= 0x04;
+      if(!chk_status(1)) {
+        return;
+      }
+    break;
+
+    case DP_INT:
+      remove_interupt_event();
+      MI_register.mi_intr_reg |= 0x20; // DP interrupt
       if(!chk_status(1)) {
         return;
       }

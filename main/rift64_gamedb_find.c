@@ -42,3 +42,23 @@ const Rift64IdleLoop* rift64_gamedb_idle_loop(unsigned int crc1, unsigned int cr
 	}
 	return NULL;
 }
+
+unsigned int rift64_gamedb_dp_interrupt_delay(unsigned int crc1, unsigned int crc2)
+{
+	static const unsigned int kirbyCrcs[][2] = {
+		{0x46039fb4, 0x0337822c}, // USA
+		{0x0d93ba11, 0x683868a6}, // Europe
+		{0xc1d702bd, 0x6d416547}, // Japan 1.0
+		{0xca1bb86f, 0x41cca5c5}, // Japan 1.1
+		{0x0c581c7a, 0x3d6e20e4}, // Japan 1.2
+		{0xbcb1f89f, 0x060752a2}, // Japan 1.3
+	};
+
+	// Kirby's scheduler attaches the framebuffer in a separate message.
+	// That message must be processed before the graphics task completes.
+	for (size_t i = 0; i < sizeof(kirbyCrcs) / sizeof(kirbyCrcs[0]); ++i) {
+		if (kirbyCrcs[i][0] == crc1 && kirbyCrcs[i][1] == crc2)
+			return 4000;
+	}
+	return 0;
+}

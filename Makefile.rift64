@@ -263,7 +263,7 @@ glN64_GX/Combiner.o:		glN64_GX/Combiner.cpp
 				$(CXX) $(CFLAGS) -D__LINUX__ -D__GX__ -c -o $@ $<
 
 glN64_GX/gDP.o:			glN64_GX/gDP.cpp
-				$(CXX) $(CFLAGS) -D__LINUX__ -D__GX__ -c -o $@ $<
+				$(CXX) $(CFLAGS) $(RIFT64_INCLUDE) -D__LINUX__ -D__GX__ -c -o $@ $<
 
 glN64_GX/gSP.o:			glN64_GX/gSP.cpp
 				$(CXX) $(CFLAGS) -D__LINUX__ -D__GX__ -c -o $@ $<

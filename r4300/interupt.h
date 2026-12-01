@@ -28,7 +28,7 @@
 **/
 
 void compare_interupt();
-void gen_dp();
+void schedule_dp_interrupt(unsigned long delay);
 void init_interupt();
 
 extern int vi_field;
