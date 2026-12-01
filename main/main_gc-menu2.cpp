@@ -168,7 +168,11 @@ static struct {
   { "PixelClock", &pixelClock, PIXELCLOCK_AUTO, PIXELCLOCK_54MHZ },
   { "TrapFilter", &trapFilter, TRAPFILTER_DISABLE, TRAPFILTER_ENABLE },
   { "Core", ((char*)&dynacore)+3, DYNACORE_INTERPRETER, DYNACORE_PURE_INTERP },
-  { "CountPerOp", ((char*)&count_per_op)+3, COUNT_PER_OP_1, COUNT_PER_OP_3 },
+  // Saved as "ClockDivider" since the Wii default became 1. Every earlier
+  // Save wrote the old default as "CountPerOp = 2", so that key is left
+  // unread on purpose: a stored 2 would keep games' loading pauses twice
+  // as long as on an N64.
+  { "ClockDivider", ((char*)&count_per_op)+3, COUNT_PER_OP_1, COUNT_PER_OP_3 },
   { "NativeDevice", &nativeSaveDevice, NATIVESAVEDEVICE_SD, NATIVESAVEDEVICE_CARDB },
   { "StatesDevice", &saveStateDevice, SAVESTATEDEVICE_SD, SAVESTATEDEVICE_FAT },
   { "AutoLoadSave", &autoLoadSave, AUTOLOADSAVE_DISABLE, AUTOLOADSAVE_ENABLE },
@@ -282,7 +286,12 @@ int main(int argc, char* argv[]){
 	screenMode		 = SCREENMODE_4x3;
 	videoFormat		 = SYS_GetVideoMode();
 #else
-	count_per_op	 = SYS_GetCoreMultiplier() < 5.0 ? COUNT_PER_OP_2 : COUNT_PER_OP_1;
+	// One count per instruction runs the N64 CPU at about its real speed.
+	// At 2 it runs at half speed, so whatever a game computes between
+	// pictures (Ocarina's pause menu, area loads) took twice as long as on
+	// an N64: Ocarina's menu took about 2 s to appear on a Wii instead of
+	// under 1 s. Games idle between pictures, so the Wii keeps up at 1.
+	count_per_op	 = COUNT_PER_OP_1;
 	screenMode		 = CONF_GetAspectRatio() == CONF_ASPECT_16_9 ? SCREENMODE_16x9_PILLARBOX : SCREENMODE_4x3;
 	videoFormat		 = CONF_GetVideo();
 #endif
