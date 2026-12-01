@@ -45,7 +45,7 @@
 #include "../../gui/DEBUG.h"
 
 static MIPS_instr*    src;
-static PowerPC_instr* dst;
+PowerPC_instr* recompile_dst;
 static MIPS_instr*    src_last;
 static MIPS_instr*    src_first;
 static unsigned int   code_length;
@@ -78,21 +78,20 @@ int has_next_src(void){ return (src_last-src) > 0; }
  // Undoes a get_next_src
  void unget_last_src(void){ --src; }
  // Used for finding how many instructions were generated
- PowerPC_instr* get_curr_dst(void){ return dst; }
+ PowerPC_instr* get_curr_dst(void){ return recompile_dst; }
  // Makes sure a branch to a NOP in the delay slot won't crash
  // This should be called ONLY after get_next_src returns a
  //   NOP in a delay slot
- void nop_ignored(void){ if(src<src_last) code_addr[src-1-src_first] = dst; }
+ void nop_ignored(void){ if(src<src_last) code_addr[src-1-src_first] = recompile_dst; }
  // Returns whether the current src instruction is branched to
  int is_j_dst(int i){ return isJmpDst[i + ((get_src_pc()&0xfff)>>2)]; }
 // Returns the MIPS PC
 unsigned int get_src_pc(void){ return addr_first + ((src-1-src_first)<<2); }
-void set_next_dst(PowerPC_instr ppc){ *(dst++) = ppc; ++code_length; }
 // A native entry point can be reached without executing the preceding code.
 void reset_code_addr(void){
 	invalidateConstants();
 	if(src <= src_last)
-		code_addr[src-1-src_first] = dst;
+		code_addr[src-1-src_first] = recompile_dst;
 }
 
 int add_jump(int old_jump, int is_j, int is_call){
@@ -101,7 +100,7 @@ int add_jump(int old_jump, int is_j, int is_call){
 	jump->old_jump  = old_jump;
 	jump->new_jump  = 0;     // This should be filled in when known
 	jump->src_instr = src-1; // src points to the next
-	jump->dst_instr = dst;   // set_next hasn't happened
+	jump->dst_instr = recompile_dst;   // set_next hasn't happened
 	jump->type      = (is_j    ? JUMP_TYPE_J    : 0)
 	                | (is_call ? JUMP_TYPE_CALL : 0);
 	return id;
@@ -111,7 +110,7 @@ int add_jump_special(int is_j){
 	int id = current_jump;
 	jump_node* jump = &jump_table[current_jump++];
 	jump->new_jump  = 0;     // This should be filled in when known
-	jump->dst_instr = dst;   // set_next hasn't happened
+	jump->dst_instr = recompile_dst;   // set_next hasn't happened
 	jump->type      = JUMP_TYPE_SPEC | (is_j ? JUMP_TYPE_J : 0);
 	return id;
 }
@@ -130,7 +129,6 @@ PowerPC_func* recompile_block(PowerPC_block* ppc_block, unsigned int addr){
 
 	int need_pad = pass0(ppc_block); // Sets src_last, addr_last
 
-	code_length = 0;
 
 	// Create a PowerPC_func for this function
 	PowerPC_func* func = calloc(1, sizeof(PowerPC_func));
@@ -212,7 +210,7 @@ PowerPC_func* recompile_block(PowerPC_block* ppc_block, unsigned int addr){
 	}
 
 	src = src_first;
-	dst = code_buffer; // Use buffer to avoid guessing length
+	recompile_dst = code_buffer; // Use buffer to avoid guessing length
 	current_jump = 0;
 	code_addr = code_addr_buffer;
 	memset(code_addr, 0, addr_last - addr_first);
@@ -230,7 +228,7 @@ PowerPC_func* recompile_block(PowerPC_block* ppc_block, unsigned int addr){
 			src++; start_new_mapping(); src--;
 		}
 
-		//ppc_block->code_addr[offset] = dst;
+		//ppc_block->code_addr[offset] = recompile_dst;
 		convert();
 	}
 
@@ -241,6 +239,7 @@ PowerPC_func* recompile_block(PowerPC_block* ppc_block, unsigned int addr){
 		genJumpPad();
 
 	// Allocate the func buffers and copy the code
+	code_length = recompile_dst - code_buffer;
 	if(!func->code){
 		// We aren't recompiling from a hole
 #ifdef USE_RECOMP_CACHE
@@ -257,7 +256,7 @@ PowerPC_func* recompile_block(PowerPC_block* ppc_block, unsigned int addr){
 
 	// Readjusting pointers to the func buffers
 	code_addr = func->code_addr;
-	dst = func->code + (dst - code_buffer);
+	recompile_dst = func->code + (recompile_dst - code_buffer);
 	int i;
 	for(i=0; i<src-src_first; ++i)
 		if(code_addr[i])

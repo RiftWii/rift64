@@ -87,7 +87,6 @@ typedef struct {
 MIPS_instr get_next_src(void);
 MIPS_instr peek_next_src(void);
 int        has_next_src(void);
-void       set_next_dst(PowerPC_instr);
 int        add_jump(int old_jump, int is_j, int is_out);
 int        is_j_out(int branch, int is_aa);
 // Use these for jumps that won't be known until later in compile time

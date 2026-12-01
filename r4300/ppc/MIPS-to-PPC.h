@@ -35,7 +35,10 @@
    by code using this module           */
 extern MIPS_instr get_next_src(void);
 extern MIPS_instr peek_next_src(void);
-extern void       set_next_dst(PowerPC_instr);
+// The compiler's write position (Recompile.c). Inline because every
+// emitted instruction goes through it, about a dozen per MIPS instruction.
+extern PowerPC_instr* recompile_dst;
+static inline void set_next_dst(PowerPC_instr ppc){ *(recompile_dst++) = ppc; }
 // These are unfortunate hacks necessary for jumping to delay slots
 extern PowerPC_instr* get_curr_dst(void);
 extern void unget_last_src(void);

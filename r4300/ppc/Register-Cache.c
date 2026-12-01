@@ -37,6 +37,35 @@ static struct {
 	long long value; // Value if this mapping holds a constant
 } regMap[34];
 
+// Which GPR entries may hold a mapping (lo or hi) or a constant. Compiling
+// flushed and invalidated all 34 GPRs and 32 FPRs at every memory access and
+// branch, about one call per MIPS instruction and half of the compile time
+// (Ocarina's first pause-menu open compiles 27,000 instructions in one frame).
+// Only entries in the mask are visited now, in the same ascending order, so
+// the generated code is unchanged. All bits start set: the zeroed tables
+// read as "mapped to r0" until the first full invalidate clears them.
+static unsigned long long mappedGPRs = (1ULL << 34) - 1;
+static unsigned long long constantGPRs = (1ULL << 34) - 1;
+
+static inline void syncGPR(int gpr){
+	if(regMap[gpr].map.lo >= 0 || regMap[gpr].map.hi >= 0)
+		mappedGPRs |= 1ULL << gpr;
+	else
+		mappedGPRs &= ~(1ULL << gpr);
+}
+
+static inline void syncConstant(int gpr){
+	if(regMap[gpr].constant || regMap[gpr].value)
+		constantGPRs |= 1ULL << gpr;
+	else
+		constantGPRs &= ~(1ULL << gpr);
+}
+
+// The lowest set bit's index, for ascending walks over a mask.
+static inline int lowestBit(unsigned long long mask){
+	return __builtin_ctzll(mask);
+}
+
 static int nextLRUVal;
 static char availableRegsDefault[32] = {
 	0, /* r0 is mostly used for saving/restoring lr: used as a temp */
@@ -87,8 +116,11 @@ static int getAvailableHWReg(void){
 }
 
 static RegMapping flushLRURegister(void){
-	int i, lru_i = 0, lru_v = 0x7fffffff;
-	for(i=1; i<34; ++i){
+	int lru_i = 0, lru_v = 0x7fffffff;
+	unsigned long long candidates = mappedGPRs & ~1ULL;
+	while(candidates){
+		const int i = lowestBit(candidates);
+		candidates &= candidates - 1;
 		if(regMap[i].map.lo >= 0 && regMap[i].lru < lru_v){
 			lru_i = i; lru_v = regMap[i].lru;
 		}
@@ -98,6 +130,7 @@ static RegMapping flushLRURegister(void){
 	if(regMap[lru_i].dirty) _flushRegister(lru_i);
 	// Mark unmapped
 	regMap[lru_i].map.hi = regMap[lru_i].map.lo = -1;
+	syncGPR(lru_i);
 	return map;
 }
 
@@ -107,7 +140,8 @@ int mapRegisterNew(int gpr, int sign){
 	regMap[gpr].sign = sign;
 	regMap[gpr].dirty = 1; // Since we're writing to this reg, its dirty
 	regMap[gpr].constant = 0; // This is a dynamic or unknowable value
-	
+	syncConstant(gpr);
+
 	// If its already been mapped, just return that value
 	if(regMap[gpr].map.lo >= 0){
 		// If the hi value is mapped, free the mapping
@@ -117,15 +151,21 @@ int mapRegisterNew(int gpr, int sign){
 		}
 		return regMap[gpr].map.lo;
 	}
-	
+
 	// Try to find any already available register
 	int available = getAvailableHWReg();
-	if(available >= 0) return regMap[gpr].map.lo = available;
+	if(available >= 0){
+		regMap[gpr].map.lo = available;
+		syncGPR(gpr);
+		return available;
+	}
 	// We didn't find an available register, so flush one
 	RegMapping lru = flushLRURegister();
 	if(lru.hi >= 0) availableRegs[lru.hi] = 1;
-	
-	return regMap[gpr].map.lo = lru.lo;
+
+	regMap[gpr].map.lo = lru.lo;
+	syncGPR(gpr);
+	return lru.lo;
 }
 
 RegMapping mapRegister64New(int gpr){
@@ -134,6 +174,7 @@ RegMapping mapRegister64New(int gpr){
 	regMap[gpr].sign = 1;
 	regMap[gpr].dirty = 1; // Since we're writing to this reg, its dirty
 	regMap[gpr].constant = 0; // This is a dynamic or unknowable value
+	syncConstant(gpr);
 	
 	// If its already been mapped, just return that value
 	if(regMap[gpr].map.lo >= 0){
@@ -151,6 +192,7 @@ RegMapping mapRegister64New(int gpr){
 			}
 		}
 		// Return the mapping
+		syncGPR(gpr);
 		return regMap[gpr].map;
 	}
 	
@@ -174,6 +216,7 @@ RegMapping mapRegister64New(int gpr){
 		regMap[gpr].map.hi = lru.lo;
 	}
 	// Return the mapping
+	syncGPR(gpr);
 	return regMap[gpr].map;
 }
 
@@ -193,8 +236,10 @@ int mapRegister(int gpr){
 	if(available >= 0){
 		GEN_LWZ(ppc, available, SDAREL(reg) + gpr*8+4, R13);
 		set_next_dst(ppc);
-		
-		return regMap[gpr].map.lo = available;
+
+		regMap[gpr].map.lo = available;
+		syncGPR(gpr);
+		return available;
 	}
 	// We didn't find an available register, so flush one
 	RegMapping lru = flushLRURegister();
@@ -202,8 +247,10 @@ int mapRegister(int gpr){
 	// And load the registers value to the register we flushed
 	GEN_LWZ(ppc, lru.lo, SDAREL(reg) + gpr*8+4, R13);
 	set_next_dst(ppc);
-	
-	return regMap[gpr].map.lo = lru.lo;
+
+	regMap[gpr].map.lo = lru.lo;
+	syncGPR(gpr);
+	return lru.lo;
 }
 
 RegMapping mapRegister64(int gpr){
@@ -234,6 +281,7 @@ RegMapping mapRegister64(int gpr){
 			}
 		}
 		// Return the mapping
+		syncGPR(gpr);
 		return regMap[gpr].map;
 	}
 	regMap[gpr].dirty = 0; // If it hasn't previously been mapped, its clean
@@ -263,6 +311,7 @@ RegMapping mapRegister64(int gpr){
 	GEN_LWZ(ppc, regMap[gpr].map.lo, SDAREL(reg) + gpr*8+4, R13);
 	set_next_dst(ppc);
 	// Return the mapping
+	syncGPR(gpr);
 	return regMap[gpr].map;
 }
 
@@ -272,6 +321,7 @@ void invalidateRegister(int gpr){
 	if(regMap[gpr].map.lo >= 0)
 		availableRegs[ regMap[gpr].map.lo ] = 1;
 	regMap[gpr].map.hi = regMap[gpr].map.lo = -1;
+	mappedGPRs &= ~(1ULL << gpr);
 }
 
 void flushRegister(int gpr){
@@ -282,6 +332,7 @@ void flushRegister(int gpr){
 		availableRegs[ regMap[gpr].map.lo ] = 1;
 	}
 	regMap[gpr].map.hi = regMap[gpr].map.lo = -1;
+	mappedGPRs &= ~(1ULL << gpr);
 }
 
 RegMappingType getRegisterMapping(int gpr){
@@ -296,18 +347,21 @@ RegMappingType getRegisterMapping(int gpr){
 int mapConstantNew(int gpr, int constant, int sign){
 	int mapping = mapRegisterNew(gpr, sign); // Get the normal mapping
 	regMap[gpr].constant = constant; // Set the constant field
+	syncConstant(gpr);
 	return mapping;
 }
 
 RegMapping mapConstant64New(int gpr, int constant){
 	RegMapping mapping = mapRegister64New(gpr); // Get the normal mapping
 	regMap[gpr].constant = constant; // Set the constant field
+	syncConstant(gpr);
 	return mapping;
 }
 
 void invalidateConstant(int gpr){
 	regMap[gpr].constant = 0;
 	regMap[gpr].value = 0;
+	constantGPRs &= ~(1ULL << gpr);
 }
 
 int isRegisterConstant(int gpr){
@@ -329,8 +383,10 @@ void setRegisterConstant(int gpr, long value){
 }
 
 void setRegisterConstant64(int gpr, long long value){
-	if(regMap[gpr].constant)
+	if(regMap[gpr].constant){
 		regMap[gpr].value = value;
+		syncConstant(gpr);
+	}
 }
 
 // -- FPR mappings --
@@ -340,6 +396,16 @@ static struct {
 	int dirty; // Nonzero means the register must be flushed to memory
 	int lru;   // LRU value for flushing; higher is newer
 } fprMap[32];
+
+// As for the GPRs: which FPR entries may be mapped (all set until cleared).
+static unsigned int mappedFPRs = 0xffffffffu;
+
+static inline void syncFPR(int fpr){
+	if(fprMap[fpr].map >= 0)
+		mappedFPRs |= 1u << fpr;
+	else
+		mappedFPRs &= ~(1u << fpr);
+}
 
 static int nextLRUValFPR;
 static char availableFPRsDefault[32] = {
@@ -381,8 +447,11 @@ static int getAvailableFPR(void){
 }
 
 static int flushLRUFPR(void){
-	int i, lru_i = 0, lru_v = 0x7fffffff;
-	for(i=0; i<32; ++i){
+	int lru_i = 0, lru_v = 0x7fffffff;
+	unsigned int candidates = mappedFPRs;
+	while(candidates){
+		const int i = __builtin_ctz(candidates);
+		candidates &= candidates - 1;
 		if(fprMap[i].map >= 0 && fprMap[i].lru < lru_v){
 			lru_i = i; lru_v = fprMap[i].lru;
 		}
@@ -392,6 +461,7 @@ static int flushLRUFPR(void){
 	if(fprMap[lru_i].dirty) _flushFPR(lru_i);
 	// Mark unmapped
 	fprMap[lru_i].map = -1;
+	syncFPR(lru_i);
 	return map;
 }
 
@@ -403,13 +473,20 @@ int mapFPRNew(int fpr, int dbl){
 	
 	// If its already been mapped, just return that value
 	if(fprMap[fpr].map >= 0) return fprMap[fpr].map;
-	
+
 	// Try to find any already available register
 	int available = getAvailableFPR();
-	if(available >= 0) return fprMap[fpr].map = available;
-	
+	if(available >= 0){
+		fprMap[fpr].map = available;
+		syncFPR(fpr);
+		return available;
+	}
+
 	// We didn't find an available register, so flush one
-	return fprMap[fpr].map = flushLRUFPR();
+	const int map = flushLRUFPR();
+	fprMap[fpr].map = map;
+	syncFPR(fpr);
+	return map;
 }
 
 int mapFPR(int fpr, int dbl){
@@ -432,6 +509,7 @@ int mapFPR(int fpr, int dbl){
 	fprMap[fpr].map = getAvailableFPR();
 	// If didn't find an available register, flush one
 	if(fprMap[fpr].map < 0) fprMap[fpr].map = flushLRUFPR();
+	syncFPR(fpr);
 	
 	// Load the register from memory (indirectly)
 	if(dbl){
@@ -453,6 +531,7 @@ void invalidateFPR(int fpr){
 	if(fprMap[fpr].map >= 0)
 		availableFPRs[ fprMap[fpr].map ] = 1;
 	fprMap[fpr].map = -1;
+	mappedFPRs &= ~(1u << fpr);
 	if(fprMap[fpr ^ 1].dbl ^ fprMap[fpr].dbl)
 		flushFPR(fpr ^ 1);
 }
@@ -463,37 +542,65 @@ void flushFPR(int fpr){
 		availableFPRs[ fprMap[fpr].map ] = 1;
 	}
 	fprMap[fpr].map = -1;
+	mappedFPRs &= ~(1u << fpr);
 }
 
 
 // Unmapping registers
+// Unmapped entries are no-ops in each per-register operation, so walking the
+// masks in ascending order does the same as walking every index.
 void flushRegisters(void){
-	int i;
 	// Flush GPRs
-	for(i=1; i<34; ++i) flushRegister(i);
+	unsigned long long gprs = mappedGPRs & ~1ULL;
+	while(gprs){
+		const int i = lowestBit(gprs);
+		gprs &= gprs - 1;
+		flushRegister(i);
+	}
 	memcpy(availableRegs, availableRegsDefault, 32);
 	nextLRUVal = 0;
 	// Flush FPRs
-	for(i=0; i<32; ++i) flushFPR(i);
+	unsigned int fprs = mappedFPRs;
+	while(fprs){
+		const int i = __builtin_ctz(fprs);
+		fprs &= fprs - 1;
+		flushFPR(i);
+	}
 	memcpy(availableFPRs, availableFPRsDefault, 32);
 	nextLRUValFPR = 0;
 }
 
 void invalidateRegisters(void){
-	int i;
 	// Invalidate GPRs
-	for(i=0; i<34; ++i) invalidateRegister(i);
+	unsigned long long gprs = mappedGPRs;
+	while(gprs){
+		const int i = lowestBit(gprs);
+		gprs &= gprs - 1;
+		invalidateRegister(i);
+	}
 	memcpy(availableRegs, availableRegsDefault, 32);
 	nextLRUVal = 0;
-	// Invalidate FPRs
-	for(i=0; i<32; ++i) invalidateFPR(i);
+	// Invalidate FPRs. Invalidating one FPR may flush its pair (an odd/even
+	// pair holds a double), so visit both members of any pair with a mapping.
+	const unsigned int pairs = mappedFPRs |
+		((mappedFPRs & 0x55555555u) << 1) | ((mappedFPRs & 0xaaaaaaaau) >> 1);
+	unsigned int fprs = pairs;
+	while(fprs){
+		const int i = __builtin_ctz(fprs);
+		fprs &= fprs - 1;
+		invalidateFPR(i);
+	}
 	memcpy(availableFPRs, availableFPRsDefault, 32);
 	nextLRUValFPR = 0;
 }
 
 void invalidateConstants(void){
-	int i;
-	for(i=0; i<34; ++i) invalidateConstant(i);
+	unsigned long long gprs = constantGPRs;
+	while(gprs){
+		const int i = lowestBit(gprs);
+		gprs &= gprs - 1;
+		invalidateConstant(i);
+	}
 }
 
 int mapRegisterTemp(void){
@@ -507,10 +614,13 @@ int mapRegisterTemp(void){
 }
 
 void mapRegisterFixed(int tmp){
-	int i;
-	for(i=1; i<34; ++i)
+	unsigned long long gprs = mappedGPRs & ~1ULL;
+	while(gprs){
+		const int i = lowestBit(gprs);
+		gprs &= gprs - 1;
 		if(regMap[i].map.hi == tmp ||
 		   regMap[i].map.lo == tmp) flushRegister(i);
+	}
 	availableRegs[tmp] = 0;
 }
 
@@ -529,9 +639,12 @@ int mapFPRTemp(void){
 }
 
 void mapFPRFixed(int tmp){
-	int i;
-	for(i=0; i<32; ++i)
+	unsigned int fprs = mappedFPRs;
+	while(fprs){
+		const int i = __builtin_ctz(fprs);
+		fprs &= fprs - 1;
 		if(fprMap[i].map == tmp) flushFPR(i);
+	}
 	availableFPRs[tmp] = 0;
 }
 
