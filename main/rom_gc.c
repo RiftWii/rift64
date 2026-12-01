@@ -181,6 +181,7 @@ void rom_apply_game_settings(void)
 	rift64_hle_select(ROM_HEADER.CRC1, ROM_HEADER.CRC2);
 #else
 	count_per_op_game = (game && game->countPerOp) ? game->countPerOp : count_per_op;
+	count_per_op_live = count_per_op_game;
 #endif
 }
 

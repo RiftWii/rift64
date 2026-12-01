@@ -1606,6 +1606,7 @@ int go(void)
 	ResetTimer();
 #endif
 	stop = 0;
+	count_per_op_live = count_per_op_game;
 #ifdef RIFT64
 	real_time_clock_start();
 #endif

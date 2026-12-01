@@ -25,6 +25,8 @@
 #endif
 
 timers Timers = {0.0, 0.0, 0, 1, 0, 100};
+// Settings > Audio > Real-time Clock; see real_time_check below (Rift64 only).
+char realTimeClock = 1;
 float VILimit = 60.0;
 static u64 viPeriod;
 static u64 viDeadline;
@@ -99,7 +101,6 @@ extern int stop;
 // slower than an N64 nothing changes: Count runs per instruction as before.
 // Nintendo's own N64 emulator for GameCube (zeldaret/oot-gc) likewise has
 // Count follow real time instead of instructions.
-char realTimeClock = REALTIMECLOCK_ENABLE;
 static syswd_t realTimeAlarm;
 static char realTimeAlarmMade;
 static volatile char realTimeActive;
@@ -112,7 +113,7 @@ static void real_time_check(syswd_t alarm, void* arg)
 {
 	(void)alarm;
 	(void)arg;
-	if (!realTimeActive)
+	if (!realTimeActive || !viPeriod)
 		return;
 	const u64 elapsed = gettime() - realTimeTick;
 	const u32 due = realTimeCount + (u32)(elapsed * realTimeCountsPerVI / viPeriod);
@@ -128,14 +129,18 @@ static void real_time_check(syswd_t alarm, void* arg)
 // meant to run ahead of the TV.
 static void real_time_rebase(char mode, u64 now)
 {
+	u32 level;
 	if (!realTimeClock || mode != LIMITVIS_WAIT_FOR_VI) {
+		_CPU_ISR_Disable(level);
 		realTimeActive = 0;
 		count_per_op_live = count_per_op_game;
+		_CPU_ISR_Restore(level);
 		return;
 	}
-	// The VI period in Count ticks, as gen_interupt schedules it.
-	const u32 countsPerVI = vi_register.vi_v_sync ? (vi_register.vi_v_sync + 1) * 1500 : 500000;
-	u32 level;
+	// The VI period in Count ticks, as gen_interupt schedules it (V_SYNC is
+	// a 10-bit register).
+	const u32 vSync = vi_register.vi_v_sync & 0x3ff;
+	const u32 countsPerVI = vSync ? (vSync + 1) * 1500 : 500000;
 	_CPU_ISR_Disable(level);
 	realTimeCount = Count;
 	realTimeTick = now;
