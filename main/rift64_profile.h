@@ -38,6 +38,9 @@ enum Rift64ProfileCounter {
 void rift64_profile_start(void);
 void rift64_profile_finish(void);
 void rift64_profile_vi(void);
+void rift64_stutter_vi(uint64_t ready, uint64_t deadline, uint64_t beforeSleep, uint64_t wake);
+void rift64_stutter_other(unsigned int section, uint64_t start);
+void rift64_stutter_frame(void);
 uint64_t rift64_profile_begin(void);
 void rift64_profile_end(enum Rift64ProfileSection section, uint64_t start);
 void rift64_profile_count(enum Rift64ProfileCounter counter);

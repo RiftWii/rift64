@@ -32,6 +32,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include "r4300.h"
+#include "../main/rift64_profile.h"
 #include "macros.h"
 #include "interupt.h"
 #include "exception.h"
@@ -401,8 +402,14 @@ void gen_interupt()
       add_interupt_event_count(SPECIAL_INT, 0);
       return;
     break;
-    case VI_INT:
+    case VI_INT: {
+#ifdef RIFT64_PROFILE
+      const uint64_t screenStart = rift64_profile_begin();
+#endif
       updateScreen();
+#ifdef RIFT64_PROFILE
+      rift64_stutter_other(1, screenStart);
+#endif
 #ifdef PROFILE
       refresh_stat();
 #endif
@@ -418,6 +425,7 @@ void gen_interupt()
         return;
       }
     break;
+    }
   
     case COMPARE_INT:
       remove_interupt_event();

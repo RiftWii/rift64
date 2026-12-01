@@ -9,6 +9,7 @@
 #include <unistd.h>
 #include <ogc/timesupp.h>
 #include "rom.h"
+extern float VILimit;
 #include "wii64config.h"
 
 // The legacy not64 profiler measures scoped timings. Use the same idea with
@@ -72,8 +73,81 @@ static struct {
 	int checkpointWritten;
 } pace;
 
+// Felk trace kept separate from the stable sample and pace layouts.
+#define TRACE_CAPACITY 8192
+static struct {
+    uint32_t vi, at, interval, ready;
+    int32_t deadline;
+    uint32_t prefetch, sleep, wake;
+    uint32_t parts[RIFT_SECTION_COUNT];
+    uint32_t counts[RIFT_COUNTER_COUNT];
+    uint32_t other[5];
+} stutterTrace[TRACE_CAPACITY] __attribute__((used));
+static unsigned int stutterCount;
+// A test can lower the threshold (Felk: set=stutterThresholdUs:1) to trace every VI.
+volatile uint32_t stutterThresholdUs __attribute__((used));
+static uint64_t stutterOther[5];
+static uint64_t stutterOtherLast[5];
+static uint64_t stutterCounterLast[RIFT_COUNTER_COUNT];
+
+void rift64_stutter_other(unsigned int section, uint64_t start)
+{
+    if (start && sample.active)
+        stutterOther[section] += gettime() - start;
+}
+
+void rift64_stutter_vi(uint64_t ready, uint64_t deadline, uint64_t beforeSleep, uint64_t wake)
+{
+    if (!sample.active)
+        return;
+    const uint64_t previous = pace.lastVi;
+    const uint64_t interval = wake - previous;
+    const uint32_t us = ticks_to_microsecs(interval);
+    const uint32_t threshold = stutterThresholdUs ? stutterThresholdUs : VILimit == 50.0f ? 20000 : 18000;
+    if (previous && us >= threshold && stutterCount < TRACE_CAPACITY) {
+        const unsigned int i = stutterCount++;
+        stutterTrace[i].vi = sample.viCount + 1;
+        stutterTrace[i].at = ticks_to_microsecs(wake - sample.start);
+        stutterTrace[i].interval = us;
+        stutterTrace[i].ready = ticks_to_microsecs(ready - previous);
+        stutterTrace[i].deadline = deadline ? (int64_t)(deadline - previous) * 1000000 / secs_to_ticks(1) : 0;
+        stutterTrace[i].prefetch = ticks_to_microsecs(beforeSleep - ready);
+        stutterTrace[i].sleep = ticks_to_microsecs(wake - beforeSleep);
+        stutterTrace[i].wake = (uint32_t)wake;
+        for (unsigned int part = 0; part < RIFT_SECTION_COUNT; ++part)
+            stutterTrace[i].parts[part] = ticks_to_microsecs(sample.ticks[part] - pace.ticksAtLastVi[part]);
+        for (unsigned int part = 0; part < RIFT_COUNTER_COUNT; ++part)
+            stutterTrace[i].counts[part] = sample.counters[part] - stutterCounterLast[part];
+        for (unsigned int part = 0; part < 5; ++part)
+            stutterTrace[i].other[part] = ticks_to_microsecs(stutterOther[part] - stutterOtherLast[part]);
+    }
+    memcpy(stutterCounterLast, sample.counters, sizeof(stutterCounterLast));
+    memcpy(stutterOtherLast, stutterOther, sizeof(stutterOtherLast));
+}
+
+// One entry per picture the game finishes: when (microseconds since the
+// sample started) and at which VI, so a summary can tell a picture that
+// came late from a game's normal 20 or 30 fps rhythm.
+#define FRAME_TRACE_CAPACITY 32768
+static struct { uint32_t at, vi; } frameTrace[FRAME_TRACE_CAPACITY] __attribute__((used));
+static unsigned int frameTraceCount __attribute__((used));
+
+void rift64_stutter_frame(void)
+{
+    if (!sample.active || frameTraceCount >= FRAME_TRACE_CAPACITY)
+        return;
+    frameTrace[frameTraceCount].at = ticks_to_microsecs(gettime() - sample.start);
+    frameTrace[frameTraceCount].vi = sample.viCount;
+    ++frameTraceCount;
+}
+
 void rift64_profile_start(void)
 {
+	stutterCount = 0;
+	frameTraceCount = 0;
+	memset(stutterOther, 0, sizeof(stutterOther));
+	memset(stutterOtherLast, 0, sizeof(stutterOtherLast));
+	memset(stutterCounterLast, 0, sizeof(stutterCounterLast));
 	memset(&sample, 0, sizeof(sample));
 	memset(&pace, 0, sizeof(pace));
 	sample.core = dynacore;

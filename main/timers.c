@@ -94,6 +94,9 @@ void new_frame(void)
 		return;
 	}
 	Timers.frameDrawn = 1;
+#ifdef RIFT64_PROFILE
+    rift64_stutter_frame();
+#endif
 	sample_rate(gettime(), &frameSampleStart, &frameCount, &Timers.fps);
 }
 
@@ -105,12 +108,22 @@ void new_vi(void)
 	}
 
 #ifdef RIFT64
+#ifdef RIFT64_PROFILE
+    const u64 attachStart = rift64_profile_begin();
+#endif
 	if (gcadapter_poll() && padAutoAssign == PADAUTOASSIGN_AUTOMATIC)
 		auto_assign_controllers();
+#ifdef RIFT64_PROFILE
+    rift64_stutter_other(0, attachStart);
+#endif
 #endif
 
 	start_section(IDLE_SECTION);
 	u64 now = gettime();
+#ifdef RIFT64_PROFILE
+    const u64 ready = now;
+    u64 beforeSleep = now;
+#endif
 	const char mode = Timers.limitVIs;
 	if (mode) {
 		if (!viDeadline || mode != lastLimitMode)
@@ -131,6 +144,9 @@ void new_vi(void)
 				// Spend the wait reading ROM pages ahead, then sleep the rest.
 				ROMCache_prefetch(viDeadline);
 				const u64 after = gettime();
+#ifdef RIFT64_PROFILE
+                beforeSleep = after;
+#endif
 				wait = after < viDeadline ? ticks_to_microsecs(viDeadline - after) : 0;
 				if (wait)
 #endif
@@ -148,6 +164,7 @@ void new_vi(void)
 	sample_rate(now, &viSampleStart, &viCount, &Timers.vis);
 	end_section(IDLE_SECTION);
 #ifdef RIFT64_PROFILE
+    rift64_stutter_vi(ready, viDeadline, beforeSleep, gettime());
 	rift64_profile_vi();
 #endif
 }
