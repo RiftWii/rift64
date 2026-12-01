@@ -5,6 +5,7 @@
 #include <string.h>
 
 #include "rift64_hle.h"
+#include "rift64_jpeg.h"
 #include "ROM-Cache.h"
 #include "rom.h"
 #include "../gc_memory/dma.h"
@@ -29,6 +30,7 @@ typedef struct {
 	unsigned int entry;
 	const unsigned int* code;
 	unsigned int words;
+	unsigned int jpegGlobals;
 } HleHook;
 
 // Ocarina of Time 1.2's Yaz0_Decompress(romStart, dest, compressedSize),
@@ -41,22 +43,95 @@ static const unsigned int ootYaz0Decompress12[] = {
 	0x00000000,
 };
 
-static const HleHook hooks[] = {
-	{0x693BA2AE, 0xB7F14E9F, 0x800013E4, ootYaz0Decompress12,
-	 sizeof(ootYaz0Decompress12) / sizeof(ootYaz0Decompress12[0])},
+
+// Decode and all three helpers are contiguous in this version. Check the
+// whole call chain, not just the prologue of the function being replaced.
+static const unsigned int ootJpegDecode12[] = {
+	0x27BDFF98, 0xAFBF003C, 0xAFBE0038, 0xAFB70034, 0xAFB60030, 0xAFB5002C,
+	0xAFB40028, 0xAFB30024, 0xAFB20020, 0xAFB1001C, 0xAFB00018, 0xAFA70074,
+	0xAFA00058, 0x8C8F0000, 0x3C018013, 0x30EE00FF, 0xAC2FC380, 0x90980004,
+	0x01C03825, 0x00A08825, 0x17000003, 0x00C0B025, 0x10000007, 0x24020002,
+	0x90990005, 0x24010001, 0x24020004, 0x17210002, 0x24080080, 0xAFA80058,
+	0x8C940008, 0x8C95000C, 0x8C970010, 0x14E0000E, 0x8C9E0014, 0x3C018013,
+	0xAC20C384, 0x3C018013, 0x24090020, 0xA029C388, 0x3C018013, 0xAC20C38C,
+	0x3C018013, 0xA020C389, 0xA7A00064, 0xA7A00062, 0x10000014, 0xA7A00060,
+	0x8FAA0078, 0x3C018013, 0x8D4B0000, 0xAC2BC384, 0x914C0004, 0x3C018013,
+	0xA02CC388, 0x8D4D0008, 0x3C018013, 0xAC2DC38C, 0x914E0005, 0x3C018013,
+	0xA02EC389, 0x854F000C, 0xA7AF0064, 0x8558000E, 0xA7B80062, 0x85590010,
+	0xA7B90060, 0x12C00026, 0x00409025, 0x27B30064, 0x1240000C, 0x00008025,
+	0x02802025, 0x02A02825, 0x02203025, 0x0C033DFA, 0x02603825, 0x10400003,
+	0x26100001, 0x1000002E, 0x24020002, 0x1612FFF6, 0x26310080, 0x02E02025,
+	0x03C02825, 0x02203025, 0x0C033DFA, 0x27A70062, 0x10400003, 0x26310080,
+	0x10000023, 0x24020002, 0x02E02025, 0x03C02825, 0x02203025, 0x0C033DFA,
+	0x27A70060, 0x10400003, 0x8FA80058, 0x1000001A, 0x24020002, 0x26D6FFFF,
+	0x26310080, 0x00084840, 0x16C0FFDD, 0x02298821, 0x3C0B8013, 0x8FA30078,
+	0x8D6BC384, 0x3C0C8013, 0x3C0D8013, 0xAC6B0000, 0x918CC388, 0x3C0E8013,
+	0x00001025, 0xA06C0004, 0x8DADC38C, 0xAC6D0008, 0x91CEC389, 0xA06E0005,
+	0x87AF0064, 0xA46F000C, 0x87B80062, 0xA478000E, 0x87AA0060, 0xA46A0010,
+	0x8FBF003C, 0x8FB00018, 0x8FB1001C, 0x8FB20020, 0x8FB30024, 0x8FB40028,
+	0x8FB5002C, 0x8FB60030, 0x8FB70034, 0x8FBE0038, 0x03E00008, 0x27BD0068,
+	0x27BDFFC8, 0xAFB50028, 0xAFB40024, 0xAFB30020, 0xAFB10018, 0x00C08825,
+	0x00A09825, 0x27B40034, 0x27B50036, 0xAFBF002C, 0xAFB2001C, 0x00E09025,
+	0xAFB00014, 0x02A03025, 0x0C033E61, 0x02802825, 0x10400003, 0x87AF0034,
+	0x1000004B, 0x24020001, 0x864E0000, 0x24100001, 0x2A010040, 0x01CFC021,
+	0xA6580000, 0x86590000, 0x2412000F, 0x10200041, 0xA6390000, 0x02602025,
+	0x02802825, 0x0C033E61, 0x02A03025, 0x10400003, 0x87A80034, 0x1000003A,
+	0x24020001, 0x1500001E, 0x83A30036, 0x83A30036, 0x1472000F, 0x246AFFFF,
+	0x0460002F, 0xA3AA0036, 0x00105840, 0x022B6021, 0xA5800000, 0x83AF0036,
+	0x26100001, 0x00106E00, 0x25F8FFFF, 0xA3B80036, 0x05E1FFF7, 0x000D8603,
+	0x10000024, 0x2A010040, 0x2A010040, 0x10200023, 0x0010C840, 0x26100001,
+	0x00104E00, 0x00098603, 0x2A010040, 0x02394021, 0x1420FFF9, 0xA5000000,
+	0x1000001B, 0x00001025, 0x0003102A, 0x246CFFFF, 0x1040000C, 0xA3AC0036,
+	0x00106840, 0x022D7021, 0xA5C00000, 0x83B90036, 0x26100001, 0x00107E00,
+	0x0019102A, 0x2728FFFF, 0xA3A80036, 0x1440FFF6, 0x000F8603, 0x87A90034,
+	0x00105040, 0x26100001, 0x00106600, 0x022A5821, 0x000C8603, 0xA5690000,
+	0x2A010040, 0x5420FFC2, 0x02602025, 0x00001025, 0x8FBF002C, 0x8FB00014,
+	0x8FB10018, 0x8FB2001C, 0x8FB30020, 0x8FB40024, 0x8FB50028, 0x03E00008,
+	0x27BD0038, 0x27BDFFD8, 0xAFB00018, 0x00808025, 0xAFBF001C, 0xAFA5002C,
+	0xAFA60030, 0x24040010, 0x0C033EB0, 0xA7A00024, 0x97A90024, 0x8FAA002C,
+	0x00003025, 0x2408000F, 0x3407FFFF, 0x00067040, 0x020E7821, 0x95E40030,
+	0x0106C023, 0x03021807, 0x10E40005, 0x00C02825, 0x3079FFFF, 0x0099082A,
+	0x10200006, 0x3069FFFF, 0x24C60001, 0x30C500FF, 0x28A10010, 0x1420FFF1,
+	0x00A03025, 0x28A10010, 0x14200003, 0x3C028013, 0x10000028, 0x24020001,
+	0x02066021, 0x00067840, 0x918D0000, 0x020FC021, 0x97190010, 0x8E0C0050,
+	0x01A97021, 0x01D95823, 0x016C6821, 0x91A40000, 0x8FB80030, 0x2442C388,
+	0x00047903, 0xA30F0000, 0x90590000, 0x308E000F, 0x01C02025, 0x03255821,
+	0x256CFFF1, 0xA04C0000, 0x11C00011, 0xA5400000, 0x0C033EB0, 0xA3AE0026,
+	0x8FAA002C, 0x93A40026, 0x240F0001, 0xA5420000, 0x85450000, 0x248D001F,
+	0x01AFC004, 0x00B8082A, 0x10200005, 0x240EFFFF, 0x008EC804, 0x00B95821,
+	0x256C0001, 0xA54C0000, 0x00001025, 0x8FBF001C, 0x8FB00018, 0x27BD0028,
+	0x03E00008, 0x00000000, 0x3C088013, 0x2508C388, 0x91050000, 0xAFA40000,
+	0x308700FF, 0x000510C3, 0x304E00FF, 0x19C00029, 0x01C01025, 0x3C068013,
+	0x3C0D8013, 0x3C0A8013, 0x3C098013, 0x2529C384, 0x254AC389, 0x25ADC38C,
+	0x8CC6C380, 0x240C0001, 0x240B00FF, 0x8D240000, 0x91590000, 0x91050000,
+	0x00867821, 0x91E30000, 0x24980001, 0x13200006, 0xAD380000, 0x14600004,
+	0x03067021, 0x91C30000, 0x270F0001, 0xAD2F0000, 0x15630003, 0x00602025,
+	0x10000002, 0xA14C0000, 0xA1400000, 0x8DB80000, 0x2442FFFF, 0x0018CA00,
+	0xADB90000, 0x03247825, 0x305900FF, 0x24B8FFF8, 0x03201025, 0xADAF0000,
+	0x1F20FFE4, 0xA1180000, 0x330500FF, 0x3C0D8013, 0x25ADC38C, 0x8DAE0000,
+	0x00077823, 0x00A7C021, 0x00AE1804, 0x01E31806, 0xA1180000, 0x03E00008,
+	0x3062FFFF,
 };
 
-static const HleHook* activeHook;
+static const HleHook hooks[] = {
+	{0x693BA2AE, 0xB7F14E9F, 0x800013E4, ootYaz0Decompress12,
+	 sizeof(ootYaz0Decompress12) / sizeof(ootYaz0Decompress12[0]), 0},
+	{0x693BA2AE, 0xB7F14E9F, 0x800CF5C0, ootJpegDecode12,
+	 sizeof(ootJpegDecode12) / sizeof(ootJpegDecode12[0]), 0x8012C380},
+};
+
+static const HleHook* activeHooks[sizeof(hooks) / sizeof(hooks[0])];
+static unsigned int activeCount;
 
 static unsigned int waits;
 
 void rift64_hle_select(unsigned int crc1, unsigned int crc2)
 {
-	activeHook = NULL;
+	activeCount = 0;
 	waits = 0;
 	for (size_t i = 0; i < sizeof(hooks) / sizeof(hooks[0]); ++i)
 		if (hooks[i].crc1 == crc1 && hooks[i].crc2 == crc2)
-			activeHook = &hooks[i];
+			activeHooks[activeCount++] = &hooks[i];
 }
 
 // A KSEG0 or KSEG1 address as an RDRAM offset, or -1 for anything else
@@ -69,22 +144,26 @@ static long rdram_offset(unsigned int address)
 	return physical < RDRAM_BYTES ? (long)physical : -1;
 }
 
+static const HleHook* matching_hook(unsigned int pc)
+{
+	for (unsigned int i = 0; i < activeCount; ++i)
+	{
+		const HleHook* hook = activeHooks[i];
+		if (pc != hook->entry)
+			continue;
+		const long offset = rdram_offset(pc);
+		const unsigned int bytes = hook->words * 4;
+		// Both Wii memory and the guest's instruction bytes are big-endian.
+		if (offset >= 0 && bytes <= RDRAM_BYTES - offset &&
+		    memcmp(rdramb + offset, hook->code, bytes) == 0)
+			return hook;
+	}
+	return NULL;
+}
+
 int rift64_hle_hooked(unsigned int pc)
 {
-	if (!activeHook || pc != activeHook->entry)
-		return 0;
-	const long offset = rdram_offset(pc);
-	if (offset < 0 || offset + activeHook->words * 4 > RDRAM_BYTES)
-		return 0;
-	for (unsigned int i = 0; i < activeHook->words; ++i)
-	{
-		const unsigned char* word = rdramb + offset + i * 4;
-		const unsigned int value = ((unsigned int)word[0] << 24) | ((unsigned int)word[1] << 16) |
-		                           ((unsigned int)word[2] << 8) | word[3];
-		if (value != activeHook->code[i])
-			return 0;
-	}
-	return 1;
+	return matching_hook(pc) != NULL;
 }
 
 // The compressed stream, read from the ROM cache a window at a time.
@@ -119,7 +198,8 @@ static Yaz0Input yaz0Input;
 // RDRAM at `destination`. Returns false, having written nothing, when the
 // header or the bounds are wrong; a damaged stream found later stops the
 // decode and the game's own decoder then redoes it from the start.
-static bool yaz0_decompress(unsigned int romStart, unsigned int destination, unsigned int compressedSize)
+static bool yaz0_decompress(const HleHook* hook, unsigned int romStart,
+                            unsigned int destination, unsigned int compressedSize)
 {
 	const long out = rdram_offset(destination);
 	if (out < 0 || compressedSize < 16 || romStart >= (unsigned int)rom_length ||
@@ -142,8 +222,8 @@ static bool yaz0_decompress(unsigned int romStart, unsigned int destination, uns
 	if (size > RDRAM_BYTES - (unsigned int)out)
 		return false;
 	// Never write over the decompressor being replaced (the game would not).
-	const unsigned int entry = activeHook->entry & 0x1FFFFFFFu;
-	if ((unsigned int)out < entry + activeHook->words * 4 && entry < (unsigned int)out + size)
+	const unsigned int entry = hook->entry & 0x1FFFFFFFu;
+	if ((unsigned int)out < entry + hook->words * 4 && entry < (unsigned int)out + size)
 		return false;
 
 	unsigned char* const start = rdramb + out;
@@ -208,8 +288,11 @@ static bool yaz0_decompress(unsigned int romStart, unsigned int destination, uns
 
 unsigned int rift64_hle_call(unsigned int pc)
 {
-	if (!rift64_hle_hooked(pc) || dma_pi_transfer_pending())
+	const HleHook* hook = matching_hook(pc);
+	if (!hook || dma_pi_transfer_pending())
 		return 0;
+	if (hook->jpegGlobals)
+		return rift64_jpeg_call(hook->jpegGlobals, pc, hook->words * 4);
 	// DmaMgr passes cartridge offsets (without the PI's 0x10000000 base).
 	const unsigned int romStart = (unsigned int)reg[4];
 	const unsigned int destination = (unsigned int)reg[5];
@@ -240,7 +323,7 @@ unsigned int rift64_hle_call(unsigned int pc)
 #ifdef RIFT64_PROFILE
 	rift64_sample_stage = 1;  // the PC sampler in main/timers.c
 #endif
-	const bool decoded = yaz0_decompress(romStart, destination, compressedSize);
+	const bool decoded = yaz0_decompress(hook, romStart, destination, compressedSize);
 #ifdef RIFT64_PROFILE
 	rift64_sample_stage = 0;
 #endif

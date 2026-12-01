@@ -55,6 +55,7 @@ OBJ		=main/rom_gc.o \
 		main/rift64_gamedb_find.o \
 		main/rift64_game_profile.o \
 		main/rift64_hle.o \
+		main/rift64_jpeg.o \
 		riftwii/dolboot.o \
 		riftwii/dolfar.o \
 		main/main_gc-menu2.o \
