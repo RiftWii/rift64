@@ -196,7 +196,9 @@ unsigned int rift64_jpeg_call(unsigned int globalsAddress, unsigned int codeAddr
 
 	const unsigned int luma = decoder[4] == 0 ? 2 : 4;
 	const unsigned int blockBytes = (luma + 2) * JPEG_BLOCK_BYTES;
-	const unsigned int stride = blockBytes + (luma == 4 && decoder[5] == 1 ? JPEG_BLOCK_BYTES : 0);
+	// In that mode the game leaves 0x80 halfwords (two blocks) free after
+	// each MCU: it adds twice the 0x80 it keeps on the stack.
+	const unsigned int stride = blockBytes + (luma == 4 && decoder[5] == 1 ? 2 * JPEG_BLOCK_BYTES : 0);
 	const unsigned int outputSize = count ? (count - 1) * stride + blockBytes : 0;
 	uint8_t* output = guest_bytes(reg[5], outputSize, 2);
 	uint8_t* state = guest_bytes(get_word(stack + 0xD8), JPEG_STATE_BYTES, 4);
