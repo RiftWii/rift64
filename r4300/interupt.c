@@ -40,6 +40,7 @@
 #include "../main/guifuncs.h"
 #include "../main/savestates.h"
 #include "../gc_memory/memory.h"
+#include "../gc_memory/dma.h"
 
 static int SPECIAL_done = 0;
 int vi_field            = 0;
@@ -237,6 +238,12 @@ void remove_event(int type)
     aux = aux->next;
     queue_free(q);
     q = aux;
+    if (q != NULL && (q->count > Count || (Count - q->count) < 0x80000000)) {
+      next_interupt = q->count;
+    }
+    else {
+      next_interupt = 0;
+    }
     return;
   }
   while (aux->next != NULL && aux->next->type != type) {
@@ -261,6 +268,15 @@ void translate_event_queue(unsigned long base)
   }
   add_interupt_event_count(COMPARE_INT, Compare);
   add_interupt_event_count(SPECIAL_INT, 0);
+  // The adds above only update next_interupt when their event becomes the
+  // head. When Count is written while COMPARE_INT led the queue, the head is
+  // now an older event whose count was just rebased, so take its new count.
+  if (q != NULL && (q->count > Count || (Count - q->count) < 0x80000000)) {
+    next_interupt = q->count;
+  }
+  else {
+    next_interupt = 0;
+  }
 }
 
 // save the queue (for save states)
@@ -297,6 +313,9 @@ void load_eventqueue_infos(char *buf)
 
 void init_interupt()
 {
+#ifdef RIFT64
+  dma_pi_cancel();
+#endif
   SPECIAL_done = 1;
   next_vi = next_interupt = 5000;
   vi_register.vi_delay = next_vi;
@@ -440,14 +459,26 @@ void gen_interupt()
       }
     break;
   
-    case PI_INT:
+    case PI_INT: {
       remove_interupt_event();
+#ifdef RIFT64
+      const enum PiDmaResult result = dma_pi_finish(false);
+      if (result == PI_DMA_PENDING) {
+        // Yield to other guest interrupts and poll again in about 0.17 ms
+        // of N64 time. The worker never touches the guest event queue.
+        add_interupt_event(PI_INT, 0x2000);
+        return;
+      }
+      if (result == PI_DMA_FAILED)
+        return;
+#endif
       MI_register.mi_intr_reg |= 0x10;
       pi_register.read_pi_status_reg &= ~3;
       if(!chk_status(1)) {
         return;
       }
     break;
+    }
   
     case AI_INT:
       if (ai_register.ai_status & 0x80000000) { // full

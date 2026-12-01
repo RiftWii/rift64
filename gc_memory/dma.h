@@ -32,6 +32,12 @@
 
 void dma_pi_write();
 void dma_pi_read();
+#ifdef RIFT64
+#include <stdbool.h>
+enum PiDmaResult { PI_DMA_PENDING, PI_DMA_COMPLETE, PI_DMA_FAILED };
+enum PiDmaResult dma_pi_finish(bool wait);
+bool dma_pi_cancel(void);
+#endif
 void dma_si_write();
 void dma_si_read();
 void dma_sp_write();

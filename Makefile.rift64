@@ -37,7 +37,14 @@ PROFILE_MODE = 1
 else
 PROFILE_MODE = 0
 endif
-PROFILE_STAMP = main/.rift64-profile-$(PROFILE_MODE).o
+# Synthetic storage latency for profile builds in Felk.
+ifdef RIFT64_TEST_ROM_DELAY_US
+ifneq ($(RIFT64_PROFILE),1)
+$(error RIFT64_TEST_ROM_DELAY_US requires RIFT64_PROFILE=1)
+endif
+RIFT64_INCLUDE += -DRIFT64_TEST_ROM_DELAY_US=$(RIFT64_TEST_ROM_DELAY_US)
+endif
+PROFILE_STAMP = main/.rift64-profile-$(PROFILE_MODE)-$(or $(RIFT64_TEST_ROM_DELAY_US),0).o
 
 OBJ		=main/rom_gc.o \
 		riftwii/rift64_return.o \
@@ -320,7 +327,7 @@ glN64_GX/F3DCBFD.o:		glN64_GX/F3DCBFD.cpp
 
 # Switching the profiling flag must recompile the instrumented units.
 $(PROFILE_STAMP):
-	rm -f main/.rift64-profile-0.o main/.rift64-profile-1.o
+	rm -f main/.rift64-profile-*.o
 	touch $@
 
 main/timers.o main/ROM-Cache-MEM2.o gc_memory/dma.o menu/MainFrame.o \

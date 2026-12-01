@@ -100,7 +100,11 @@
 #define GCAD_MEM2_SIZE   (8*KB)
 #define GCAD_MEM2_OFFSET MEM2_RECOMP_END
 #define GCAD_MEM2_LO     (MEM2_LO + GCAD_MEM2_OFFSET)
-#define MEM2_USED_SIZE   (GCAD_MEM2_OFFSET + GCAD_MEM2_SIZE)
+// A worker fills up to four ROM pages here before the emulator publishes them.
+#define ROM_IO_SIZE     (256*KB)
+#define ROM_IO_OFFSET   (GCAD_MEM2_OFFSET + GCAD_MEM2_SIZE)
+#define ROM_IO_LO       (MEM2_LO + ROM_IO_OFFSET)
+#define MEM2_USED_SIZE  (ROM_IO_OFFSET + ROM_IO_SIZE)
 #else
 #define MEM2_USED_SIZE MEM2_RECOMP_END
 #endif

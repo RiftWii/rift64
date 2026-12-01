@@ -35,6 +35,7 @@
 //#define PRINT printf
 #endif
 
+#include <stdbool.h>
 #include <stdio.h>
 #include <malloc.h>
 #include "dma.h"
@@ -137,10 +138,45 @@ static void invalidate_pi_code(u32 start, u32 length)
 	RIFT_PROFILE_END(RIFT_PI_INVALIDATE, invalidateStart);
 }
 
+#ifdef RIFT64
+static struct
+{
+	bool pending;
+	bool boot;
+	u32 dram;
+	u32 offset;
+	u32 length;
+} pendingPi;
+
+static bool reject_pi_dma_while_busy(void)
+{
+	if (!pendingPi.pending)
+		return false;
+	// Length writes during a pending transfer signal an error. The running
+	// transfer keeps the addresses and length it latched when it started.
+	pi_register.read_pi_status_reg |= 4;
+	return true;
+}
+
+bool dma_pi_cancel(void)
+{
+	if (!pendingPi.pending)
+		return false;
+	pendingPi.pending = false;
+	ROMCache_cancel_dma();
+	return true;
+}
+#endif
+
 void dma_pi_read()
 {
    unsigned long longueur;
    int i;
+
+#ifdef RIFT64
+   if (reject_pi_dma_while_busy())
+      return;
+#endif
 
    if (pi_register.pi_cart_addr_reg < 0x10000000)
      {
@@ -240,10 +276,58 @@ static bool rom_uses_unaligned_pi_reads(void)
 }
 #endif
 
+static void complete_pi_rom_read(u32 dram, u32 length, bool boot)
+{
+   if (!interpcore)
+      invalidate_pi_code(dram, length);
+
+   // The IPL's DMA of the ROM entry point is when the CIC sets RDRAM size.
+   if (boot)
+     {
+	switch(CIC_Chip)
+	  {
+	   case 1:
+	   case 2:
+	   case 3:
+	   case 6:
+	   case 7:
+	     rdram[0x318/4] = MEMMASK + 1;
+	     break;
+	   case 5:
+	     rdram[0x3F0/4] = MEMMASK + 1;
+	     break;
+	  }
+     }
+}
+
+#ifdef RIFT64
+enum PiDmaResult dma_pi_finish(bool wait)
+{
+   if (!pendingPi.pending)
+      return PI_DMA_COMPLETE;
+   bool read;
+   if (!ROMCache_finish_dma(rdramb + pendingPi.dram, pendingPi.offset, pendingPi.length, wait, &read))
+      return PI_DMA_PENDING;
+   pendingPi.pending = false;
+   if (!read)
+     {
+	pi_register.read_pi_status_reg = (pi_register.read_pi_status_reg & ~3) | 4;
+	return PI_DMA_FAILED;
+     }
+   complete_pi_rom_read(pendingPi.dram, pendingPi.length, pendingPi.boot);
+   return PI_DMA_COMPLETE;
+}
+#endif
+
 void dma_pi_write()
 {
    unsigned long longueur;
    int i;
+
+#ifdef RIFT64
+   if (reject_pi_dma_while_busy())
+      return;
+#endif
 
    if (pi_register.pi_cart_addr_reg < 0x10000000)
      {
@@ -310,39 +394,22 @@ void dma_pi_write()
 	return;
      }
 
-   ROMCache_read(rdramb + pi_register.pi_dram_addr_reg, i, longueur);
-
-   if (!interpcore)
-      invalidate_pi_code(pi_register.pi_dram_addr_reg, longueur);
-
-   // Set the RDRAM memory size when copying main ROM code
-   // (This is just a convenient way to run this code once at the beginning)
-   if (pi_register.pi_cart_addr_reg == 0x10001000)
+   const u32 dram = pi_register.pi_dram_addr_reg;
+   const bool boot = pi_register.pi_cart_addr_reg == 0x10001000;
+#ifdef RIFT64
+   if (!(pi_register.read_pi_status_reg & 3) && ROMCache_begin_dma(i, longueur))
      {
-	switch(CIC_Chip)
-	  {
-	   case 1:
-	   case 2:
-	   case 3:
-	   case 6:
-	   case 7:
-#ifdef USE_EXPANSION
-	     rdram[0x318/4] = 0x800000;
-#else
-	     rdram[0x318/4] = 0x400000;
+	pendingPi.pending = true;
+	pendingPi.dram = dram;
+	pendingPi.offset = i;
+	pendingPi.length = longueur;
+	pendingPi.boot = boot;
+     }
+   else
 #endif
-	     break;
-	   case 5:
-#ifdef USE_EXPANSION
-	     rdram[0x3F0/4] = 0x800000;
-#else
-	     rdram[0x3F0/4] = 0x400000;
-#endif
-	     break;
-	  }
-	  /* DK64 Fix */
-	/*if(strncmp(ROM_HEADER->nom, "DONKEY KONG 64", 14) == 0)
-		rdram[0x2FE1C0/4] = 0xAD170014;*/
+     {
+	ROMCache_read(rdramb + dram, i, longueur);
+	complete_pi_rom_read(dram, longueur, boot);
      }
 
    pi_register.read_pi_status_reg |= 3;

@@ -2632,6 +2632,23 @@ void read_pid()
      *readpi[*address_low/4+1];
 }
 
+#ifdef RIFT64
+static void write_pi_status(u32 commands)
+{
+   if (commands & 1)
+     {
+	if (dma_pi_cancel())
+	  {
+	     remove_event(PI_INT);
+	     pi_register.read_pi_status_reg &= ~3;
+	  }
+	pi_register.read_pi_status_reg &= ~4;
+     }
+   if (commands & 2) MI_register.mi_intr_reg &= 0xFFFFFFEF;
+   check_interupt();
+}
+#endif
+
 void write_pi()
 {
    switch(*address_low)
@@ -2647,8 +2664,12 @@ void write_pi()
 	return;
 	break;
       case 0x10:
+#ifdef RIFT64
+	write_pi_status(word);
+#else
 	if (word & 2) MI_register.mi_intr_reg &= 0xFFFFFFEF;
 	check_interupt();
+#endif
 	return;
 	break;
       case 0x14:
@@ -2692,8 +2713,12 @@ void write_pib()
       case 0x11:
       case 0x12:
       case 0x13:
+#ifdef RIFT64
+	if (*address_low == 0x13) write_pi_status(byte);
+#else
 	if (word) MI_register.mi_intr_reg &= 0xFFFFFFEF;
 	check_interupt();
+#endif
 	return;
 	break;
       case 0x14:
@@ -2747,8 +2772,12 @@ void write_pih()
 	break;
       case 0x10:
       case 0x12:
+#ifdef RIFT64
+	if (*address_low == 0x12) write_pi_status(hword);
+#else
 	if (word) MI_register.mi_intr_reg &= 0xFFFFFFEF;
 	check_interupt();
+#endif
 	return;
 	break;
       case 0x16:
@@ -2790,8 +2819,12 @@ void write_pid()
 	return;
 	break;
       case 0x10:
+#ifdef RIFT64
+	write_pi_status(dword >> 32);
+#else
 	if (word) MI_register.mi_intr_reg &= 0xFFFFFFEF;
 	check_interupt();
+#endif
 	*readpi[*address_low/4+1] = dword & 0xFF;
 	return;
 	break;

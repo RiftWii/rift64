@@ -25,16 +25,22 @@
 #include <limits.h>
 #include <stdio.h>
 #include <string.h>
+#ifdef RIFT64_TEST_ROM_DELAY_US
+#include <unistd.h>
+#endif
 #include <ogc/system.h>
 #include <ogc/video.h>
 #include <ogc/lwp_watchdog.h>
 #include "../gc_memory/MEM2.h"
+#include "../gc_memory/dma.h"
 #include "ROM-Cache.h"
 #include "rift64_profile.h"
 #include "rom.h"
 #include "gczip.h"
 #include "wii_vm.h"
 #ifdef RIFT64
+#include <ogc/lwp.h>
+#include <ogc/semaphore.h>
 #include "../fileBrowser/fileBrowser-libfat.h"
 #include "../fileBrowser/fileBrowser-DVD.h"
 #endif
@@ -52,6 +58,7 @@ static bool ROMUsesVM;
 #define ROM_PAGE_SIZE (64 * KB)
 #define ROM_PAGE_COUNT (ROMCACHE_SIZE / ROM_PAGE_SIZE)
 #define ROM_PAGE_DIRECTORY_SIZE (INT_MAX / ROM_PAGE_SIZE + 1)
+#define ROM_IO_PAGES (ROM_IO_SIZE / ROM_PAGE_SIZE)
 
 #define ROM_CURSOR_COUNT 4
 static struct
@@ -70,8 +77,8 @@ static bool streamReadFailed;
 
 // Read-ahead (ROMCache_prefetch). Pages that follow a demanded read wait in
 // a small ring; when it is empty, never-used slots are filled with the
-// pages after the last read. It has its own handle so the demand cursors
-// keep their positions (a backward seek walks the FAT chain from the start).
+// pages after the last read. The worker uses its own file handle so direct
+// cartridge reads can keep independent seek positions.
 #define ROM_HINT_COUNT 16
 #define ROM_HINT_PAGES 4
 static u32 ROMHints[ROM_HINT_COUNT];
@@ -81,7 +88,51 @@ static u32 ROMUnusedSlots;
 static FILE* ROMPrefetchFile;
 static u32 ROMPrefetchOffset;
 static u64 ROMPageReadTicks;
+
+// Semaphore hand-offs give the worker sole access to the request and staging
+// buffer during I/O. Only the emulator thread touches the cache and RDRAM.
+static lwp_t ROMWorker = LWP_THREAD_NULL;
+static sem_t ROMWorkReady, ROMWorkDone;
+static bool ROMWorkerQuit, ROMWorkerPending, ROMWorkerDemand, ROMWorkerRead;
+// The demand read in flight belonged to a PI transfer that was cancelled.
+static bool ROMWorkerCancelled;
+static bool ROMPrefetchEnabled;
+static u32 ROMWorkerPage, ROMWorkerPages;
+static u64 ROMWorkerTicks;
+
+// Keep every source page resident until the transfer can be copied as a unit.
+// A PI transfer fits in RDRAM, so the pinned range is smaller than the cache.
+static u32 ROMDmaFirstPage, ROMDmaEndPage, ROMDmaNextPage;
+static bool ROMDmaFailed;
 extern int stop;
+
+static void simulate_sd_latency(u32 length)
+{
+#ifdef RIFT64_TEST_ROM_DELAY_US
+	const u32 delay = (u64)RIFT64_TEST_ROM_DELAY_US * length / (4 * ROM_PAGE_SIZE);
+	if (delay)
+		usleep(delay);
+#else
+	(void)length;
+#endif
+}
+
+static u32 rom_page_length(u32 page, u32 pages)
+{
+	const u32 remaining = (u32)rom_length - page * ROM_PAGE_SIZE;
+	const u32 capacity = pages * ROM_PAGE_SIZE;
+	return remaining < capacity ? remaining : capacity;
+}
+
+static bool read_file_at(FILE* stream, u32* offset, u32 start, void* destination, u32 length)
+{
+	clearerr(stream);
+	const bool read = (*offset == start || fseek(stream, start, SEEK_SET) == 0) &&
+	                  fread(destination, 1, length, stream) == length;
+	*offset = read ? start + length : UINT32_MAX;
+	simulate_sd_latency(length);
+	return read;
+}
 
 bool ROMCache_take_read_error(void)
 {
@@ -106,16 +157,8 @@ static bool read_rom_stream(u32 start, void* destination, u32 length)
 	}
 
 	const u32 index = closest == ROM_CURSOR_COUNT ? rewind : closest;
-	FILE* stream = ROMCursors[index].file;
-	clearerr(stream);
-	if ((ROMCursors[index].offset != start && fseek(stream, start, SEEK_SET) != 0) ||
-	    fread(destination, 1, length, stream) != length)
-	{
-		ROMCursors[index].offset = UINT32_MAX;
-		return false;
-	}
-	ROMCursors[index].offset = start + length;
-	return true;
+	return read_file_at(ROMCursors[index].file, &ROMCursors[index].offset,
+	                    start, destination, length);
 }
 
 static void queue_hint(u32 page)
@@ -132,6 +175,21 @@ static void queue_hint(u32 page)
 	++ROMHintCount;
 }
 
+static void hint_after_read(u32 nextPage)
+{
+	for (u32 i = 0; i < ROM_HINT_PAGES; ++i)
+		queue_hint(nextPage + i);
+	ROMSweepPage = nextPage;
+}
+
+static u32 missing_pages(u32 page, u32 endPage)
+{
+	u32 pages = 1;
+	while (pages < ROM_IO_PAGES && page + pages < endPage && !ROMPageDirectory[page + pages])
+		++pages;
+	return pages;
+}
+
 // Returns the first slot of the least recently used run of `pages` slots.
 static u32 choose_victim(u32 pages)
 {
@@ -141,6 +199,13 @@ static u32 choose_victim(u32 pages)
 	u64 oldest = UINT64_MAX;
 	for (u32 slot = 0; slot + pages <= ROM_PAGE_COUNT; )
 	{
+		// While a DMA pins pages, the caller asks for one slot at a time.
+		if (ROMPages[slot].used && ROMPages[slot].page >= ROMDmaFirstPage &&
+		    ROMPages[slot].page < ROMDmaEndPage)
+		{
+			++slot;
+			continue;
+		}
 		u32 newest = slot;
 		for (u32 next = slot + 1; next < slot + pages; ++next)
 		{
@@ -160,45 +225,39 @@ static u32 choose_victim(u32 pages)
 	return victim;
 }
 
+static void evict_page(u32 slot)
+{
+	if (ROMPages[slot].used)
+		ROMPageDirectory[ROMPages[slot].page] = 0;
+	else if (ROMUnusedSlots)
+		--ROMUnusedSlots;
+	ROMPages[slot].used = 0;
+}
+
+static void publish_page(u32 page, u32 slot, bool speculative)
+{
+	ROMPages[slot].page = page;
+	ROMPages[slot].used = speculative ? 1 : ++ROMPageClock;
+	ROMPageDirectory[page] = slot + 1;
+}
+
 // Reads `pages` pages starting at `page` into the slots from `victim`.
 static bool load_pages(u32 page, u32 pages, u32 victim, FILE* prefetch)
 {
 	const u32 start = page * ROM_PAGE_SIZE;
-	const u32 remaining = (u32)rom_length - start;
-	const u32 capacity = pages * ROM_PAGE_SIZE;
-	const u32 length = remaining < capacity ? remaining : capacity;
+	const u32 length = rom_page_length(page, pages);
 	char* destination = ROMCache + victim * ROM_PAGE_SIZE;
 	for (u32 i = 0; i < pages; ++i)
-	{
-		if (ROMPages[victim + i].used)
-			ROMPageDirectory[ROMPages[victim + i].page] = 0;
-		else if (ROMUnusedSlots)
-			--ROMUnusedSlots;
-		ROMPages[victim + i].used = 0;
-	}
+		evict_page(victim + i);
 
-	bool read;
-	if (prefetch)
-	{
-		clearerr(prefetch);
-		read = (ROMPrefetchOffset == start || fseek(prefetch, start, SEEK_SET) == 0) &&
-		       fread(destination, 1, length, prefetch) == length;
-		ROMPrefetchOffset = read ? start + length : UINT32_MAX;
-	}
-	else
-	{
-		read = read_rom_stream(start, destination, length);
-	}
+	const bool read = prefetch ? read_file_at(prefetch, &ROMPrefetchOffset, start, destination, length) :
+	                             read_rom_stream(start, destination, length);
 	if (!read)
 		return false;
 	byte_swap(destination, length);
 
 	for (u32 i = 0; i < pages; ++i)
-	{
-		ROMPages[victim + i].page = page + i;
-		ROMPages[victim + i].used = ++ROMPageClock;
-		ROMPageDirectory[page + i] = victim + i + 1;
-	}
+		publish_page(page + i, victim + i, false);
 	return true;
 }
 
@@ -215,10 +274,8 @@ static char* rom_page(u32 offset, u32 end)
 	}
 
 	RIFT_PROFILE_BEGIN(missStart);
-	u32 pages = 1;
-	while (pages < 4 && (page + pages) * ROM_PAGE_SIZE < end &&
-	       !ROMPageDirectory[page + pages])
-		++pages;
+	const u32 endPage = (end - 1) / ROM_PAGE_SIZE + 1;
+	const u32 pages = ROMDmaEndPage ? 1 : missing_pages(page, endPage);
 
 	const u32 victim = choose_victim(pages);
 	const bool loaded = load_pages(page, pages, victim, NULL);
@@ -227,9 +284,7 @@ static char* rom_page(u32 offset, u32 end)
 		return NULL;
 
 	// Games read files front to back: queue what follows for idle time.
-	for (u32 i = 0; i < ROM_HINT_PAGES; ++i)
-		queue_hint(page + pages + i);
-	ROMSweepPage = page + pages;
+	hint_after_read(page + pages);
 	return ROMCache + victim * ROM_PAGE_SIZE;
 }
 
@@ -264,8 +319,220 @@ static bool next_prefetch_page(u32* page)
 	return false;
 }
 
+static void* rom_worker(void* unused)
+{
+	(void)unused;
+	for (;;)
+	{
+		LWP_SemWait(ROMWorkReady);
+		if (ROMWorkerQuit)
+			return NULL;
+
+		const u64 start = gettime();
+		const u32 length = rom_page_length(ROMWorkerPage, ROMWorkerPages);
+		ROMWorkerRead = read_file_at(ROMPrefetchFile, &ROMPrefetchOffset,
+		                             ROMWorkerPage * ROM_PAGE_SIZE, ROM_IO_LO, length);
+		if (ROMWorkerRead)
+			byte_swap(ROM_IO_LO, length);
+		ROMWorkerTicks = gettime() - start;
+		LWP_SemPost(ROMWorkDone);
+	}
+}
+
+static void start_worker(void)
+{
+	if (LWP_SemInit(&ROMWorkReady, 0, 1) != 0)
+		return;
+	if (LWP_SemInit(&ROMWorkDone, 0, 1) == 0)
+	{
+		ROMWorkerQuit = false;
+		// Run promptly even when the guest is polling PI status. IOS sleeps
+		// this thread while the SD controller works, letting the guest run.
+		if (LWP_CreateThread(&ROMWorker, rom_worker, NULL, NULL, 0, LWP_PRIO_NORMAL + 1) == 0)
+			return;
+		ROMWorker = LWP_THREAD_NULL;
+		LWP_SemDestroy(ROMWorkDone);
+	}
+	LWP_SemDestroy(ROMWorkReady);
+}
+
+static void stop_worker(void)
+{
+	if (ROMWorker == LWP_THREAD_NULL)
+		return;
+	if (ROMWorkerPending)
+		LWP_SemWait(ROMWorkDone);
+	ROMWorkerQuit = true;
+	LWP_SemPost(ROMWorkReady);
+	LWP_JoinThread(ROMWorker, NULL);
+	LWP_SemDestroy(ROMWorkDone);
+	LWP_SemDestroy(ROMWorkReady);
+	ROMWorker = LWP_THREAD_NULL;
+	ROMWorkerPending = false;
+}
+
+static void request_pages(u32 page, u32 pages, bool demand)
+{
+	ROMWorkerPage = page;
+	ROMWorkerPages = pages;
+	ROMWorkerPending = true;
+	ROMWorkerDemand = demand;
+	ROMWorkerCancelled = false;
+	LWP_SemPost(ROMWorkReady);
+}
+
+static void publish_worker_pages(void)
+{
+	ROMWorkerPending = false;
+	if (!ROMWorkerRead)
+	{
+		if (ROMWorkerDemand)
+			ROMDmaFailed = true;
+		else if (!ROMWorkerCancelled)
+			ROMPrefetchEnabled = false;
+		return;
+	}
+
+	for (u32 i = 0; i < ROMWorkerPages; ++i)
+	{
+		const u32 page = ROMWorkerPage + i;
+		if (ROMPageDirectory[page])
+			continue; // A direct cartridge read may have loaded it already.
+		const bool speculative = !ROMWorkerDemand && !ROMUnusedSlots;
+		const u32 slot = choose_victim(1);
+		evict_page(slot);
+		memcpy(ROMCache + slot * ROM_PAGE_SIZE, ROM_IO_LO + i * ROM_PAGE_SIZE,
+		       rom_page_length(page, 1));
+		publish_page(page, slot, speculative);
+	}
+
+	if (ROMWorkerDemand)
+		hint_after_read(ROMWorkerPage + ROMWorkerPages);
+	else if (!ROMWorkerCancelled)
+	{
+		ROMPageReadTicks = (ROMPageReadTicks * 3 + ROMWorkerTicks) / 4;
+		RIFT_PROFILE_COUNT(RIFT_ROM_PREFETCH);
+	}
+}
+
+static bool collect_worker(bool wait)
+{
+	if (!ROMWorkerPending)
+		return true;
+	const s32 result = wait ? LWP_SemWait(ROMWorkDone) : LWP_SemTryWait(ROMWorkDone);
+	if (result != 0)
+		return false;
+	publish_worker_pages();
+	return true;
+}
+
+static bool advance_dma(bool wait)
+{
+	while (collect_worker(wait))
+	{
+		if (ROMDmaFailed)
+			return true;
+		while (ROMDmaNextPage < ROMDmaEndPage && ROMPageDirectory[ROMDmaNextPage])
+			++ROMDmaNextPage;
+		if (ROMDmaNextPage == ROMDmaEndPage)
+			return true;
+		const u32 pages = missing_pages(ROMDmaNextPage, ROMDmaEndPage);
+		request_pages(ROMDmaNextPage, pages, true);
+	}
+	return false;
+}
+
+bool ROMCache_begin_dma(u32 offset, u32 length)
+{
+	if (ROMWorker == LWP_THREAD_NULL || !length)
+		return false;
+
+	const u32 firstPage = offset / ROM_PAGE_SIZE;
+	const u32 endPage = (offset + length - 1) / ROM_PAGE_SIZE + 1;
+	u32 page = firstPage;
+	while (page < endPage && ROMPageDirectory[page])
+		++page;
+	if (page == endPage)
+		return false;
+
+	ROMDmaFirstPage = firstPage;
+	ROMDmaEndPage = endPage;
+	ROMDmaNextPage = page;
+	ROMDmaFailed = false;
+	advance_dma(false);
+	return true;
+}
+
+void ROMCache_cancel_dma(void)
+{
+	ROMDmaEndPage = 0;
+	// The worker may still finish the read. Its result now belongs to the
+	// cache alone, even if a different PI transfer starts before it returns;
+	// it is not a read-ahead, so it neither times nor disables read-ahead.
+	if (ROMWorkerPending && ROMWorkerDemand)
+		ROMWorkerCancelled = true;
+	ROMWorkerDemand = false;
+}
+
+static void report_stream_read_error(void)
+{
+	streamReadFailed = true;
+	stop = 1;
+}
+
+bool ROMCache_finish_dma(u8* destination, u32 offset, u32 length, bool wait, bool* read)
+{
+	if (!advance_dma(wait))
+		return false;
+	*read = !ROMDmaFailed;
+	if (ROMDmaFailed)
+		report_stream_read_error();
+	else
+		ROMCache_read(destination, offset, length);
+	ROMDmaEndPage = 0;
+	return true;
+}
+
+static void prefetch_in_background(u64 deadline)
+{
+	if (ROMDmaEndPage)
+		return;
+	const u64 spare = millisecs_to_ticks(1);
+	for (;;)
+	{
+		const u64 now = gettime();
+		if (now >= deadline || deadline - now <= spare)
+			return;
+		if (!collect_worker(false))
+		{
+			// The limiter can sleep while a read is underway. A long SD read
+			// is left running when the guest's next VI is due.
+			const u64 usecs = ticks_to_microsecs(deadline - now - spare);
+			const struct timespec timeout = {
+				.tv_sec = usecs / 1000000,
+				.tv_nsec = (usecs % 1000000) * 1000
+			};
+			if (LWP_SemTimedWait(ROMWorkDone, &timeout) != 0)
+				return;
+			publish_worker_pages();
+			continue;
+		}
+		if (!ROMPrefetchEnabled || deadline - now < ROMPageReadTicks + spare)
+			return;
+		u32 page;
+		if (!next_prefetch_page(&page))
+			return;
+		request_pages(page, 1, false);
+	}
+}
+
 void ROMCache_prefetch(u64 deadline)
 {
+	if (ROMWorker != LWP_THREAD_NULL)
+	{
+		prefetch_in_background(deadline);
+		return;
+	}
 	if (!ROMPrefetchFile)
 		return;
 	// Start a page only while an average read and a millisecond to spare
@@ -300,11 +567,6 @@ void ROMCache_prefetch(u64 deadline)
 	}
 }
 
-static void report_stream_read_error(void)
-{
-	streamReadFailed = true;
-	stop = 1;
-}
 #endif
 
 void ROMCache_init(fileBrowser_file* file)
@@ -357,6 +619,11 @@ void ROMCache_init(fileBrowser_file* file)
 void ROMCache_deinit()
 {
 #ifdef RIFT64
+	stop_worker();
+	// The PI side's pending transfer goes with the cache's (dma_pi_cancel
+	// calls ROMCache_cancel_dma), so the next ROM starts with PI idle.
+	if (!dma_pi_cancel())
+		ROMCache_cancel_dma();
 	for (u32 i = 0; i < ROM_CURSOR_COUNT && ROMCursors[i].file; ++i)
 	{
 		fclose(ROMCursors[i].file);
@@ -411,8 +678,7 @@ void ROMCache_read(u8* ram_dest, u32 rom_offset, u32 length)
 
 	if (ROMCursors[0].file)
 	{
-		// The emulator executes PI transfers synchronously. The next lookup
-		// starts after the current page's bytes have reached RDRAM.
+		// Copy each page before fetching another one that could evict it.
 		while (length)
 		{
 			const char* page = rom_page(rom_offset, rom_offset + length);
@@ -584,6 +850,8 @@ static int open_rom_stream(fileBrowser_file* file, u32 magic)
 	{
 		setvbuf(ROMPrefetchFile, NULL, _IONBF, 0);
 		ROMPrefetchOffset = 0;
+		ROMPrefetchEnabled = true;
+		start_worker();
 	}
 	return rom_page(0, 1) ? 0 : ROM_CACHE_ERROR_READ;
 }

@@ -39,6 +39,7 @@
 #include "guifuncs.h"
 #include "rom.h"
 #include "../gc_memory/memory.h"
+#include "../gc_memory/dma.h"
 #include "../gc_memory/flashram.h"
 #include "../r4300/macros.h"
 #include "../r4300/r4300.h"
@@ -85,6 +86,13 @@ int savestates_exists(int mode)
 
 void savestates_save()
 { 
+#ifdef RIFT64
+  // Keep the queued PI event and serialize its data in RDRAM, as before.
+  if (dma_pi_finish(true) == PI_DMA_FAILED) {
+    remove_event(PI_INT);
+    return;
+  }
+#endif
   gzFile f;
 	char *filename, buf[1024];
   int len, i;
@@ -187,6 +195,9 @@ void savestates_load()
   else {
     pauseAudio();
   }
+#ifdef RIFT64
+  dma_pi_cancel(); // The state's event queue and RDRAM replace this transfer.
+#endif
   gzread(f, &rdram_register, sizeof(RDRAM_register));
 	gzread(f, &MI_register, sizeof(mips_register));
 	gzread(f, &pi_register, sizeof(PI_register));
