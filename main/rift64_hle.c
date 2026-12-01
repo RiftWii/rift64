@@ -166,33 +166,82 @@ int rift64_hle_hooked(unsigned int pc)
 	return matching_hook(pc) != NULL;
 }
 
-// The compressed stream, read from the ROM cache a window at a time.
-typedef struct {
-	unsigned int romNext;   // next ROM offset to fetch
-	unsigned int romLeft;   // compressed bytes not fetched yet
-	unsigned int at, end;   // read position and fill level of `window`
-	unsigned char window[16 * 1024];
-} Yaz0Input;
-
-static bool yaz0_byte(Yaz0Input* input, unsigned char* value)
+// Only the header and groups near a cache boundary need a copy.
+static bool yaz0_read_cached(unsigned char* write, unsigned int offset, unsigned int length)
 {
-	if (input->at == input->end)
+	while (length)
 	{
-		if (!input->romLeft)
+		unsigned int available;
+		const unsigned char* bytes = ROMCache_cached_span(offset, length, &available);
+		if (!bytes)
 			return false;
-		const unsigned int count = input->romLeft < sizeof(input->window) ?
-		                           input->romLeft : (unsigned int)sizeof(input->window);
-		ROMCache_read(input->window, input->romNext, count);
-		input->romNext += count;
-		input->romLeft -= count;
-		input->at = 0;
-		input->end = count;
+		memcpy(write, bytes, available);
+		write += available;
+		offset += available;
+		length -= available;
 	}
-	*value = input->window[input->at++];
 	return true;
 }
 
-static Yaz0Input yaz0Input;
+// One flag byte followed by up to eight 3-byte tokens. With that entire
+// window in the span, the hot loop needs no per-token input checks.
+#define YAZ0_GROUP_BYTES (1 + 8 * 3)
+
+static inline const unsigned char* yaz0_group(const unsigned char* read, const unsigned char* readEnd,
+                                             unsigned char** output, const unsigned char* finish)
+{
+	const unsigned int flags = *read++;
+	unsigned char* write = *output;
+	for (unsigned int mask = 0x80; mask && write < finish; mask >>= 1)
+	{
+		if (flags & mask)
+		{
+			if (readEnd && read == readEnd)
+				goto invalid;
+			*write++ = *read++;
+			continue;
+		}
+
+		if (readEnd && readEnd - read < 2)
+			goto invalid;
+		const unsigned int distance = (((unsigned int)(read[0] & 0x0F) << 8) | read[1]) + 1;
+		unsigned int length = read[0] >> 4;
+		read += 2;
+		if (length)
+			length += 2;
+		else
+		{
+			if (readEnd && read == readEnd)
+				goto invalid;
+			length = (unsigned int)*read++ + 0x12;
+		}
+		// The game copies from RDRAM before its output too; stay inside it.
+		if (distance > (unsigned int)(write - rdramb) || length > (unsigned int)(finish - write))
+			goto invalid;
+		const unsigned char* from = write - distance;
+		if (distance == 1 && length >= 8)
+		{
+			memset(write, *from, length);
+			write += length;
+		}
+		else if (distance >= length && length >= 16)
+		{
+			memcpy(write, from, length);
+			write += length;
+		}
+		else
+		{
+			while (length--)
+				*write++ = *from++;  // byte by byte: the copy may overlap itself
+		}
+	}
+	*output = write;
+	return read;
+
+invalid:
+	*output = write;
+	return NULL;
+}
 
 // Decodes the Yaz0 file at `romStart` (at most `compressedSize` bytes) into
 // RDRAM at `destination`. Returns false, having written nothing, when the
@@ -206,16 +255,8 @@ static bool yaz0_decompress(const HleHook* hook, unsigned int romStart,
 	    compressedSize > (unsigned int)rom_length - romStart)
 		return false;
 
-	Yaz0Input* input = &yaz0Input;
-	input->romNext = romStart;
-	input->romLeft = compressedSize;
-	input->at = input->end = 0;
-
 	unsigned char header[16];
-	for (int i = 0; i < 16; ++i)
-		if (!yaz0_byte(input, &header[i]))
-			return false;
-	if (memcmp(header, "Yaz0", 4) != 0)
+	if (!yaz0_read_cached(header, romStart, sizeof(header)) || memcmp(header, "Yaz0", 4) != 0)
 		return false;
 	const unsigned int size = ((unsigned int)header[4] << 24) | ((unsigned int)header[5] << 16) |
 	                          ((unsigned int)header[6] << 8) | header[7];
@@ -229,48 +270,37 @@ static bool yaz0_decompress(const HleHook* hook, unsigned int romStart,
 	unsigned char* const start = rdramb + out;
 	unsigned char* const finish = start + size;
 	unsigned char* write = start;
-	unsigned char flags = 0;
-	int flagBits = 0;
-	while (write < finish)
+	unsigned int offset = romStart + sizeof(header);
+	const unsigned int endOffset = romStart + compressedSize;
+	while (write < finish && offset < endOffset)
 	{
-		if (!flagBits)
-		{
-			if (!yaz0_byte(input, &flags))
-				break;
-			flagBits = 8;
-		}
-		const bool literal = (flags & 0x80) != 0;
-		flags <<= 1;
-		--flagBits;
-		unsigned char first, second;
-		if (literal)
-		{
-			if (!yaz0_byte(input, &first))
-				break;
-			*write++ = first;
-			continue;
-		}
-		// A back reference: 12 bits of distance (minus one) and a 4-bit
-		// length (plus two), or an extra length byte (plus 18) when it is 0.
-		if (!yaz0_byte(input, &first) || !yaz0_byte(input, &second))
+		unsigned int available;
+		const unsigned int remaining = endOffset - offset;
+		const unsigned char* span = ROMCache_cached_span(offset, remaining, &available);
+		if (!span)
 			break;
-		const unsigned int distance = (((unsigned int)(first & 0x0F) << 8) | second) + 1;
-		unsigned int length = first >> 4;
-		if (length)
-			length += 2;
+		if (available >= YAZ0_GROUP_BYTES)
+		{
+			const unsigned char* cursor = span;
+			const unsigned char* lastGroup = span + available - YAZ0_GROUP_BYTES;
+			do
+				cursor = yaz0_group(cursor, NULL, &write, finish);
+			while (cursor && cursor <= lastGroup && write < finish);
+			if (!cursor)
+				break;
+			offset += cursor - span;
+		}
 		else
 		{
-			unsigned char extra;
-			if (!yaz0_byte(input, &extra))
+			unsigned char tail[YAZ0_GROUP_BYTES];
+			const unsigned int length = remaining < sizeof(tail) ? remaining : sizeof(tail);
+			if (!yaz0_read_cached(tail, offset, length))
 				break;
-			length = (unsigned int)extra + 0x12;
+			const unsigned char* cursor = yaz0_group(tail, tail + length, &write, finish);
+			if (!cursor)
+				break;
+			offset += cursor - tail;
 		}
-		// The game copies from RDRAM before its output too; stay inside it.
-		if (distance > (unsigned int)(write - rdramb) || length > (unsigned int)(finish - write))
-			break;
-		const unsigned char* from = write - distance;
-		while (length--)
-			*write++ = *from++;  // byte by byte: the copy may overlap itself
 	}
 
 	// The output may be code (Ocarina's pause menu is an overlay): drop any

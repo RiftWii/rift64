@@ -728,6 +728,30 @@ void ROMCache_read(u8* ram_dest, u32 rom_offset, u32 length)
 }
 
 #ifdef RIFT64
+const u8* ROMCache_cached_span(u32 offset, u32 length, u32* available)
+{
+	if (offset >= (u32)rom_length || !length || ROMUsesVM)
+		return NULL;
+	u32 span = (u32)rom_length - offset;
+	const char* bytes;
+	if (ROMCursors[0].file)
+	{
+		const u32 slot = ROMPageDirectory[offset / ROM_PAGE_SIZE];
+		if (!slot)
+			return NULL;
+		const u32 pageOffset = offset % ROM_PAGE_SIZE;
+		const u32 inPage = ROM_PAGE_SIZE - pageOffset;
+		if (span > inPage)
+			span = inPage;
+		ROMPages[slot - 1].used = ++ROMPageClock;
+		bytes = ROMCache + (slot - 1) * ROM_PAGE_SIZE + pageOffset;
+	}
+	else
+		bytes = ROMCache + offset;
+	*available = span < length ? span : length;
+	return (const u8*)bytes;
+}
+
 void* ROMCache_code(u32 rom_offset)
 {
 	if (!ROMCursors[0].file && rom_offset < (u32)rom_length &&
