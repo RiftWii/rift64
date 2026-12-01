@@ -17,6 +17,12 @@
 #endif
 #include "../r4300/r4300.h"
 #include "../gui/DEBUG.h"
+#ifdef RIFT64
+#include <ogc/system.h>
+#include <ogc/machine/processor.h>
+#include "../r4300/macros.h"
+#include "../gc_memory/memory.h"
+#endif
 
 timers Timers = {0.0, 0.0, 0, 1, 0, 100};
 float VILimit = 60.0;
@@ -73,6 +79,94 @@ void InitTimer(void)
 }
 
 extern int stop;
+
+#ifdef RIFT64
+// Real-time clock (Settings, Audio tab; on by default).
+//
+// Rift64 advances the N64's Count register by a fixed amount for every
+// emulated instruction, and VIs, audio and the game's timers all fire at set
+// Count values. So whatever a game computes between pictures, such as an area
+// load or Ocarina of Time setting up its pause menu, took as long as those
+// instructions would take an N64, even where the Wii runs them faster: the
+// speed limiter then slept the difference away at the next VI.
+//
+// With the real-time clock, Count is never allowed ahead of the TV. An alarm
+// every half millisecond compares Count with the time since the last VI, and
+// while Count is ahead it stops Count (each instruction adds 0) and lets the
+// game's code run on; the next tick past real time starts it again. The game
+// so gets the time the limiter would have slept, and its loads and menus
+// finish sooner, while VIs, audio and timers keep real time. Where the Wii is
+// slower than an N64 nothing changes: Count runs per instruction as before.
+// Nintendo's own N64 emulator for GameCube (zeldaret/oot-gc) likewise has
+// Count follow real time instead of instructions.
+char realTimeClock = REALTIMECLOCK_ENABLE;
+static syswd_t realTimeAlarm;
+static char realTimeAlarmMade;
+static volatile char realTimeActive;
+static volatile u32 realTimeCount;		// Count at the last VI
+static volatile u64 realTimeTick;		// the time at the last VI
+static volatile u32 realTimeCountsPerVI;	// Count ticks in one VI
+
+// Runs from the alarm interrupt.
+static void real_time_check(syswd_t alarm, void* arg)
+{
+	(void)alarm;
+	(void)arg;
+	if (!realTimeActive)
+		return;
+	const u64 elapsed = gettime() - realTimeTick;
+	const u32 due = realTimeCount + (u32)(elapsed * realTimeCountsPerVI / viPeriod);
+	const long ahead = (long)(Count - due);
+	// Far ahead means the game wrote Count itself: leave it running until the
+	// next VI measures from there.
+	const int hold = ahead > 0 && (unsigned long)ahead < 2 * realTimeCountsPerVI;
+	count_per_op_live = hold ? 0 : count_per_op_game;
+}
+
+// At every VI, once the limiter has waited: measure from here. Only with the
+// limiter on "VI"; without a limit, or limiting by display lists, games are
+// meant to run ahead of the TV.
+static void real_time_rebase(char mode, u64 now)
+{
+	if (!realTimeClock || mode != LIMITVIS_WAIT_FOR_VI) {
+		realTimeActive = 0;
+		count_per_op_live = count_per_op_game;
+		return;
+	}
+	// The VI period in Count ticks, as gen_interupt schedules it.
+	const u32 countsPerVI = vi_register.vi_v_sync ? (vi_register.vi_v_sync + 1) * 1500 : 500000;
+	u32 level;
+	_CPU_ISR_Disable(level);
+	realTimeCount = Count;
+	realTimeTick = now;
+	realTimeCountsPerVI = countsPerVI;
+	realTimeActive = 1;
+	count_per_op_live = count_per_op_game;
+	_CPU_ISR_Restore(level);
+}
+
+void real_time_clock_start(void)
+{
+	realTimeActive = 0;
+	count_per_op_live = count_per_op_game;
+	if (!realTimeClock)
+		return;
+	if (!realTimeAlarmMade)
+		realTimeAlarmMade = SYS_CreateAlarm(&realTimeAlarm) == 0;
+	if (!realTimeAlarmMade)
+		return;
+	const struct timespec period = {0, 500 * 1000};
+	SYS_SetPeriodicAlarm(realTimeAlarm, &period, &period, real_time_check, NULL);
+}
+
+void real_time_clock_stop(void)
+{
+	realTimeActive = 0;
+	if (realTimeAlarmMade)
+		SYS_CancelAlarm(realTimeAlarm);
+	count_per_op_live = count_per_op_game;
+}
+#endif
 
 static void sample_rate(u64 now, u64* start, unsigned int* count, float* rate)
 {
@@ -158,6 +252,9 @@ void new_vi(void)
 	} else {
 		viDeadline = 0;
 	}
+#ifdef RIFT64
+	real_time_rebase(mode, now);
+#endif
 
 	lastLimitMode = mode;
 	Timers.frameDrawn = 0;

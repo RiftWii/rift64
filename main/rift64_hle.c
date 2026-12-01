@@ -218,7 +218,7 @@ unsigned int rift64_hle_call(unsigned int pc)
 	// Count the instructions up to this entry, as dyna_update_count would
 	// (a call arrives with last_addr at the entry, so normally none).
 	if (pc >= last_addr)
-		reg_cop0[9] += ((pc - last_addr) >> 2) * count_per_op_game;
+		reg_cop0[9] += ((pc - last_addr) >> 2) * count_per_op_live;
 	last_addr = pc;
 
 	// Reading the SD card here would stop the emulator for the whole read.

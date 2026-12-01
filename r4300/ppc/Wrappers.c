@@ -230,7 +230,7 @@ int dyna_update_count(unsigned int pc, int isDelaySlot){
 #else
 int dyna_update_count(unsigned int pc){
 #endif
-	Count += ((pc - last_addr) >> 2) * count_per_op_game;
+	Count += ((pc - last_addr) >> 2) * count_per_op_live;
 	last_addr = pc;
 
 #ifdef COMPARE_CORE
@@ -317,7 +317,7 @@ int dyna_wait_for_next_event(void){
 int dyna_skip_self_idle(unsigned int pc){
 	// Account for the branch, its delay slot and any preceding instructions
 	// since the last Count update.
-	Count += ((pc + 8 - last_addr) >> 2) * count_per_op_game;
+	Count += ((pc + 8 - last_addr) >> 2) * count_per_op_live;
 	last_addr = pc;
 
 	if ((Status & 0x8400) && canSkipIdle()) {

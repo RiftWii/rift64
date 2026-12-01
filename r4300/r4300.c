@@ -59,6 +59,10 @@ unsigned long count_per_op = 2;
 // Rift64: what the core counts with: the game's own value from the game
 // database, or the player's count_per_op (set by rom_read).
 unsigned long count_per_op_game = 2;
+// What each instruction adds to Count right now: count_per_op_game, or 0
+// while the real-time clock holds Count back (main/timers.c). Translated
+// code reads it, so it lives in the small-data area like Count.
+unsigned long count_per_op_live __attribute__((section(".sbss")));
 /* Rift64: the recompiler reaches these through r13 (SDAREL), so they are pinned to small data. */
 int stop;
 int llbit __attribute__((section(".sbss")));
@@ -1539,7 +1543,7 @@ void update_count()
      		DEBUG_print(txtbuffer, DBG_USBGECKO);
      	}
 #endif
-	Count += ((interp_addr - last_addr) >> 2) * count_per_op_game;
+	Count += ((interp_addr - last_addr) >> 2) * count_per_op_live;
 	last_addr = interp_addr;
      }
    else
@@ -1548,7 +1552,7 @@ void update_count()
 	  {
 	     printf("PC->addr < last_addr\n");
 	  }
-	Count += ((PC->addr - last_addr) >> 2) * count_per_op_game;
+	Count += ((PC->addr - last_addr) >> 2) * count_per_op_live;
 	last_addr = PC->addr;
      }
 #ifdef COMPARE_CORE
@@ -1602,6 +1606,9 @@ int go(void)
 	ResetTimer();
 #endif
 	stop = 0;
+#ifdef RIFT64
+	real_time_clock_start();
+#endif
 
    if (!dynacore)
      {
@@ -1674,6 +1681,9 @@ int go(void)
 	if(cpu_inited){
 		if(!RecompCache_Init()){
 			stop = 1;
+#ifdef RIFT64
+			real_time_clock_stop();
+#endif
 			return 0;
 		}
 		init_blocks();
@@ -1688,6 +1698,9 @@ int go(void)
 #endif
 	//PC++;
      }
+#ifdef RIFT64
+   real_time_clock_stop();
+#endif
    return 1;
 }
 

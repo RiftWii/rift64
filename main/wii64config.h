@@ -77,6 +77,13 @@ enum limitVIs
 	LIMITVIS_WAIT_FOR_FRAME
 };
 
+extern char realTimeClock;		// main/timers.c
+enum realTimeClock
+{
+	REALTIMECLOCK_DISABLE=0,
+	REALTIMECLOCK_ENABLE
+};
+
 extern char nativeSaveDevice;
 enum nativeSaveDevice
 {

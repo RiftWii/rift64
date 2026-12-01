@@ -181,6 +181,7 @@ static struct {
   { "DefaultSaveType", &defaultSaveType, RIFT64_SAVE_AUTO, RIFT64_SAVE_FLASHRAM },
 #endif
   { "LimitVIs", &Timers.limitVIs, LIMITVIS_NONE, LIMITVIS_WAIT_FOR_FRAME },
+  { "RealTimeClock", &realTimeClock, REALTIMECLOCK_DISABLE, REALTIMECLOCK_ENABLE },
   { "PollRate", &pollRate, POLLRATE_VSYNC, POLLRATE_11MS },
   { "PadAutoAssign", &padAutoAssign, PADAUTOASSIGN_MANUAL, PADAUTOASSIGN_AUTOMATIC },
 #ifdef HW_RVL
@@ -278,6 +279,7 @@ int main(int argc, char* argv[]){
 	printToScreen    = 1; // Show DEBUG text on screen
 	printToSD        = 0; // Disable SD logging
 	Timers.limitVIs  = 1;
+	realTimeClock    = REALTIMECLOCK_ENABLE;
 	autoLoadSave     = 1; // Auto Load Save File
 	autoSave         = 1; // Auto Save Game
 	dynacore         = 1; // Dynarec

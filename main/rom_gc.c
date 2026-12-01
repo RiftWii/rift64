@@ -177,6 +177,7 @@ void rom_apply_game_settings(void)
 	if (effective.saveType == RIFT64_EEPROM_4K || effective.saveType == RIFT64_EEPROM_16K)
 		ROM_SETTINGS.isEEPROM16k = effective.saveType == RIFT64_EEPROM_16K;
 	count_per_op_game = effective.countPerOp;
+	count_per_op_live = count_per_op_game;
 	rift64_hle_select(ROM_HEADER.CRC1, ROM_HEADER.CRC2);
 #else
 	count_per_op_game = (game && game->countPerOp) ? game->countPerOp : count_per_op;

@@ -73,6 +73,7 @@ extern int no_audio_delay;
 extern int no_compiled_jump;
 extern unsigned long count_per_op;
 extern unsigned long count_per_op_game;
+extern unsigned long count_per_op_live __attribute__((section(".sbss")));
 
 void cpu_init(void);
 void cpu_deinit(void);

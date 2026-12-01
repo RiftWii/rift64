@@ -99,6 +99,8 @@ void Func_SpeedLimitVi();
 void Func_SpeedLimitDl();
 void Func_ScalePitchYes();
 void Func_ScalePitchNo();
+void Func_RealTimeClockOn();
+void Func_RealTimeClockOff();
 
 void Func_AutoLoadSaveYes();
 void Func_AutoLoadSaveNo();
@@ -110,21 +112,27 @@ void Func_ReturnFromSettingsFrame();
 
 
 #ifdef RIFT64
-#define NUM_FRAME_BUTTONS 49
+#define NUM_FRAME_BUTTONS 51
 #else
-#define NUM_FRAME_BUTTONS 48
+#define NUM_FRAME_BUTTONS 50
 #endif
+// The Audio tab's Real-time Clock buttons come last, after the Saves tab's.
+#define REALTIMECLOCK_ON_BUTTON (NUM_FRAME_BUTTONS - 2)
+#define REALTIMECLOCK_OFF_BUTTON (NUM_FRAME_BUTTONS - 1)
+#define SAVES_BUTTONS_END REALTIMECLOCK_ON_BUTTON
 #define NUM_TAB_BUTTONS 5
 #define FRAME_BUTTONS settingsFrameButtons
 #define FRAME_STRINGS settingsFrameStrings
 #ifdef RIFT64
-#define NUM_FRAME_TEXTBOXES 18
+#define NUM_FRAME_TEXTBOXES 19
 #else
-#define NUM_FRAME_TEXTBOXES 17
+#define NUM_FRAME_TEXTBOXES 18
 #endif
+// The Audio tab's Real-time Clock title comes last too.
+#define REALTIMECLOCK_TEXTBOX (NUM_FRAME_TEXTBOXES - 1)
 #define FRAME_TEXTBOXES settingsFrameTextBoxes
 
-static char FRAME_STRINGS[46][23] =
+static char FRAME_STRINGS[47][23] =
 	{ "General",
 	  "Video",
 	  "Input",
@@ -175,7 +183,9 @@ static char FRAME_STRINGS[46][23] =
 	  "Auto Load Native Saves",
 	  "Auto Save Native Saves",
 	  "Copy Saves",
-	  "Delete Saves"};
+	  "Delete Saves",
+	//Audio tab, added after the others [46]
+	  "Real-time Clock"};
 
 struct ButtonInfo
 {
@@ -239,8 +249,8 @@ struct ButtonInfo
 	{	NULL,	BTN_A_SEL,	FRAME_STRINGS[25],	272.0,	192.0,	 74.0,	 43.0,	35,	40,	39,	38,	Func_SpeedLimitOff,		Func_ReturnFromSettingsFrame }, // Speed Limit: Off
 	{	NULL,	BTN_A_SEL,	FRAME_STRINGS[40],	354.0,	192.0,	 74.0,	 43.0,	35,	40,	37,	39,	Func_SpeedLimitVi,		Func_ReturnFromSettingsFrame }, // Speed Limit: VI
 	{	NULL,	BTN_A_SEL,	FRAME_STRINGS[41],	436.0,	192.0,	 74.0,	 43.0,	36,	41,	38,	37,	Func_SpeedLimitDl,		Func_ReturnFromSettingsFrame }, // Speed Limit: DL
-	{	NULL,	BTN_A_SEL,	FRAME_STRINGS[38],	272.0,	252.0,	 74.0,	 43.0,	38,	 3,	41,	41,	Func_ScalePitchYes,		Func_ReturnFromSettingsFrame }, // Scale Pitch: Yes
-	{	NULL,	BTN_A_SEL,	FRAME_STRINGS[39],	354.0,	252.0,	 74.0,	 43.0,	39,	 3,	40,	40,	Func_ScalePitchNo,		Func_ReturnFromSettingsFrame }, // Scale Pitch: No
+	{	NULL,	BTN_A_SEL,	FRAME_STRINGS[38],	272.0,	252.0,	 74.0,	 43.0,	38,	REALTIMECLOCK_ON_BUTTON,	41,	41,	Func_ScalePitchYes,		Func_ReturnFromSettingsFrame }, // Scale Pitch: Yes
+	{	NULL,	BTN_A_SEL,	FRAME_STRINGS[39],	354.0,	252.0,	 74.0,	 43.0,	39,	REALTIMECLOCK_OFF_BUTTON,	40,	40,	Func_ScalePitchNo,		Func_ReturnFromSettingsFrame }, // Scale Pitch: No
 	//Buttons for Saves Tab (starts at button[42])
 	{	NULL,	BTN_A_SEL,	FRAME_STRINGS[38],	272.0,	132.0,	 74.0,	 43.0,	 4,	44,	43,	43,	Func_AutoLoadSaveYes,	Func_ReturnFromSettingsFrame }, // Auto Load Native Saves: Yes
 	{	NULL,	BTN_A_SEL,	FRAME_STRINGS[39],	354.0,	132.0,	 74.0,	 43.0,	 4,	45,	42,	42,	Func_AutoLoadSaveNo,	Func_ReturnFromSettingsFrame }, // Auto Load Native Saves: No
@@ -253,6 +263,9 @@ struct ButtonInfo
 #else
 	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[45],	272.0,	312.0,	156.0,	 43.0,	46,	 4,	-1,	-1,	Func_DeleteSaves,		Func_ReturnFromSettingsFrame }, // Delete Saves
 #endif
+	//Audio tab, after the others
+	{	NULL,	BTN_A_SEL,	FRAME_STRINGS[24],	272.0,	312.0,	 74.0,	 43.0,	40,	 3,	REALTIMECLOCK_OFF_BUTTON,	REALTIMECLOCK_OFF_BUTTON,	Func_RealTimeClockOn,	Func_ReturnFromSettingsFrame }, // Real-time Clock: On
+	{	NULL,	BTN_A_SEL,	FRAME_STRINGS[25],	354.0,	312.0,	 74.0,	 43.0,	41,	 3,	REALTIMECLOCK_ON_BUTTON,	REALTIMECLOCK_ON_BUTTON,	Func_RealTimeClockOff,	Func_ReturnFromSettingsFrame }, // Real-time Clock: Off
 };
 
 struct TextBoxInfo
@@ -290,6 +303,7 @@ struct TextBoxInfo
 #ifdef RIFT64
 	{ NULL, defaultSaveTitle, 50.0, 383.0, 0.88, false },
 #endif
+	{	NULL,	FRAME_STRINGS[46],	 48.0,	323.0,	 0.88,	false }, // Real-time Clock: On/Off (Audio tab)
 };
 
 SettingsFrame::SettingsFrame()
@@ -439,11 +453,12 @@ void SettingsFrame::activateSubmenu(int submenu)
 			{
 				FRAME_BUTTONS[i].button->setVisible(true);
 				FRAME_BUTTONS[i].button->setNextFocus(menu::Focus::DIRECTION_DOWN, FRAME_BUTTONS[35].button);
-				FRAME_BUTTONS[i].button->setNextFocus(menu::Focus::DIRECTION_UP, FRAME_BUTTONS[40].button);
+				FRAME_BUTTONS[i].button->setNextFocus(menu::Focus::DIRECTION_UP, FRAME_BUTTONS[REALTIMECLOCK_ON_BUTTON].button);
 				FRAME_BUTTONS[i].button->setActive(true);
 			}
 			for (int i = 12; i < 15; i++)
 				FRAME_TEXTBOXES[i].textBox->setVisible(true);
+			FRAME_TEXTBOXES[REALTIMECLOCK_TEXTBOX].textBox->setVisible(true);
 			FRAME_BUTTONS[3].button->setSelected(true);
 			if (audioEnabled == AUDIO_DISABLE)	FRAME_BUTTONS[35].button->setSelected(true);
 			else								FRAME_BUTTONS[36].button->setSelected(true);
@@ -452,7 +467,14 @@ void SettingsFrame::activateSubmenu(int submenu)
 			else												FRAME_BUTTONS[39].button->setSelected(true);
 			if (scalePitch == SCALEPITCH_ENABLE)	FRAME_BUTTONS[40].button->setSelected(true);
 			else									FRAME_BUTTONS[41].button->setSelected(true);
+			if (realTimeClock == REALTIMECLOCK_ENABLE)	FRAME_BUTTONS[REALTIMECLOCK_ON_BUTTON].button->setSelected(true);
+			else										FRAME_BUTTONS[REALTIMECLOCK_OFF_BUTTON].button->setSelected(true);
 			for (int i = 35; i < 42; i++)
+			{
+				FRAME_BUTTONS[i].button->setVisible(true);
+				FRAME_BUTTONS[i].button->setActive(true);
+			}
+			for (int i = REALTIMECLOCK_ON_BUTTON; i <= REALTIMECLOCK_OFF_BUTTON; i++)
 			{
 				FRAME_BUTTONS[i].button->setVisible(true);
 				FRAME_BUTTONS[i].button->setActive(true);
@@ -467,17 +489,17 @@ void SettingsFrame::activateSubmenu(int submenu)
 			{
 				FRAME_BUTTONS[i].button->setVisible(true);
 				FRAME_BUTTONS[i].button->setNextFocus(menu::Focus::DIRECTION_DOWN, FRAME_BUTTONS[42].button);
-				FRAME_BUTTONS[i].button->setNextFocus(menu::Focus::DIRECTION_UP, FRAME_BUTTONS[NUM_FRAME_BUTTONS - 1].button);
+				FRAME_BUTTONS[i].button->setNextFocus(menu::Focus::DIRECTION_UP, FRAME_BUTTONS[SAVES_BUTTONS_END - 1].button);
 				FRAME_BUTTONS[i].button->setActive(true);
 			}
-			for (int i = 15; i < NUM_FRAME_TEXTBOXES; i++)
+			for (int i = 15; i < REALTIMECLOCK_TEXTBOX; i++)
 				FRAME_TEXTBOXES[i].textBox->setVisible(true);
 			FRAME_BUTTONS[4].button->setSelected(true);
 			if (autoLoadSave == AUTOLOADSAVE_ENABLE)	FRAME_BUTTONS[42].button->setSelected(true);
 			else										FRAME_BUTTONS[43].button->setSelected(true);
 			if (autoSave == AUTOSAVE_ENABLE)	FRAME_BUTTONS[44].button->setSelected(true);
 			else								FRAME_BUTTONS[45].button->setSelected(true);
-			for (int i = 42; i < NUM_FRAME_BUTTONS; i++)
+			for (int i = 42; i < SAVES_BUTTONS_END; i++)
 			{
 				FRAME_BUTTONS[i].button->setVisible(true);
 				FRAME_BUTTONS[i].button->setActive(true);
@@ -1108,6 +1130,20 @@ void Func_ScalePitchNo()
 		FRAME_BUTTONS[i].button->setSelected(false);
 	FRAME_BUTTONS[41].button->setSelected(true);
 	scalePitch = SCALEPITCH_DISABLE;
+}
+
+void Func_RealTimeClockOn()
+{
+	FRAME_BUTTONS[REALTIMECLOCK_OFF_BUTTON].button->setSelected(false);
+	FRAME_BUTTONS[REALTIMECLOCK_ON_BUTTON].button->setSelected(true);
+	realTimeClock = REALTIMECLOCK_ENABLE;
+}
+
+void Func_RealTimeClockOff()
+{
+	FRAME_BUTTONS[REALTIMECLOCK_ON_BUTTON].button->setSelected(false);
+	FRAME_BUTTONS[REALTIMECLOCK_OFF_BUTTON].button->setSelected(true);
+	realTimeClock = REALTIMECLOCK_DISABLE;
 }
 
 void Func_AutoLoadSaveYes()

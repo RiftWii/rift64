@@ -65,6 +65,7 @@ extern long local_rs32, local_rt32;
 extern unsigned long FCR0, FCR31;
 extern unsigned long next_interupt, last_addr;
 extern unsigned long count_per_op_game;
+extern unsigned long count_per_op_live __attribute__((section(".sbss")));
 
 unsigned long long __udivmoddi4(unsigned long long, unsigned long long, unsigned long long*);
 double __ieee754_sqrt(double);
@@ -3976,7 +3977,7 @@ static int genMTC0Status(MIPS_instr mips){
 
 	// An event due by this instruction (the interpreter's update_count()
 	// and gen_interupt()): Count now is Count + instructions since
-	// last_addr times count_per_op, as genUpdateCount computes it.
+	// last_addr times count_per_op_live, as genUpdateCount computes it.
 	GEN_LIS(ppc, R2, get_src_pc()>>16);
 	set_next_dst(ppc);
 	GEN_LWZ(ppc, R0, SDAREL(last_addr), R13);
@@ -3987,7 +3988,9 @@ static int genMTC0Status(MIPS_instr mips){
 	set_next_dst(ppc);
 	GEN_SRWI(ppc, R0, R0, 2);
 	set_next_dst(ppc);
-	GEN_MULLI(ppc, R0, R0, count_per_op_game);
+	GEN_LWZ(ppc, R2, SDAREL(count_per_op_live), R13);
+	set_next_dst(ppc);
+	GEN_MULLW(ppc, R0, R0, R2);
 	set_next_dst(ppc);
 	GEN_LWZ(ppc, R2, SDAREL(Count), R13);
 	set_next_dst(ppc);
@@ -5782,14 +5785,17 @@ static void genUpdateCount(int checkCount){
 	// subf   r0,  r0,  r2           // r0 = pc - last_addr
 	GEN_SUBF(ppc, R0, R0, R2);
 	set_next_dst(ppc);
-	// lwz    r2,  9*4(reg_cop0)     // r2 = Count
-	GEN_LWZ(ppc, R2, SDAREL(Count), R13);
-	set_next_dst(ppc);
 	// srwi r0, r0, 2                // r0 = (pc - last_addr) >> 2
 	GEN_SRWI(ppc, R0, R0, 2);
 	set_next_dst(ppc);
-	// mulli r0, r0, count_per_op    // r0 *= count_per_op
-	GEN_MULLI(ppc, R0, R0, count_per_op_game);
+	// lwz    r2,  &count_per_op_live // 0 while the real-time clock
+	GEN_LWZ(ppc, R2, SDAREL(count_per_op_live), R13); // holds Count back
+	set_next_dst(ppc);
+	// mullw  r0,  r0,  r2           // r0 *= count_per_op_live
+	GEN_MULLW(ppc, R0, R0, R2);
+	set_next_dst(ppc);
+	// lwz    r2,  9*4(reg_cop0)     // r2 = Count
+	GEN_LWZ(ppc, R2, SDAREL(Count), R13);
 	set_next_dst(ppc);
 	// add    r0,  r0,  r2           // r0 += Count
 	GEN_ADD(ppc, R0, R0, R2);
