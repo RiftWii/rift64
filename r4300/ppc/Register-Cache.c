@@ -20,11 +20,9 @@
  *
 **/
 
-#include <string.h>
 #include "Register-Cache.h"
 #include "PowerPC.h"
 #include "Wrappers.h"
-#include <string.h>
 
 // -- GPR mappings --
 static struct {
@@ -67,17 +65,20 @@ static inline int lowestBit(unsigned long long mask){
 }
 
 static int nextLRUVal;
-static char availableRegsDefault[32] = {
-	0, /* r0 is mostly used for saving/restoring lr: used as a temp */
-	0, /* sp: leave alone! */
-	0, /* r2: used as a temp */
-	1,1,1,1,1,1,1,1, /* Volatile argument registers */
-	1,1, /* Volatile registers */
-	0, /* r13 is small data area: leave alone! */
-	/* Non-volatile registers: using might be too costly */
-	0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
-	};
-static char availableRegs[32];
+// Number from the high bit so cntlzw selects the same first free register
+// as the old ascending scan. Only volatile registers are initially free.
+#define HOST_REGISTER_BIT(reg) (0x80000000u >> (reg))
+#define VOLATILE_GPRS 0x1ff80000u  // r3 through r12
+#define VOLATILE_FPRS 0x7ffc0000u  // f1 through f13
+static unsigned int availableRegs;
+
+static inline int takeRegister(unsigned int* available){
+	if(!*available) return -1;
+
+	const int reg = __builtin_clz(*available);
+	*available &= ~HOST_REGISTER_BIT(reg);
+	return reg;
+}
 
 // Actually perform the store for a dirty register mapping
 static void _flushRegister(int gpr){
@@ -104,15 +105,7 @@ static void _flushRegister(int gpr){
 }
 // Find an available HW reg or -1 for none
 static int getAvailableHWReg(void){
-	int i;
-	// Iterate over the HW registers and find one that's available
-	for(i=0; i<32; ++i){
-		if(availableRegs[i]){
-			availableRegs[i] = 0;
-			return i;
-		}
-	}
-	return -1;
+	return takeRegister(&availableRegs);
 }
 
 static RegMapping flushLRURegister(void){
@@ -146,7 +139,7 @@ int mapRegisterNew(int gpr, int sign){
 	if(regMap[gpr].map.lo >= 0){
 		// If the hi value is mapped, free the mapping
 		if(regMap[gpr].map.hi >= 0){
-			availableRegs[regMap[gpr].map.hi] = 1;
+			availableRegs |= HOST_REGISTER_BIT(regMap[gpr].map.hi);
 			regMap[gpr].map.hi = -1;
 		}
 		return regMap[gpr].map.lo;
@@ -161,7 +154,7 @@ int mapRegisterNew(int gpr, int sign){
 	}
 	// We didn't find an available register, so flush one
 	RegMapping lru = flushLRURegister();
-	if(lru.hi >= 0) availableRegs[lru.hi] = 1;
+	if(lru.hi >= 0) availableRegs |= HOST_REGISTER_BIT(lru.hi);
 
 	regMap[gpr].map.lo = lru.lo;
 	syncGPR(gpr);
@@ -187,7 +180,7 @@ RegMapping mapRegister64New(int gpr){
 			} else {
 				// We didn't find an available register, so flush one
 				RegMapping lru = flushLRURegister();
-				if(lru.hi >= 0) availableRegs[lru.hi] = 1;
+				if(lru.hi >= 0) availableRegs |= HOST_REGISTER_BIT(lru.hi);
 				regMap[gpr].map.hi = lru.lo;
 			}
 		}
@@ -206,13 +199,13 @@ RegMapping mapRegister64New(int gpr){
 		if(regMap[gpr].map.hi < 0)
 			regMap[gpr].map.hi = lru.hi;
 		else if(lru.hi >= 0)
-			availableRegs[lru.hi] = 1;
+			availableRegs |= HOST_REGISTER_BIT(lru.hi);
 		regMap[gpr].map.lo = lru.lo;
 	}
 	if(regMap[gpr].map.hi < 0){
 		// We didn't find an available register, so flush one
 		RegMapping lru = flushLRURegister();
-		if(lru.hi >= 0) availableRegs[lru.hi] = 1;
+		if(lru.hi >= 0) availableRegs |= HOST_REGISTER_BIT(lru.hi);
 		regMap[gpr].map.hi = lru.lo;
 	}
 	// Return the mapping
@@ -243,7 +236,7 @@ int mapRegister(int gpr){
 	}
 	// We didn't find an available register, so flush one
 	RegMapping lru = flushLRURegister();
-	if(lru.hi >= 0) availableRegs[lru.hi] = 1;
+	if(lru.hi >= 0) availableRegs |= HOST_REGISTER_BIT(lru.hi);
 	// And load the registers value to the register we flushed
 	GEN_LWZ(ppc, lru.lo, SDAREL(reg) + gpr*8+4, R13);
 	set_next_dst(ppc);
@@ -268,7 +261,7 @@ RegMapping mapRegister64(int gpr){
 			} else {
 				// We didn't find an available register, so flush one
 				RegMapping lru = flushLRURegister();
-				if(lru.hi >= 0) availableRegs[lru.hi] = 1;
+				if(lru.hi >= 0) availableRegs |= HOST_REGISTER_BIT(lru.hi);
 				regMap[gpr].map.hi = lru.lo;
 			}
 			if(regMap[gpr].sign){
@@ -296,13 +289,13 @@ RegMapping mapRegister64(int gpr){
 		if(regMap[gpr].map.hi < 0)
 			regMap[gpr].map.hi = lru.hi;
 		else if(lru.hi >= 0)
-			availableRegs[lru.hi] = 1;
+			availableRegs |= HOST_REGISTER_BIT(lru.hi);
 		regMap[gpr].map.lo = lru.lo;
 	}
 	if(regMap[gpr].map.hi < 0){
 		// We didn't find an available register, so flush one
 		RegMapping lru = flushLRURegister();
-		if(lru.hi >= 0) availableRegs[lru.hi] = 1;
+		if(lru.hi >= 0) availableRegs |= HOST_REGISTER_BIT(lru.hi);
 		regMap[gpr].map.hi = lru.lo;
 	}
 	// Load the values into the registers
@@ -317,9 +310,9 @@ RegMapping mapRegister64(int gpr){
 
 void invalidateRegister(int gpr){
 	if(regMap[gpr].map.hi >= 0)
-		availableRegs[ regMap[gpr].map.hi ] = 1;
+		availableRegs |= HOST_REGISTER_BIT(regMap[gpr].map.hi);
 	if(regMap[gpr].map.lo >= 0)
-		availableRegs[ regMap[gpr].map.lo ] = 1;
+		availableRegs |= HOST_REGISTER_BIT(regMap[gpr].map.lo);
 	regMap[gpr].map.hi = regMap[gpr].map.lo = -1;
 	mappedGPRs &= ~(1ULL << gpr);
 }
@@ -328,8 +321,8 @@ void flushRegister(int gpr){
 	if(regMap[gpr].map.lo >= 0){
 		if(regMap[gpr].dirty) _flushRegister(gpr);
 		if(regMap[gpr].map.hi >= 0)
-			availableRegs[ regMap[gpr].map.hi ] = 1;
-		availableRegs[ regMap[gpr].map.lo ] = 1;
+			availableRegs |= HOST_REGISTER_BIT(regMap[gpr].map.hi);
+		availableRegs |= HOST_REGISTER_BIT(regMap[gpr].map.lo);
 	}
 	regMap[gpr].map.hi = regMap[gpr].map.lo = -1;
 	mappedGPRs &= ~(1ULL << gpr);
@@ -408,14 +401,7 @@ static inline void syncFPR(int fpr){
 }
 
 static int nextLRUValFPR;
-static char availableFPRsDefault[32] = {
-	0, /* Volatile: used as a temp */
-	1,1,1,1,1,1,1,1, /* Volatile argument registers */
-	1,1,1,1,1, /* Volatile registers */
-	/* Non-volatile registers: using might be too costly */
-	0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
-	};
-static char availableFPRs[32];
+static unsigned int availableFPRs;
 
 // Actually perform the store for a dirty register mapping
 static void _flushFPR(int fpr){
@@ -435,15 +421,7 @@ static void _flushFPR(int fpr){
 }
 // Find an available HW reg or -1 for none
 static int getAvailableFPR(void){
-	int i;
-	// Iterate over the HW registers and find one that's available
-	for(i=0; i<32; ++i){
-		if(availableFPRs[i]){
-			availableFPRs[i] = 0;
-			return i;
-		}
-	}
-	return -1;
+	return takeRegister(&availableFPRs);
 }
 
 static int flushLRUFPR(void){
@@ -529,7 +507,7 @@ int mapFPR(int fpr, int dbl){
 
 void invalidateFPR(int fpr){
 	if(fprMap[fpr].map >= 0)
-		availableFPRs[ fprMap[fpr].map ] = 1;
+		availableFPRs |= HOST_REGISTER_BIT(fprMap[fpr].map);
 	fprMap[fpr].map = -1;
 	mappedFPRs &= ~(1u << fpr);
 	if(fprMap[fpr ^ 1].dbl ^ fprMap[fpr].dbl)
@@ -539,7 +517,7 @@ void invalidateFPR(int fpr){
 void flushFPR(int fpr){
 	if(fprMap[fpr].map >= 0){
 		if(fprMap[fpr].dirty) _flushFPR(fpr);
-		availableFPRs[ fprMap[fpr].map ] = 1;
+		availableFPRs |= HOST_REGISTER_BIT(fprMap[fpr].map);
 	}
 	fprMap[fpr].map = -1;
 	mappedFPRs &= ~(1u << fpr);
@@ -557,7 +535,7 @@ void flushRegisters(void){
 		gprs &= gprs - 1;
 		flushRegister(i);
 	}
-	memcpy(availableRegs, availableRegsDefault, 32);
+	availableRegs = VOLATILE_GPRS;
 	nextLRUVal = 0;
 	// Flush FPRs
 	unsigned int fprs = mappedFPRs;
@@ -566,7 +544,7 @@ void flushRegisters(void){
 		fprs &= fprs - 1;
 		flushFPR(i);
 	}
-	memcpy(availableFPRs, availableFPRsDefault, 32);
+	availableFPRs = VOLATILE_FPRS;
 	nextLRUValFPR = 0;
 }
 
@@ -578,7 +556,7 @@ void invalidateRegisters(void){
 		gprs &= gprs - 1;
 		invalidateRegister(i);
 	}
-	memcpy(availableRegs, availableRegsDefault, 32);
+	availableRegs = VOLATILE_GPRS;
 	nextLRUVal = 0;
 	// Invalidate FPRs. Invalidating one FPR may flush its pair (an odd/even
 	// pair holds a double), so visit both members of any pair with a mapping.
@@ -590,7 +568,7 @@ void invalidateRegisters(void){
 		fprs &= fprs - 1;
 		invalidateFPR(i);
 	}
-	memcpy(availableFPRs, availableFPRsDefault, 32);
+	availableFPRs = VOLATILE_FPRS;
 	nextLRUValFPR = 0;
 }
 
@@ -609,7 +587,7 @@ int mapRegisterTemp(void){
 	if(available >= 0) return available;
 	// If there are none, flush the LRU and use it
 	RegMapping lru = flushLRURegister();
-	if(lru.hi >= 0) availableRegs[lru.hi] = 1;
+	if(lru.hi >= 0) availableRegs |= HOST_REGISTER_BIT(lru.hi);
 	return lru.lo;
 }
 
@@ -621,11 +599,11 @@ void mapRegisterFixed(int tmp){
 		if(regMap[i].map.hi == tmp ||
 		   regMap[i].map.lo == tmp) flushRegister(i);
 	}
-	availableRegs[tmp] = 0;
+	availableRegs &= ~HOST_REGISTER_BIT(tmp);
 }
 
 void unmapRegisterTemp(int tmp){
-	availableRegs[tmp] = 1;
+	availableRegs |= HOST_REGISTER_BIT(tmp);
 }
 
 int mapFPRTemp(void){
@@ -645,10 +623,10 @@ void mapFPRFixed(int tmp){
 		fprs &= fprs - 1;
 		if(fprMap[i].map == tmp) flushFPR(i);
 	}
-	availableFPRs[tmp] = 0;
+	availableFPRs &= ~HOST_REGISTER_BIT(tmp);
 }
 
 void unmapFPRTemp(int tmp){
-	availableFPRs[tmp] = 1;
+	availableFPRs |= HOST_REGISTER_BIT(tmp);
 }
 
