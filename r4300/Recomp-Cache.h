@@ -38,9 +38,9 @@ extern unsigned int nextLRU;
 // Allocate and free memory to be used for recompiled code
 //   Any memory allocated this way can be freed at any time
 //   you must check invalid_code before you can access it
-void RecompCache_Alloc(unsigned int size, unsigned int address, PowerPC_func* func);
+void RecompCache_Alloc(unsigned int size, PowerPC_func* func);
 void RecompCache_Realloc(PowerPC_func* func, unsigned int new_size);
-void RecompCache_Free(unsigned int addr);
+void RecompCache_Free(PowerPC_func* func);
 // Update the LRU info of the indicated block
 //   (call when the block is accessed)
 void RecompCache_Update(PowerPC_func* func);

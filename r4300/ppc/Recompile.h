@@ -55,6 +55,8 @@ typedef struct func {
 	PowerPC_func_link_node* links_in;
 	PowerPC_func_node*      links_out;
 	PowerPC_instr** code_addr;
+	unsigned int cache_index;
+	unsigned int cache_code_size;
 } PowerPC_func;
 
 PowerPC_func* find_func(PowerPC_func_node** root, unsigned int addr);

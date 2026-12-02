@@ -34,12 +34,6 @@
 #include "../main/rift64_profile.h"
 #include "ARAM-blocks.h"
 
-typedef struct _meta_node {
-	unsigned int  addr;
-	PowerPC_func* func;
-	unsigned int  size;
-} CacheMetaNode;
-
 unsigned int nextLRU __attribute__((section(".sbss"))) = 0; /* Rift64: reached through r13 (SDAREL) */
 
 static heap_cntrl codeHeap, metadataHeap;
@@ -53,17 +47,20 @@ static int cacheSize = 0;
 #define INITIAL_HEAP_SIZE (64)
 static unsigned int heapSize = 0;
 static unsigned int maxHeapSize = 0;
-static CacheMetaNode** cacheHeap = NULL;
+static PowerPC_func** cacheHeap = NULL;
 
 static void heapSwap(int i, int j){
-	CacheMetaNode* t = cacheHeap[i];
-	cacheHeap[i] = cacheHeap[j];
-	cacheHeap[j] = t;
+	PowerPC_func* first = cacheHeap[i];
+	PowerPC_func* second = cacheHeap[j];
+	cacheHeap[i] = second;
+	cacheHeap[j] = first;
+	second->cache_index = i;
+	first->cache_index = j;
 }
 
 static void heapUp(int i){
 	// While the given element is out of order
-	while(i && cacheHeap[i]->func->lru < cacheHeap[HEAP_PARENT(i)]->func->lru){
+	while(i && cacheHeap[i]->lru < cacheHeap[HEAP_PARENT(i)]->lru){
 		// Swap the child with its parent
 		heapSwap(i, HEAP_PARENT(i));
 		// Consider its new position
@@ -74,17 +71,16 @@ static void heapUp(int i){
 static void heapDown(int i){
 	// While the given element is out of order
 	while(1){
-		unsigned int lru = cacheHeap[i]->func->lru;
-		CacheMetaNode* c1 = (HEAP_CHILD1(i) < heapSize) ?
+		unsigned int lru = cacheHeap[i]->lru;
+		PowerPC_func* c1 = (HEAP_CHILD1(i) < heapSize) ?
 		                     cacheHeap[HEAP_CHILD1(i)] : NULL;
-		CacheMetaNode* c2 = (HEAP_CHILD2(i) < heapSize) ?
+		PowerPC_func* c2 = (HEAP_CHILD2(i) < heapSize) ?
 		                     cacheHeap[HEAP_CHILD2(i)] : NULL;
 		// Check against the children, swapping with the min if parent isn't
-		if(c1 && lru > c1->func->lru &&
-		   (!c2 || c1->func->lru < c2->func->lru)){
+		if(c1 && lru > c1->lru && (!c2 || c1->lru < c2->lru)){
 			heapSwap(i, HEAP_CHILD1(i));
 			i = HEAP_CHILD1(i);
-		} else if(c2 && lru > c2->func->lru){
+		} else if(c2 && lru > c2->lru){
 			heapSwap(i, HEAP_CHILD2(i));
 			i = HEAP_CHILD2(i);
 		} else break;
@@ -96,17 +92,18 @@ static void heapify(void){
 	for(i=1; i<heapSize; ++i) heapUp(i);
 }
 
-static void heapPush(CacheMetaNode* node){
+static void heapPush(PowerPC_func* func){
 	if(heapSize == maxHeapSize){
 		maxHeapSize = 3*maxHeapSize/2 + 10;
 		cacheHeap = realloc(cacheHeap, maxHeapSize*sizeof(void*));
 	}
 	// Simply add it to the end of the heap
 	// No need to heapUp since its the most recently used
-	cacheHeap[heapSize++] = node;
+	func->cache_index = heapSize;
+	cacheHeap[heapSize++] = func;
 }
 
-static CacheMetaNode* heapPop(void){
+static PowerPC_func* heapPop(void){
 	heapSwap(0, --heapSize);
 	heapDown(0);
 	return cacheHeap[heapSize];
@@ -156,7 +153,7 @@ static void unlink_func(PowerPC_func* func){
 //	end_section(UNLINK_SECTION);
 }
 
-static void free_func(PowerPC_func* func, unsigned int addr){
+static void free_func(PowerPC_func* func){
 #ifdef DYNA_INDIRECT_CACHE_SIZE
 	dyna_clear_indirect_cache();
 #endif
@@ -172,7 +169,7 @@ static void free_func(PowerPC_func* func, unsigned int addr){
 
 	// Remove any pointers to this code
 	// Remove the func from the block
-	PowerPC_block* block = blocks_get(addr>>12);
+	PowerPC_block* block = blocks_get(func->start_addr >> 12);
 	// Invalidate the dispatch shortcut before the function can be reused.
 	if (block->recent_func == func)
 		block->recent_func = NULL;
@@ -192,11 +189,12 @@ static inline void update_lru(PowerPC_func* func){
 		heapify();
 		// Since you can't do an in-place min-heap ascending-sort
 		//   I have to create a new heap
-		CacheMetaNode** newHeap = malloc(maxHeapSize * sizeof(CacheMetaNode*));
+		PowerPC_func** newHeap = malloc(maxHeapSize * sizeof(*newHeap));
 		int i, savedSize = heapSize;
 		for(i=0; heapSize > 0; ++i){
 			newHeap[i] = heapPop();
-			newHeap[i]->func->lru = i;
+			newHeap[i]->lru = i;
+			newHeap[i]->cache_index = i;
 		}
 		free(cacheHeap);
 		cacheHeap = newHeap;
@@ -214,17 +212,14 @@ static void release(int minNeeded){
 	// Release nodes' memory until we've freed enough
 	while(toFree > 0 && cacheSize){
 		// Pop the LRU to be freed
-		CacheMetaNode* n = heapPop();
-		// Free the function it contains
-		free_func(n->func, n->addr);
-		toFree    -= n->size;
-		cacheSize -= n->size;
-		// And the cache node itself
-		free(n);
+		PowerPC_func* func = heapPop();
+		toFree    -= func->cache_code_size;
+		cacheSize -= func->cache_code_size;
+		free_func(func);
 	}
 }
 
-void RecompCache_Alloc(unsigned int size, unsigned int address, PowerPC_func* func){
+void RecompCache_Alloc(unsigned int size, PowerPC_func* func){
 	// Allocate new memory for this code
 	void* code = __lwp_heap_allocate(cache, size);
 	while(!code){
@@ -234,16 +229,11 @@ void RecompCache_Alloc(unsigned int size, unsigned int address, PowerPC_func* fu
 	int num_instrs = (func->end_addr - func->start_addr) >> 2;
 	void* code_addr = MetaCache_Alloc(num_instrs * sizeof(void*));
 
-	CacheMetaNode* newBlock = malloc(sizeof(CacheMetaNode));
-	newBlock->addr = address;
-	newBlock->size = size;
-	newBlock->func = func;
-
 	cacheSize += size;
-	newBlock->func->code = code;
-	newBlock->func->code_addr = code_addr;
-	// Add it to the heap
-	heapPush(newBlock);
+	func->cache_code_size = size;
+	func->code = code;
+	func->code_addr = code_addr;
+	heapPush(func);
 	// Make this function the LRU
 	update_lru(func);
 }
@@ -261,36 +251,21 @@ void RecompCache_Realloc(PowerPC_func* func, unsigned int new_size){
 	}
 	
 	// Update the size for the cache
-	int i;
-	for(i=heapSize-1; i>=0; --i){
-		if(cacheHeap[i]->func == func){
-			cacheSize += new_size - cacheHeap[i]->size;
-			cacheHeap[i]->size = new_size;
-			break;
-		}
-	}
+	cacheSize += new_size - func->cache_code_size;
+	func->cache_code_size = new_size;
 	
 	// Remove any func links since the code has changed
 	unlink_func(func);
 }
 
-void RecompCache_Free(unsigned int addr){
-	int i;
-	CacheMetaNode* n = NULL;
-	// Find the corresponding node
-	for(i=heapSize-1; i>=0; --i){
-		if(cacheHeap[i]->addr == addr){
-			n = cacheHeap[i];
-			// Remove from the heap
-			heapSwap(i, --heapSize);
-			// Free n's func
-			free_func(n->func, addr);
-			cacheSize -= n->size;
-			// Free the cache node
-			free(n);
-			return;
-		}
-	}
+void RecompCache_Free(PowerPC_func* func){
+	const unsigned int index = func->cache_index;
+	if(index >= heapSize || cacheHeap[index] != func) return;
+
+	// Invalidation already found the function in its page's tree.
+	heapSwap(index, --heapSize);
+	cacheSize -= func->cache_code_size;
+	free_func(func);
 }
 
 void RecompCache_Update(PowerPC_func* func){

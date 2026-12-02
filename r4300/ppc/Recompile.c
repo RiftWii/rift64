@@ -166,7 +166,7 @@ PowerPC_func* recompile_block(PowerPC_block* ppc_block, unsigned int addr){
 			freed->func = (*node)->function, freed->next = freed_funcs;
 			freed_funcs = freed;
 			// Free the hole
-			RecompCache_Free((*node)->function->start_addr);
+			RecompCache_Free((*node)->function);
 
 		} else if(func->start_addr > (*node)->function->start_addr &&
 				  func->end_addr == (*node)->function->end_addr){
@@ -181,7 +181,6 @@ PowerPC_func* recompile_block(PowerPC_block* ppc_block, unsigned int addr){
 			func = (*node)->function;
 			addr_first = func->start_addr;
 			src_first = ppc_block->mips_code + ((addr_first&0xfff)>>2);
-			addr = addr_first;
 			need_pad = pass0(ppc_block);
 			RecompCache_Update(func);
 			// Make sure we don't insert the old func again
@@ -196,7 +195,7 @@ PowerPC_func* recompile_block(PowerPC_block* ppc_block, unsigned int addr){
 			freed->func = (*node)->function, freed->next = freed_funcs;
 			freed_funcs = freed;
 			// We have some other non-containment overlap
-			RecompCache_Free((*node)->function->start_addr);
+			RecompCache_Free((*node)->function);
 		}
 		return func;
 	}
@@ -243,7 +242,7 @@ PowerPC_func* recompile_block(PowerPC_block* ppc_block, unsigned int addr){
 	if(!func->code){
 		// We aren't recompiling from a hole
 #ifdef USE_RECOMP_CACHE
-		RecompCache_Alloc(code_length * sizeof(PowerPC_instr), addr, func);
+		RecompCache_Alloc(code_length * sizeof(PowerPC_instr), func);
 #else
 		func->code = malloc(code_length * sizeof(PowerPC_instr));
 #endif
@@ -535,7 +534,7 @@ void invalidate_block(PowerPC_block* ppc_block){
 		if(!node) return NULL;
 		node->left = free_tree(node->left);
 		node->right = free_tree(node->right);
-		RecompCache_Free(node->function->start_addr);
+		RecompCache_Free(node->function);
 		return NULL;
 	}
 	ppc_block->funcs = free_tree(ppc_block->funcs);

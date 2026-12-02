@@ -390,7 +390,7 @@ void invalidate_func(unsigned int addr){
 		if(func)
 		{
 			RIFT_PROFILE_COUNT(RIFT_FUNCTION_INVALIDATED);
-			RecompCache_Free(func->start_addr);
+			RecompCache_Free(func);
 		}
 	}
 }
@@ -419,7 +419,7 @@ void invalidate_func_range(unsigned int start, unsigned int end){
 					break;  // a function the cache could not free stays
 				RIFT_PROFILE_COUNT(RIFT_FUNCTION_INVALIDATED);
 				lastFreed = node->function;
-				RecompCache_Free(node->function->start_addr);
+				RecompCache_Free(node->function);
 			}
 		}
 		start = pageEnd;
