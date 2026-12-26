@@ -231,9 +231,20 @@ int fileBrowser_libfat_seekFile(fileBrowser_file* file, unsigned int where, unsi
 	return 0;
 }
 
+// Only the interval between the two renames leaves a backup without
+// a primary file. A temporary file may still be incomplete.
+const char* fileBrowser_libfat_saveSource(const char* name, char* backup){
+	struct stat status;
+	if(stat(name, &status) == 0 || errno != ENOENT)
+		return name;
+	snprintf(backup, FILE_BROWSER_MAX_PATH_LEN + 5, "%s.bak", name);
+	return backup;
+}
+
 int fileBrowser_libfat_readFile(fileBrowser_file* file, void* buffer, unsigned int length){
 	pauseRemovalThread();
-	FILE* f = fopen(file->name, "rb");
+	char backup[FILE_BROWSER_MAX_PATH_LEN + 5];
+	FILE* f = fopen(fileBrowser_libfat_saveSource(file->name, backup), "rb");
 	int result = FILE_BROWSER_ERROR;
 	if (!f) {
 		if (errno == ENOENT) result = FILE_BROWSER_ERROR_NO_FILE;
@@ -276,7 +287,8 @@ int fileBrowser_libfat_writeFile(fileBrowser_file* file, void* buffer, unsigned 
 	pauseRemovalThread();
 	// Never replace a damaged save with the blank data from a fresh boot.
 	struct stat status;
-	if (stat(file->name, &status) == 0 ? status.st_size != length : errno != ENOENT) {
+	char previous[FILE_BROWSER_MAX_PATH_LEN + 5];
+	if (stat(fileBrowser_libfat_saveSource(file->name, previous), &status) == 0 ? status.st_size != length : errno != ENOENT) {
 		continueRemovalThread();
 		return FILE_BROWSER_ERROR;
 	}

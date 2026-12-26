@@ -83,7 +83,8 @@ int savestates_exists(int mode)
 	if (mode == LOADSTATE) {
 		// Walk the same layout before touching the running game. A second
 		// copy of the whole state would cost over ten MiB on Wii.
-		gzFile input = gzopen(path, "rb");
+		char backup[FILE_BROWSER_MAX_PATH_LEN + 5];
+		gzFile input = gzopen(fileBrowser_libfat_saveSource(path, backup), "rb");
 		if (!input)
 			return 0;
 		int valid = read_state(input, 0);
@@ -288,7 +289,8 @@ void savestates_load()
 {
 	char filename[FILE_BROWSER_MAX_PATH_LEN];
 	state_path(filename, "");
-	gzFile f = gzopen(filename, "rb");
+	char backup[FILE_BROWSER_MAX_PATH_LEN + 5];
+	gzFile f = gzopen(fileBrowser_libfat_saveSource(filename, backup), "rb");
 	if (!f) {
 		return;
 	}
