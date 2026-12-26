@@ -34,6 +34,7 @@ extern fileBrowser_file saveDir_libfat;           //Wii only, USB
 
 int fileBrowser_libfat_readDir(fileBrowser_file*, fileBrowser_file**);
 int fileBrowser_libfat_readFile(fileBrowser_file*, void*, unsigned int);
+int fileBrowser_libfat_replaceSave(const char* name, const char* temporary);
 int fileBrowser_libfat_writeFile(fileBrowser_file*, void*, unsigned int);
 int fileBrowser_libfat_seekFile(fileBrowser_file*, unsigned int, unsigned int);
 int fileBrowser_libfat_init(fileBrowser_file* f);

@@ -237,7 +237,7 @@ int fileBrowser_libfat_readFile(fileBrowser_file* file, void* buffer, unsigned i
 
 // FAT cannot rename over an existing file. Keep the previous save until
 // the complete replacement has its final name.
-static int replaceSave(const char* name, const char* temporary){
+int fileBrowser_libfat_replaceSave(const char* name, const char* temporary){
 	char backup[FILE_BROWSER_MAX_PATH_LEN + 5];
 	snprintf(backup, sizeof(backup), "%s.bak", name);
 
@@ -271,7 +271,7 @@ int fileBrowser_libfat_writeFile(fileBrowser_file* file, void* buffer, unsigned 
 		if(fclose(f) != 0)
 			written = 0;
 		if(written)
-			written = replaceSave(file->name, temporary);
+			written = fileBrowser_libfat_replaceSave(file->name, temporary);
 		if(written)
 			file->offset += length;
 		else

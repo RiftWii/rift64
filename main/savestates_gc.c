@@ -65,23 +65,25 @@ void savestates_select_slot(unsigned int s)
    savestates_slot = s;
 }
 	
-//returns 0 on file not existing
+static void state_path(char* path, const char* suffix)
+{
+	snprintf(path, FILE_BROWSER_MAX_PATH_LEN, "%s%s%s%s.st%u%s",
+	         saveStateDevice == SAVESTATEDEVICE_FAT ? "fat:" : "sd:",
+	         statespath, ROM_SETTINGS.goodname, saveregionstr(), savestates_slot, suffix);
+}
+
 int savestates_exists(int mode)
 {
-  gzFile f;
-	char *filename;
-  filename = malloc(1024);
-  sprintf(filename, "%s%s%s%s.st%d",(saveStateDevice==SAVESTATEDEVICE_FAT)?"fat:":"sd:",
-                           statespath, ROM_SETTINGS.goodname, saveregionstr(),savestates_slot);
-
-	f = gzopen(filename, (mode == SAVESTATE) ? "wb" : "rb");
-  free(filename);
-   	
-  if(!f) {
-    return 0;
-  }
-  gzclose(f);
-  return 1;
+	// Saving is queued until play resumes. Only probe the temporary file.
+	char path[FILE_BROWSER_MAX_PATH_LEN];
+	state_path(path, mode == SAVESTATE ? ".tmp" : "");
+	FILE* f = fopen(path, mode == SAVESTATE ? "wb" : "rb");
+	if (!f)
+		return 0;
+	int ok = fclose(f) == 0;
+	if (mode == SAVESTATE)
+		remove(path);
+	return ok;
 }
 
 void savestates_save()
@@ -93,21 +95,14 @@ void savestates_save()
     return;
   }
 #endif
-  gzFile f;
-	char *filename, buf[1024];
-  int len, i;
-	
-  /* fix the filename to %s.st%d format */
-  filename = malloc(1024);
-  sprintf(filename, "%s%s%s%s.st%d",(saveStateDevice==SAVESTATEDEVICE_FAT)?"fat:":"sd:",
-                           statespath, ROM_SETTINGS.goodname, saveregionstr(),savestates_slot);
-
-	f = gzopen(filename, "wb");
-  free(filename);
-   	
-  if(!f) {
-  	return;
-	}
+	char filename[FILE_BROWSER_MAX_PATH_LEN], temporary[FILE_BROWSER_MAX_PATH_LEN];
+	char buf[1024];
+	int len, i;
+	state_path(filename, "");
+	state_path(temporary, ".tmp");
+	gzFile f = gzopen(temporary, "wb");
+	if (!f)
+		return;
   if(stop) {
 	  pauseRemovalThread();
   }
@@ -161,9 +156,9 @@ void savestates_save()
 	gzwrite(f, &vi_field, 4);
 	
 	len = save_eventqueue_infos(buf);
-	gzwrite(f, buf, len);
-	
-	gzclose(f);
+	int written = gzwrite(f, buf, len) == len;
+	if (gzclose(f) != Z_OK || !written || !fileBrowser_libfat_replaceSave(filename, temporary))
+		remove(temporary);
 	if(stop) {
 	  continueRemovalThread();
   }
@@ -174,18 +169,10 @@ void savestates_save()
 
 void savestates_load()
 {
-	gzFile f = NULL;
-	char *filename, buf[1024];
+	char filename[FILE_BROWSER_MAX_PATH_LEN], buf[1024];
 	int len, i;
-		
-	/* fix the filename to %s.st%d format */
-  filename = malloc(1024);
-  sprintf(filename, "%s%s%s%s.st%d",(saveStateDevice==SAVESTATEDEVICE_FAT)?"fat:":"sd:",
-                           statespath, ROM_SETTINGS.goodname, saveregionstr(),savestates_slot);
-	
-	f = gzopen(filename, "rb");
-	free(filename);
-	
+	state_path(filename, "");
+	gzFile f = gzopen(filename, "rb");
 	if (!f) {
 		return;
 	}
