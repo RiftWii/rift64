@@ -1028,7 +1028,8 @@ static int load_rom(fileBrowser_file* file)
 		if (romFile_readFile != fileBrowser_DVD_readFile)
 			return ROM_CACHE_NEEDS_RAW_FAT;
 #endif
-		void* mapping = VM_Init(outputSize, ROMCACHE_SIZE);
+		// The pager's page numbers have 12 bits, so it can use 16 MiB at most.
+		void* mapping = VM_Init(outputSize, ROMCACHE_SIZE < 16*MB ? ROMCACHE_SIZE : 16*MB);
 		if (mapping == NULL)
 			return ROM_CACHE_ERROR_READ;
 		ROMCache = mapping;
