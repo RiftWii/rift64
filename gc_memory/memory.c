@@ -353,7 +353,7 @@ int init_memory()
    readrsp[0] = &rsp_register.rsp_pc;
    readrsp[1] = &rsp_register.rsp_ibist;
    
-   for (i=8; i<(0x10000/4); i++) readrsp[i] = &trash;
+   for (i=2; i<(0x10000/4); i++) readrsp[i] = &trash;
    for (i=0x09; i<0x10; i++)
      {
 	rwmem[0x8400+i] = rw_nothing;
@@ -419,7 +419,7 @@ int init_memory()
      }
    
    //init mips registers
-   rwmem[0xa830] = rw_mi;
+   rwmem[0x8430] = rw_mi;
    rwmem[0xa430] = rw_mi;
    MI_register.w_mi_init_mode_reg = 0;
    MI_register.mi_init_mode_reg = 0;
@@ -3291,7 +3291,7 @@ void write_pifd()
 #endif
    *((unsigned long *)(PIF_RAMb + (address & 0x7FF) - 0x7C0)) = 
      sl((unsigned long)(dword >> 32));
-   *((unsigned long *)(PIF_RAMb + (address & 0x7FF) - 0x7C0)) =
+   *((unsigned long *)(PIF_RAMb + ((address+4) & 0x7FF) - 0x7C0)) =
      sl((unsigned long)(dword & 0xFFFFFFFF));
    if ((address & 0x7FF) == 0x7F8)
      {
