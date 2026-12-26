@@ -72,11 +72,24 @@ static void state_path(char* path, const char* suffix)
 	         statespath, ROM_SETTINGS.goodname, saveregionstr(), savestates_slot, suffix);
 }
 
+static int read_state(gzFile f, int apply);
+
 int savestates_exists(int mode)
 {
 	// Saving is queued until play resumes. Only probe the temporary file.
 	char path[FILE_BROWSER_MAX_PATH_LEN];
 	state_path(path, mode == SAVESTATE ? ".tmp" : "");
+#ifdef RIFT64
+	if (mode == LOADSTATE) {
+		// Walk the same layout before touching the running game. A second
+		// copy of the whole state would cost over ten MiB on Wii.
+		gzFile input = gzopen(path, "rb");
+		if (!input)
+			return 0;
+		int valid = read_state(input, 0);
+		return gzclose(input) == Z_OK && valid;
+	}
+#endif
 	FILE* f = fopen(path, mode == SAVESTATE ? "wb" : "rb");
 	if (!f)
 		return 0;
@@ -167,10 +180,113 @@ void savestates_save()
   }
 }
 
+static int read_state(gzFile f, int apply)
+{
+	unsigned int queue[256];
+	char buf[24];
+	int i;
+	// Seeking forward in a gzip stream still decompresses and checks it.
+#define READ_FIELD(dest, size) do { \
+	if (apply ? gzread(f, dest, size) != (int)(size) : gzseek(f, size, SEEK_CUR) < 0) \
+		return 0; \
+} while (0)
+	READ_FIELD(&rdram_register, sizeof(RDRAM_register));
+	READ_FIELD(&MI_register, sizeof(mips_register));
+	READ_FIELD(&pi_register, sizeof(PI_register));
+	READ_FIELD(&sp_register, sizeof(SP_register));
+	READ_FIELD(&rsp_register, sizeof(RSP_register));
+	READ_FIELD(&si_register, sizeof(SI_register));
+	READ_FIELD(&vi_register, sizeof(VI_register));
+	READ_FIELD(&ri_register, sizeof(RI_register));
+	READ_FIELD(&ai_register, sizeof(AI_register));
+	READ_FIELD(&dpc_register, sizeof(DPC_register));
+	READ_FIELD(&dps_register, sizeof(DPS_register));
+#ifdef USE_EXPANSION
+	READ_FIELD(rdram, 0x800000);
+#else
+	READ_FIELD(rdram, 0x400000);
+#endif
+	READ_FIELD(SP_DMEM, 0x1000);
+	READ_FIELD(SP_IMEM, 0x1000);
+	READ_FIELD(PIF_RAM, 0x40);
+	READ_FIELD(buf, 24);
+	if (apply) load_flashram_infos(buf);
+
+#ifndef USE_TLB_CACHE
+	READ_FIELD(tlb_LUT_r, 0x100000);
+	READ_FIELD(tlb_LUT_w, 0x100000);
+#else
+	int numNodesWritten_r=0,numNodesWritten_w=0,cntr,tlbpage,tlbvalue;
+	if (apply) {
+		TLBCache_deinit();
+		TLBCache_init();
+	}
+	//Load number of them..
+	if (gzread(f, &numNodesWritten_r, 4) != 4 || (unsigned)numNodesWritten_r > 0x100000) return 0;
+	for(cntr=0;cntr<numNodesWritten_r;cntr++)
+	{
+		if (gzread(f, &tlbpage, 4) != 4 || (unsigned)tlbpage >= 0x100000) return 0;
+		READ_FIELD(&tlbvalue, 4);
+		if (apply) TLBCache_set_r(tlbpage,tlbvalue);
+	}
+	if (gzread(f, &numNodesWritten_w, 4) != 4 || (unsigned)numNodesWritten_w > 0x100000) return 0;
+	for(cntr=0;cntr<numNodesWritten_w;cntr++)
+	{
+		if (gzread(f, &tlbpage, 4) != 4 || (unsigned)tlbpage >= 0x100000) return 0;
+		READ_FIELD(&tlbvalue, 4);
+		if (apply) TLBCache_set_w(tlbpage,tlbvalue);
+	}
+#endif
+
+	READ_FIELD(&llbit, 4);
+	READ_FIELD(reg, 32*8);
+	for (i=0; i<32; i++)
+	{
+		READ_FIELD(reg_cop0+i, 4);
+		READ_FIELD(buf, 4); // for compatibility with old versions purpose
+	}
+	if (apply) set_fpr_pointers(Status);  // Status is reg_cop0[12]
+	READ_FIELD(&lo, 8);
+	READ_FIELD(&hi, 8);
+	READ_FIELD(reg_cop1_fgr_64, 32*8);
+	READ_FIELD(&FCR0, 4);
+	READ_FIELD(&FCR31, 4);
+	READ_FIELD(tlb_e, 32*sizeof(tlb));
+	READ_FIELD(&interp_addr, 4);       //dynarec should be ok with just this
+	READ_FIELD(&next_interupt, 4);
+	READ_FIELD(&next_vi, 4);
+	READ_FIELD(&vi_field, 4);
+
+#undef READ_FIELD
+
+	// Each event has a type and count. There must be room for the end marker.
+	for (unsigned int j = 0; j < sizeof(queue) / sizeof(queue[0]); j += 2) {
+		if (gzread(f, &queue[j], 4) != 4)
+			return 0;
+		if (queue[j] == 0xFFFFFFFF) {
+			int error;
+			if (!j || gzread(f, buf, 1) != 0)
+				return 0;
+			gzerror(f, &error);
+			if (error != Z_OK)
+				return 0;
+			if (apply) {
+				for (i=0; i<0x100000; i++)
+					invalid_code_set(i, 1);
+				load_eventqueue_infos((char*)queue);
+				last_addr = interp_addr;
+			}
+			return 1;
+		}
+		if (gzread(f, &queue[j+1], 4) != 4)
+			return 0;
+	}
+	return 0;
+}
+
 void savestates_load()
 {
-	char filename[FILE_BROWSER_MAX_PATH_LEN], buf[1024];
-	int len, i;
+	char filename[FILE_BROWSER_MAX_PATH_LEN];
 	state_path(filename, "");
 	gzFile f = gzopen(filename, "rb");
 	if (!f) {
@@ -185,89 +301,15 @@ void savestates_load()
 #ifdef RIFT64
   dma_pi_cancel(); // The state's event queue and RDRAM replace this transfer.
 #endif
-  gzread(f, &rdram_register, sizeof(RDRAM_register));
-	gzread(f, &MI_register, sizeof(mips_register));
-	gzread(f, &pi_register, sizeof(PI_register));
-	gzread(f, &sp_register, sizeof(SP_register));
-	gzread(f, &rsp_register, sizeof(RSP_register));
-	gzread(f, &si_register, sizeof(SI_register));
-	gzread(f, &vi_register, sizeof(VI_register));
-	gzread(f, &ri_register, sizeof(RI_register));
-	gzread(f, &ai_register, sizeof(AI_register));
-	gzread(f, &dpc_register, sizeof(DPC_register));
-	gzread(f, &dps_register, sizeof(DPS_register));
-#ifdef USE_EXPANSION
-	gzread(f, rdram, 0x800000);
-#else
-  gzread(f, rdram, 0x400000);
-#endif
-	gzread(f, SP_DMEM, 0x1000);
-	gzread(f, SP_IMEM, 0x1000);
-	gzread(f, PIF_RAM, 0x40);
-	gzread(f, buf, 24);
-	load_flashram_infos(buf);
-	
-#ifndef USE_TLB_CACHE
-	gzread(f, tlb_LUT_r, 0x100000);
-	gzread(f, tlb_LUT_w, 0x100000);
-#else
-	int numNodesWritten_r=0,numNodesWritten_w=0,cntr,tlbpage,tlbvalue;	
-	TLBCache_deinit();
-	TLBCache_init();
-	//Load number of them..
-	gzread(f, &numNodesWritten_r, 4);
-	for(cntr=0;cntr<numNodesWritten_r;cntr++)
-	{
-		gzread(f, &tlbpage, 4);
-		gzread(f, &tlbvalue, 4);
-		TLBCache_set_r(tlbpage,tlbvalue);
-	}
-	gzread(f, &numNodesWritten_w, 4);
-	for(cntr=0;cntr<numNodesWritten_w;cntr++)
-	{
-		gzread(f, &tlbpage, 4);
-		gzread(f, &tlbvalue, 4);
-		TLBCache_set_w(tlbpage,tlbvalue);
-	}
-#endif
-
-	gzread(f, &llbit, 4);
-	gzread(f, reg, 32*8);
-	for (i=0; i<32; i++) 
-	{
-		gzread(f, reg_cop0+i, 4);
-		gzread(f, buf, 4); // for compatibility with old versions purpose
-	}
-	set_fpr_pointers(Status);  // Status is reg_cop0[12]
-	gzread(f, &lo, 8);
-	gzread(f, &hi, 8);
-	gzread(f, reg_cop1_fgr_64, 32*8);
-	gzread(f, &FCR0, 4);
-	gzread(f, &FCR31, 4);
-	gzread(f, tlb_e, 32*sizeof(tlb));
-	for (i=0; i<0x100000; i++)
-		invalid_code_set(i, 1);
-	gzread(f, &interp_addr, 4);       //dynarec should be ok with just this
-	gzread(f, &next_interupt, 4);
-	gzread(f, &next_vi, 4);
-	gzread(f, &vi_field, 4);
-	
-	len = 0;
-	while(1)
-	{
-		gzread(f, buf+len, 4);
-		if (*((unsigned long*)&buf[len]) == 0xFFFFFFFF) break;
-		gzread(f, buf+len+4, 4);
-		len += 8;
-	}
-	load_eventqueue_infos(buf);
-	
+	int loaded = read_state(f, 1);
 	gzclose(f);
-	last_addr = interp_addr;
 	if(stop) {
 	  continueRemovalThread();
   }
   else {
     resumeAudio();
   }
+	// A device error during the second pass can leave a partial restore.
+	if (!loaded)
+		stop = 1;
 }

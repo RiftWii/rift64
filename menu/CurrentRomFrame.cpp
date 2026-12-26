@@ -465,7 +465,7 @@ void Func_SaveGame()
 void Func_LoadState()
 {
   if(!savestates_exists(LOADSTATE)) {
-    menu::MessageBox::getInstance().setMessage("Save doesn't exist");
+    menu::MessageBox::getInstance().setMessage("Save state missing or damaged");
   }
   else {
     savestates_job = LOADSTATE;
