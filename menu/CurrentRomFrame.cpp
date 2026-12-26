@@ -67,21 +67,42 @@ static void ShowCheats()
 {
 	const char* labels[CHEAT_LIMIT];
 	int count = cheats_list(labels);
+	char message[160];
+	int skipped = cheats_skipped();
+	if (skipped) {
+		snprintf(message, sizeof(message), "%d cheat%s left out.\nCheck the names and codes.",
+		         skipped, skipped == 1 ? "" : "s");
+		menu::MessageBox::getInstance().setMessage(message);
+	}
 	if (!count) {
-		char message[100];
-		snprintf(message, sizeof(message), "No usable cheats. Check\ncheats/%08X-%08X.txt",
-		         ROM_HEADER.CRC1, ROM_HEADER.CRC2);
+		snprintf(message, sizeof(message), "No usable cheats. Check cheats/\n%08X-%08X.txt\nor %.20s%s.txt",
+		         ROM_HEADER.CRC1, ROM_HEADER.CRC2, ROM_SETTINGS.goodname, saveregionstr());
 		menu::MessageBox::getInstance().setMessage(message);
 		return;
 	}
-	int selected = 0;
+	const int pageSize = 8;
+	int first = 0, selected = 0;
 	while (cheats_list(labels)) {
-		selected = menu::DropDown::getInstance().choose(labels, count, selected, 266, 363, 326, 44);
+		const char* items[pageSize + 2];
+		int n = 0;
+		for (; n < pageSize && first + n < count; ++n) items[n] = labels[first + n];
+		int choices = n;
+		char next[32];
+		if (first + n < count) {
+			snprintf(next, sizeof(next), "Next page (%d/%d)", first / pageSize + 2,
+			         (count + pageSize - 1) / pageSize);
+			items[choices++] = next;
+		}
+		if (first) items[choices++] = "Previous page";
+		selected = menu::DropDown::getInstance().choose(items, choices, selected, 175, 363, 410, 44);
 		if (selected < 0) break;
 		// The picker returns inside a button callback. Clear its last item
 		// before opening it again or it becomes the parent frame's focus.
 		menu::Focus::getInstance().clearPrimaryFocus();
-		if (!cheats_toggle(selected)) {
+		if (selected >= n) {
+			first += selected == n && first + n < count ? pageSize : -pageSize;
+			selected = 0;
+		} else if (!cheats_toggle(first + selected)) {
 			menu::MessageBox::getInstance().setMessage("Could not save cheat choices.");
 			break;
 		}
