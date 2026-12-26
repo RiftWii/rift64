@@ -48,7 +48,7 @@ void Func_ReturnFromLoadRomFrame();
 
 static char FRAME_STRINGS[4][25] =
 	{ "Load from SD",
-	  "Load from FAT",
+	  "Load from USB",
 	  "Load from DVD",
 	  "Load from SMB"};
 

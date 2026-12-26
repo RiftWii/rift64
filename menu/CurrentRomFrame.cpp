@@ -58,8 +58,8 @@ static void CycleGameSaveType();
 static char timingValue[40];
 static char saveTypeValue[64];
 static char sectionLabel[] = "This game's settings";
-static char timingLabel[] = "CountPerOp";
-static char saveTypeLabel[] = "Native save type";
+static char timingLabel[] = "Game timing";
+static char saveTypeLabel[] = "Game save type";
 static char slotText[64];
 static char* settingsLabels[] = {sectionLabel, timingLabel, saveTypeLabel, slotText};
 static char cheatsLabel[] = "Cheats";
@@ -95,7 +95,7 @@ static void ShowCheats()
 #define FRAME_STRINGS currentRomFrameStrings
 
 static char FRAME_STRINGS[7][25] =
-	{ "Show ROM Info",
+	{ "Show Game Info",
 	  "Restart Game",
 	  "Load Save File",
 	  "Save Game",

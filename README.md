@@ -17,7 +17,7 @@ games in, and it also runs on its own from the Homebrew Channel.
 
 ## Play a game
 
-1. Choose **Load ROM**, then **Load from SD** (or **Load from FAT** for a
+1. Choose **Load ROM**, then **Load from SD** (or **Load from USB** for a
    USB drive), and pick your game.
 2. Choose **Play Game**.
 3. To get back to the menu, press the menu combo:
@@ -30,8 +30,10 @@ games in, and it also runs on its own from the Homebrew Channel.
 
 USB GameCube adapters work on Wii and Wii U, including the Wii U's front ports. Their pads act as GameCube controllers (X + Y for the menu).
 
-Your game saves itself when you go back to the menu. **Current ROM** has
-save states, a restart button and this game's own settings.
+Use the game's own save feature first. Returning to the menu writes that
+progress to the selected device if automatic saving is on. You can also
+choose **Current ROM > Save Game**. If a save fails when switching games,
+your game stays open. Check the device and try saving again.
 
 From RiftWii, just pick an N64 game: it opens in Rift64 and goes back to
 RiftWii when you quit. **Return to RiftWii** on the main menu does the same.
@@ -40,6 +42,51 @@ RiftWii when you quit. **Return to RiftWii** on the main menu does the same.
   <img src="docs/screenshots/games.png" width="400" alt="Choosing a game">
   <img src="docs/screenshots/current-rom.png" width="400" alt="The Current ROM screen">
 </p>
+
+## Saves and save states
+
+**Current ROM > Load Save File** reads the game's save and controller paks.
+Save pending progress first. A missing or incomplete file alone won't reset
+your game. If a write was interrupted and the main file is missing, Rift64
+looks for its `.bak` copy. Leave space for a second copy while saving.
+
+For a snapshot, choose **Current ROM**, press **Slot** to cycle through
+slots 0 to 9 and check the date from the Wii clock. Choose **Save State**
+or **Load State**, then resume play to finish. Changing the slot after
+choosing the action leaves that action on the original slot. Check the
+menu again for a write error before turning off the console.
+
+Verified cartridges keep the old filenames in `rift64/saves`. Other games
+get the two header CRCs added to the name. The first load can copy an older
+shared save or slot. A state from another version of a game can crash it.
+Use the game's own save to move progress between versions. Mods with the
+same title, region and unchanged CRCs can still share files.
+
+## Cheats
+
+Open **Current ROM > Cheats** to see the filename for a game without codes.
+Create that text file in `rift64/cheats` on the SD card or USB drive used
+for game settings. Use codes for the exact version of your game. For example,
+`635A2BFF-8B022326.txt` for the US release of Super Mario 64 can contain
+
+```text
+[Many lives]
+8033B21D 0064
+```
+
+Reopen the game. Press A on a name to switch it on or off and B to return.
+Choices are saved beside the list. Editing the list resets them. Codes
+start a few seconds after boot. Turning one off stops further writes.
+Restart to clear changes to memory. Back up saves before using cheats.
+
+Use plain ASCII, one bracketed name per group (up to 24 characters), then
+one eight-digit address and four-digit value per line with one space between.
+Blank lines and lines starting with `#` are fine. The whole file must fit
+in 8 KiB with up to 10 groups and 256 operations after expanding repeats.
+A bad line disables the list. Use 80/81 or A0/A1 for byte or halfword writes,
+D0/D1 for equal or D2/D3 for unequal followed by one write, or 50 followed
+by one write to repeat it. Halfwords need even addresses. Button codes
+(88/89) aren't supported. No code files are included.
 
 ## Change your buttons
 
@@ -57,7 +104,14 @@ Configuration** on the Input tab so it's still there next time.
 
 - **General > CPU Emulator:** keep it on **Recompiler** (fast). Use
   **Interpreter** only if a game won't start.
-- **General > Save Settings:** keeps your settings for next time.
+- **General > Game Timing** controls how quickly the N64 clock advances per
+  instruction. Leave **Current ROM > Game timing** on **Automatic** to use
+  the game's recommended setting.
+- **General > Save Settings** keeps your settings for next time.
+- **Video > Smooth Textures** turns on the 2xSaI filter. **Screen as Texture**
+  lets games reuse a rendered picture in another scene.
+- **Audio > Speed Limit** can follow the video clock or wait only when a
+  frame was drawn.
 - **Saves:** turn automatic saving off, or copy and delete saves.
 
 <p align="center"><img src="docs/screenshots/settings.png" width="400" alt="The Settings screen"></p>

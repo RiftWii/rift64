@@ -34,7 +34,7 @@
 #ifdef RIFT64
 #include "../main/rift64_game_profile.h"
 static char defaultSaveLabel[32];
-static char defaultSaveTitle[] = "Default Native Save Type";
+static char defaultSaveTitle[] = "Default Save Type";
 static void RefreshDefaultSaveType()
 {
 	snprintf(defaultSaveLabel, sizeof(defaultSaveLabel), "%s", rift64_save_type_name(defaultSaveType));
@@ -139,13 +139,13 @@ static char FRAME_STRINGS[47][23] =
 	  "Audio",
 	  "Saves",
 	//Strings for General tab [5]
-	  "Native Saves Device",
+	  "Game Saves Device",
 	  "Save States Device",
 	  "CPU Emulator",
-	  "CPU Clock Divider",
+	  "Game Timing",
 	  "Save Settings",
 	  "SD",
-	  "FAT",
+	  "USB",
 	  "CardA",
 	  "CardB",
 	  "Interpreter",
@@ -154,11 +154,11 @@ static char FRAME_STRINGS[47][23] =
 	  "2",
 	  "3",
 	//Strings for Video tab [19]
-	  "Show FPS",
+	  "Show Frame Rate",
 	  "Screen Mode",
-	  "CPU Framebuffer",
-	  "2xSaI Textures",
-	  "FB Textures",
+	  "CPU Screen Drawing",
+	  "Smooth Textures",
+	  "Screen as Texture",
 	  "On",
 	  "Off",
 	  "4:3",
@@ -174,14 +174,14 @@ static char FRAME_STRINGS[47][23] =
 	//Strings for Audio tab [35]
 	  "Disable Audio",
 	  "Speed Limit",
-	  "Scale Pitch",
+	  "Match Game Pitch",
 	  "Yes",
 	  "No",
-	  "VI",
-	  "DL",
+	  "Video",
+	  "Frames",
 	//Strings for Saves tab [42]
-	  "Auto Load Native Saves",
-	  "Auto Save Native Saves",
+	  "Auto Load Game Saves",
+	  "Auto Save Game Saves",
 	  "Copy Saves",
 	  "Delete Saves",
 	//Audio tab, added after the others [46]
@@ -799,11 +799,11 @@ void Func_SaveSettingsFAT()
 		if(f) {
 			writeConfig(f);                                   //write out the config
 			fclose(f);
-			menu::MessageBox::getInstance().setMessage("Saved settings to FAT");
+			menu::MessageBox::getInstance().setMessage("Saved settings to USB");
 			return;
 		}
 	}
-	menu::MessageBox::getInstance().setMessage("Error saving settings to FAT");
+	menu::MessageBox::getInstance().setMessage("Error saving settings to USB");
 }
 
 void Func_ShowFpsOn()
@@ -1062,9 +1062,9 @@ void Func_SaveButtonsFAT()
 #endif //HW_RVL
 	}
 	if (num_written == num_controller_t)
-		menu::MessageBox::getInstance().setMessage("Saved configuration to FAT");
+		menu::MessageBox::getInstance().setMessage("Saved configuration to USB");
 	else
-		menu::MessageBox::getInstance().setMessage("Error saving configuration to FAT");
+		menu::MessageBox::getInstance().setMessage("Error saving configuration to USB");
 }
 
 void Func_ToggleButtonLoad()
