@@ -25,6 +25,9 @@
 #include "../libgui/FocusManager.h"
 #include "../libgui/CursorManager.h"
 #include "../libgui/MessageBox.h"
+#include "../libgui/DropDown.h"
+#include "../libgui/FocusManager.h"
+#include "../main/rift64_cheats.h"
 #include "../main/wii64config.h"
 
 extern "C" {
@@ -59,7 +62,32 @@ static char timingLabel[] = "CountPerOp";
 static char saveTypeLabel[] = "Native save type";
 static char slotText[64];
 static char* settingsLabels[] = {sectionLabel, timingLabel, saveTypeLabel, slotText};
-#define NUM_FRAME_BUTTONS 9
+static char cheatsLabel[] = "Cheats";
+static void ShowCheats()
+{
+	const char* labels[CHEAT_LIMIT];
+	int count = cheats_list(labels);
+	if (!count) {
+		char message[100];
+		snprintf(message, sizeof(message), "No usable cheats. Check\ncheats/%08X-%08X.txt",
+		         ROM_HEADER.CRC1, ROM_HEADER.CRC2);
+		menu::MessageBox::getInstance().setMessage(message);
+		return;
+	}
+	int selected = 0;
+	while (cheats_list(labels)) {
+		selected = menu::DropDown::getInstance().choose(labels, count, selected, 266, 363, 326, 44);
+		if (selected < 0) break;
+		// The picker returns inside a button callback. Clear its last item
+		// before opening it again or it becomes the parent frame's focus.
+		menu::Focus::getInstance().clearPrimaryFocus();
+		if (!cheats_toggle(selected)) {
+			menu::MessageBox::getInstance().setMessage("Could not save cheat choices.");
+			break;
+		}
+	}
+}
+#define NUM_FRAME_BUTTONS 10
 #else
 #define NUM_FRAME_BUTTONS 7
 #endif
@@ -100,8 +128,9 @@ struct ButtonInfo
 	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[5],	48,	308,	160,	44,	3,	5,	-1,	6,	Func_SaveState,		Func_ReturnFromCurrentRomFrame },
 	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[1],	48,	363,	252,	44,	4,	0,	-1,	8,	Func_ResetROM,		Func_ReturnFromCurrentRomFrame },
 	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[6],	218,	280,	82,	44,	3,	4,	3,	8,	Func_StateCycle,	Func_ReturnFromCurrentRomFrame },
-	{	NULL,	BTN_A_NRM,	timingValue,		324,	164,	268,	44,	8,	8,	1,	-1,	CycleGameTiming,	Func_ReturnFromCurrentRomFrame },
-	{	NULL,	BTN_A_NRM,	saveTypeValue,		324,	273,	268,	44,	7,	7,	6,	-1,	CycleGameSaveType,	Func_ReturnFromCurrentRomFrame },
+	{	NULL,	BTN_A_NRM,	timingValue,		324,	164,	268,	44,	9,	8,	1,	-1,	CycleGameTiming,	Func_ReturnFromCurrentRomFrame },
+	{	NULL,	BTN_A_NRM,	saveTypeValue,		324,	273,	268,	44,	7,	9,	6,	-1,	CycleGameSaveType,	Func_ReturnFromCurrentRomFrame },
+	{	NULL,	BTN_A_NRM,	cheatsLabel,		324,	363,	268,	44,	8,	7,	5,	-1,	ShowCheats,	Func_ReturnFromCurrentRomFrame },
 #else
 	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[0],	132.0,	 82.0,	376.0,	 46.0,	 5,	 1,	-1,	-1,	Func_ShowRomInfo,	Func_ReturnFromCurrentRomFrame }, // Show ROM Info
 	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[2],	132.0,	137.0,	376.0,	 46.0,	 0,	 2,	-1,	-1,	Func_LoadSave,		Func_ReturnFromCurrentRomFrame }, // Load Native Save

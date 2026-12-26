@@ -68,9 +68,10 @@ DropDown::~DropDown()
 
 void DropDown::layout(int count, float anchorX, float anchorY, float anchorWidth, float anchorHeight)
 {
+	const float itemWidth = count <= COLUMN_ROWS && anchorWidth > 250 ? anchorWidth : ITEM_WIDTH;
 	const int rows = count < COLUMN_ROWS ? count : COLUMN_ROWS;
 	const int columns = (count + COLUMN_ROWS - 1) / COLUMN_ROWS;
-	panelWidth = columns * ITEM_WIDTH + (columns - 1) * ITEM_GAP + 2 * PADDING;
+	panelWidth = columns * itemWidth + (columns - 1) * ITEM_GAP + 2 * PADDING;
 	panelHeight = rows * ITEM_HEIGHT + (rows - 1) * ITEM_GAP + 2 * PADDING;
 
 	// Line the panel up with the button, moved inward if it would leave
@@ -79,10 +80,9 @@ void DropDown::layout(int count, float anchorX, float anchorY, float anchorWidth
 	if (panelX + panelWidth > SAFE_RIGHT) panelX = SAFE_RIGHT - panelWidth;
 	if (panelX < SAFE_LEFT) panelX = SAFE_LEFT;
 	panelY = anchorY + anchorHeight + ITEM_GAP;
-	if (panelY + panelHeight > SAFE_BOTTOM)
+	if (panelY + panelHeight > SAFE_BOTTOM || itemWidth > ITEM_WIDTH)
 		panelY = anchorY - ITEM_GAP - panelHeight;
 	if (panelY < SAFE_TOP) panelY = SAFE_TOP;
-	(void)anchorWidth;
 
 	Cursor& cursor = Cursor::getInstance();
 	for (int i = 0; i < MAX_CHOICES; i++)
@@ -98,10 +98,11 @@ void DropDown::layout(int count, float anchorX, float anchorY, float anchorWidth
 
 		const int column = i / COLUMN_ROWS;
 		const int row = i % COLUMN_ROWS;
-		const float x = panelX + PADDING + column * (ITEM_WIDTH + ITEM_GAP);
+		const float x = panelX + PADDING + column * (itemWidth + ITEM_GAP);
 		const float y = panelY + PADDING + row * (ITEM_HEIGHT + ITEM_GAP);
+		items[i]->setWidth(itemWidth);
 		items[i]->setPosition(x, y);
-		cursor.addComponent(this, items[i], x, x + ITEM_WIDTH, y, y + ITEM_HEIGHT);
+		cursor.addComponent(this, items[i], x, x + itemWidth, y, y + ITEM_HEIGHT);
 
 		// Move through the grid with the D-pad; stop at its edges.
 		if (row > 0)

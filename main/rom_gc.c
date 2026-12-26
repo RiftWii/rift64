@@ -1,3 +1,4 @@
+#include "../main/rift64_cheats.h"
 /**
  * Mupen64 - rom_gc.c
  * Copyright (C) 2002 Hacktarux,
@@ -228,6 +229,7 @@ int rom_read(fileBrowser_file* file){
   if (!entry || !entry->verified)
     snprintf(privateName, sizeof(privateName), "%.20s-%08X-%08X",
              ROM_SETTINGS.goodname, ROM_HEADER.CRC1, ROM_HEADER.CRC2);
+  cheats_load(ROM_HEADER.CRC1, ROM_HEADER.CRC2);
   rift64_profile_load(ROM_HEADER.CRC1, ROM_HEADER.CRC2, &rom_profile);
 #endif
   rom_apply_game_settings();

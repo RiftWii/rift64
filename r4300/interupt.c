@@ -1,3 +1,4 @@
+#include "../main/rift64_cheats.h"
 /**
  * Mupen64 - interupt.c
  * Copyright (C) 2002 Hacktarux
@@ -425,6 +426,7 @@ void gen_interupt()
 #ifdef RIFT64_PROFILE
       const uint64_t screenStart = rift64_profile_begin();
 #endif
+      cheats_apply();
       updateScreen();
 #ifdef RIFT64_PROFILE
       rift64_stutter_other(1, screenStart);
