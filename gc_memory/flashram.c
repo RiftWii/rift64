@@ -70,33 +70,7 @@ static unsigned long erase_offset, write_pointer;
 
 BOOL flashramWritten = FALSE;
 
-int loadFlashram(fileBrowser_file* savepath){
-#ifdef RIFT64
-	if (!rom_has_save_type(RIFT64_SAVE_FLASHRAM))
-		return 0;
-#endif
-	int i, result = 0;
-	fileBrowser_file saveFile;
-	memcpy(&saveFile, savepath, sizeof(fileBrowser_file));
-	memset(&saveFile.name[0],0,FILE_BROWSER_MAX_PATH_LEN);
-	sprintf((char*)saveFile.name,"%s/%s%s.fla",savepath->name,ROM_SETTINGS.goodname,saveregionstr());
-
-	if(saveFile_readFile(&saveFile, &i, 4) == 4) {  //file exists
-		saveFile.offset = 0;
-		if(saveFile_readFile(&saveFile, flashram, 0x20000)!=0x20000) {  //error reading file
-  		for (i=0; i<0x20000; i++) flashram[i] = 0xff;
-  		flashramWritten = FALSE;
-  		return -1;
-		}
-		result = 1;
-		flashramWritten = 1;
-		return result;  //file read ok
-	} else for (i=0; i<0x20000; i++) flashram[i] = 0xff;  //file doesn't exist
-
-	flashramWritten = FALSE;
-
-	return result;    //no file
-}
+void* flashramData(void){ return flashram; }
 
 int saveFlashram(fileBrowser_file* savepath){
 #ifdef RIFT64

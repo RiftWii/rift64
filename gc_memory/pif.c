@@ -60,6 +60,7 @@
 #include "../main/wii64config.h"
 #include "../fileBrowser/fileBrowser.h"
 #include "Saves.h"
+#include <stdlib.h>
 
 static unsigned char eeprom[0x800] __attribute__((aligned(32)));
 #ifdef HW_RVL
@@ -77,37 +78,57 @@ BOOL mempakWritten = FALSE;
 
 void check_input_sync(unsigned char *value);
 
-int loadEeprom(fileBrowser_file* savepath){
-#ifdef RIFT64
-	if (!rom_has_save_type(RIFT64_EEPROM_4K))
-		return 0;
-#endif
-	int i, result = 0;
-	fileBrowser_file saveFile;
-	memcpy(&saveFile, savepath, sizeof(fileBrowser_file));
-	memset(&saveFile.name[0],0,FILE_BROWSER_MAX_PATH_LEN);
-#ifdef RIFT64
-	snprintf(saveFile.name, sizeof(saveFile.name), "%s/%s%s.%s", savepath->name,
-	         ROM_SETTINGS.goodname, saveregionstr(), rom_eeprom_extension());
-#else
-	sprintf((char*)saveFile.name,"%s/%s%s.eep",savepath->name,ROM_SETTINGS.goodname,saveregionstr());
-#endif
+extern BOOL sramWritten, flashramWritten;
 
-	if(saveFile_readFile(&saveFile, &i, 4) == 4) {  //file exists
-		saveFile.offset = 0;
-		if(saveFile_readFile(&saveFile, eeprom, 0x800)!=0x800) { //error reading file
-  		for (i=0; i<0x800; i++) eeprom[i] = 0xff;
-  		eepromWritten = FALSE;
-  		return -1;
+int loadNativeSaves(fileBrowser_file* directory, int includePaks)
+{
+	// A failed manual load must leave both the cartridge and all four paks
+	// exactly as they were, including any pending writes.
+	struct Image {
+		const char* extension;
+		void* live;
+		unsigned int size;
+		BOOL* dirty;
+		int enabled;
+		void* copy;
+	} images[] = {
+		{rom_eeprom_extension(), eeprom, 0x800, &eepromWritten, rom_has_save_type(RIFT64_EEPROM_4K), NULL},
+		{"sra", sramData(), 0x8000, &sramWritten, rom_has_save_type(RIFT64_SAVE_SRAM), NULL},
+		{"fla", flashramData(), 0x20000, &flashramWritten, rom_has_save_type(RIFT64_SAVE_FLASHRAM), NULL},
+		{"mpk", mempack, 4 * 0x8000, &mempakWritten, includePaks, NULL}
+	};
+	const unsigned int count = sizeof(images) / sizeof(images[0]);
+	int result = 0;
+	for (unsigned int i = 0; i < count; ++i) {
+		struct Image* image = &images[i];
+		if (!image->enabled) continue;
+		fileBrowser_file file = *directory;
+		file.offset = 0;
+		snprintf(file.name, sizeof(file.name), "%s/%s%s.%s", directory->name,
+		         ROM_SETTINGS.goodname, saveregionstr(), image->extension);
+		image->copy = malloc(image->size);
+		if (!image->copy) {
+			result = -1;
+			break;
 		}
-		result = 1;
-		eepromWritten = 1;
-		return result;  //file read ok
-	} else for (i=0; i<0x800; i++) eeprom[i] = 0xff; //file doesn't exist
-
-	eepromWritten = FALSE;
-
-	return result;  //no file
+		int bytes = saveFile_readFile(&file, image->copy, image->size);
+		if (bytes == FILE_BROWSER_ERROR_NO_FILE) {
+			free(image->copy);
+			image->copy = NULL;
+		} else if (bytes != (int)image->size) {
+			result = -1;
+			break;
+		} else result = 1;
+	}
+	for (unsigned int i = 0; i < count; ++i) {
+		if (!images[i].copy) continue;
+		if (result > 0) {
+			memcpy(images[i].live, images[i].copy, images[i].size);
+			*images[i].dirty = FALSE;
+		}
+		free(images[i].copy);
+	}
+	return result;
 }
 
 extern long long gettime();
@@ -295,31 +316,6 @@ unsigned char mempack_crc(unsigned char *data)
 	  }
      }
    return CRC;
-}
-
-int loadMempak(fileBrowser_file* savepath){
-	int i, result = 0;
-  fileBrowser_file saveFile;
-
-	memcpy(&saveFile, savepath, sizeof(fileBrowser_file));
-	memset(&saveFile.name[0],0,FILE_BROWSER_MAX_PATH_LEN);
-	sprintf((char*)saveFile.name,"%s/%s%s.mpk",savepath->name,ROM_SETTINGS.goodname,saveregionstr());
-
-	if(saveFile_readFile(&saveFile, &i, 4) == 4) {  //file exists
-		saveFile.offset = 0;
-		if(saveFile_readFile(&saveFile, mempack, 0x8000 * 4)!=(0x8000*4)) { //error reading file
-  		format_mempacks();
-	    mempakWritten = FALSE;
-	    return -1;
-    }
-		result = 1;
-		mempakWritten = 1;
-		return result;  //file read ok
-	} else format_mempacks(); //file doesn't exist
-
-	mempakWritten = FALSE;
-
-	return result;    //no file
 }
 
 int saveMempak(fileBrowser_file* savepath){

@@ -69,32 +69,22 @@ int fileBrowser_CARD_seekFile(fileBrowser_file* file, unsigned int where, unsign
 }
 
 int fileBrowser_CARD_readFile(fileBrowser_file* file, void* buffer, unsigned int length){
-	char *tbuffer;
-	card_file CardFile;
-	int slot = file->discoffset;
-	unsigned int SectorSize = 0;
-  CARD_GetSectorSize (slot, &SectorSize);
-    
-	if(CARD_Open(slot, (const char*)file->name, &CardFile) != CARD_ERROR_NOFILE){
-	  /* Allocate a temporary buffer */
-  	tbuffer = memalign(32,CardFile.len);
-	  /* Read the file */
-		if(CARD_Read(&CardFile,tbuffer, CardFile.len, 0) == 0){
-			file->offset += length;
-			memcpy(buffer,tbuffer+0x40+sizeof(CARDIcon),length);
+	card_file card;
+	int status = CARD_Open(file->discoffset, file->name, &card);
+	if (status == CARD_ERROR_NOFILE) return FILE_BROWSER_ERROR_NO_FILE;
+	if (status != CARD_ERROR_READY) return FILE_BROWSER_ERROR;
+	const unsigned int header = 0x40 + sizeof(CARDIcon);
+	int result = FILE_BROWSER_ERROR;
+	if (card.len >= header + length) {
+		char* data = memalign(32, card.len);
+		if (data && CARD_Read(&card, data, card.len, 0) == CARD_ERROR_READY) {
+			memcpy(buffer, data + header, length);
+			result = length;
 		}
-		else            /* card removed or read failed */
-		{
-  		if(tbuffer)
-		    free(tbuffer);
-      CARD_Close(&CardFile);
-      return -1;
-		}
-		if(tbuffer)
-		  free(tbuffer);
-    return length;  /* success! */
-  }
-  return -1;        /* file doesn't exist or other error */
+		free(data);
+	}
+	CARD_Close(&card);
+	return result;
 }
 
 int fileBrowser_CARD_writeFile(fileBrowser_file* file, void* buffer, unsigned int length){

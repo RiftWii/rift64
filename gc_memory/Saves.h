@@ -36,19 +36,22 @@ extern char savepath[];
 #define SELECTION_TYPE_SD   2
 #define SELECTION_TYPE_MEM  0*/
 
-// Return 0 if load/save fails, 1 otherwise
+// Loads return 1 for success, 0 for no file, -1 for damage or a device error.
+int loadNativeSaves(fileBrowser_file* directory, int includePaks);
+void* sramData(void);
+void* flashramData(void);
 
-int loadEeprom(fileBrowser_file* savepath);
+
 int saveEeprom(fileBrowser_file* savepath);
 
-int loadMempak(fileBrowser_file* savepath);
+
 int saveMempak(fileBrowser_file* savepath);
 
-int loadSram(fileBrowser_file* savepath);
+
 int saveSram(fileBrowser_file* savepath);
 void reset_sram(void);
 
-int loadFlashram(fileBrowser_file* savepath);
+
 int saveFlashram(fileBrowser_file* savepath);
 
 #endif

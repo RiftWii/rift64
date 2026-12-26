@@ -576,37 +576,13 @@ int loadROM(fileBrowser_file* rom){
     		saveFile_deinit    = fileBrowser_CARD_deinit;
     		break;
     }
-    // Try loading everything
-  	int result = 0;
-  	saveFile_init(saveFile_dir);
-  	result += loadEeprom(saveFile_dir);
-  	result += loadSram(saveFile_dir);
-  	result += loadMempak(saveFile_dir);
-  	result += loadFlashram(saveFile_dir);
-#ifdef RIFT64
-		eepromWritten = sramWritten = flashramWritten = false;
-#endif
-  	saveFile_deinit(saveFile_dir);
-
-  	switch (nativeSaveDevice)
-  	{
-  		case NATIVESAVEDEVICE_SD:
-//			if (result) menu::MessageBox::getInstance().setMessage("Found & loaded save from SD card");
-  			if (result) autoLoadedSave = NATIVESAVEDEVICE_SD;
-  			break;
-  		case NATIVESAVEDEVICE_FAT:
-//			if (result) menu::MessageBox::getInstance().setMessage("Found & loaded save from FAT device");
-  			if (result) autoLoadedSave = NATIVESAVEDEVICE_FAT;
-  			break;
-  		case NATIVESAVEDEVICE_CARDA:
-//			if (result) menu::MessageBox::getInstance().setMessage("Found & loaded save from Memory Card A");
-  			if (result) autoLoadedSave = NATIVESAVEDEVICE_CARDA;
-  			break;
-  		case NATIVESAVEDEVICE_CARDB:
- //			if (result) menu::MessageBox::getInstance().setMessage("Found & loaded save from Memory Card B");
-  			if (result) autoLoadedSave = NATIVESAVEDEVICE_CARDB;
-  			break;
-  	}
+	int mounted = saveFile_init(saveFile_dir);
+	bool card = nativeSaveDevice == NATIVESAVEDEVICE_CARDA || nativeSaveDevice == NATIVESAVEDEVICE_CARDB;
+	int result = (card ? mounted == 0 : mounted != 0) ? loadNativeSaves(saveFile_dir, 1) : -1;
+	saveFile_deinit(saveFile_dir);
+	autoLoadedSave = result > 0 ? nativeSaveDevice : NATIVESAVEDEVICE_NONE;
+	if (result < 0)
+		menu::MessageBox::getInstance().setMessage("Save damaged or unreadable. Nothing loaded.");
   }
 	return 0;
 }

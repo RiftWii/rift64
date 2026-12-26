@@ -325,9 +325,8 @@ void Func_ResetROM()
 			reset_flashram();
 			if (autoLoadSave && SelectNativeSaveDevice())
 			{
-				loadEeprom(saveFile_dir);
-				loadSram(saveFile_dir);
-				loadFlashram(saveFile_dir);
+				if (loadNativeSaves(saveFile_dir, 0) < 0)
+					menu::MessageBox::getInstance().setMessage("Save damaged or unreadable");
 				saveFile_deinit(saveFile_dir);
 			}
 			eepromWritten = sramWritten = flashramWritten = false;
@@ -350,57 +349,13 @@ void Func_LoadSave()
 		return;
 	}
 
-	switch (nativeSaveDevice)
-  {
-  	case NATIVESAVEDEVICE_SD:
-  	case NATIVESAVEDEVICE_FAT:
-  		// Adjust saveFile pointers
-  		saveFile_dir = (nativeSaveDevice==NATIVESAVEDEVICE_SD) ? &saveDir_libfat_Default:&saveDir_libfat;
-  		saveFile_readFile  = fileBrowser_libfat_readFile;
-  		saveFile_writeFile = fileBrowser_libfat_writeFile;
-  		saveFile_init      = fileBrowser_libfat_init;
-  		saveFile_deinit    = fileBrowser_libfat_deinit;
-  		break;
-  	case NATIVESAVEDEVICE_CARDA:
-  	case NATIVESAVEDEVICE_CARDB:
-  		// Adjust saveFile pointers
-  		saveFile_dir       = (nativeSaveDevice==NATIVESAVEDEVICE_CARDA) ? &saveDir_CARD_SlotA:&saveDir_CARD_SlotB;
-  		saveFile_readFile  = fileBrowser_CARD_readFile;
-  		saveFile_writeFile = fileBrowser_CARD_writeFile;
-  		saveFile_init      = fileBrowser_CARD_init;
-  		saveFile_deinit    = fileBrowser_CARD_deinit;
-  		break;
-  }
-
-	// Try loading everything
-	int result = 0;
-	saveFile_init(saveFile_dir);
-	result += loadEeprom(saveFile_dir);
-	result += loadSram(saveFile_dir);
-	result += loadMempak(saveFile_dir);
-	result += loadFlashram(saveFile_dir);
-	saveFile_deinit(saveFile_dir);
-
-	switch (nativeSaveDevice)
-	{
-		case NATIVESAVEDEVICE_SD:
-			if (result) menu::MessageBox::getInstance().setMessage("Loaded save from SD card");
-			else		menu::MessageBox::getInstance().setMessage("No saves found on SD card");
-			break;
-		case NATIVESAVEDEVICE_FAT:
-			if (result) menu::MessageBox::getInstance().setMessage("Loaded save from FAT device");
-			else		menu::MessageBox::getInstance().setMessage("No saves found on FAT device");
-			break;
-		case NATIVESAVEDEVICE_CARDA:
-			if (result) menu::MessageBox::getInstance().setMessage("Loaded save from Memory Card A");
-			else		menu::MessageBox::getInstance().setMessage("No saves found on Memory Card A");
-			break;
-		case NATIVESAVEDEVICE_CARDB:
-			if (result) menu::MessageBox::getInstance().setMessage("Loaded save from Memory Card B");
-			else		menu::MessageBox::getInstance().setMessage("No saves found on Memory Card B");
-			break;
+	int result = -1;
+	if (SelectNativeSaveDevice()) {
+		result = loadNativeSaves(saveFile_dir, 1);
+		saveFile_deinit(saveFile_dir);
 	}
-	sramWritten = eepromWritten = mempakWritten = flashramWritten = false;
+	menu::MessageBox::getInstance().setMessage(result < 0 ? "Save damaged or unreadable. Nothing loaded." :
+	                                          result ? "Save loaded" : "No save found");
 }
 
 void Func_SaveGame()

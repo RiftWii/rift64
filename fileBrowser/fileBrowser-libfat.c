@@ -232,17 +232,18 @@ int fileBrowser_libfat_seekFile(fileBrowser_file* file, unsigned int where, unsi
 }
 
 int fileBrowser_libfat_readFile(fileBrowser_file* file, void* buffer, unsigned int length){
-  pauseRemovalThread();
-	FILE* f = fopen( file->name, "rb" );
-	if(!f) return FILE_BROWSER_ERROR;
-	
-	fseek(f, file->offset, SEEK_SET);
-	int bytes_read = fread(buffer, 1, length, f);
-	if(bytes_read > 0) file->offset += bytes_read;
-	
-	fclose(f);
+	pauseRemovalThread();
+	FILE* f = fopen(file->name, "rb");
+	int result = FILE_BROWSER_ERROR;
+	if (!f) {
+		if (errno == ENOENT) result = FILE_BROWSER_ERROR_NO_FILE;
+	} else {
+		if (fread(buffer, 1, length, f) == length && fgetc(f) == EOF && !ferror(f))
+			result = length;
+		if (fclose(f) != 0) result = FILE_BROWSER_ERROR;
+	}
 	continueRemovalThread();
-	return bytes_read;
+	return result;
 }
 
 // FAT cannot rename over an existing file. Keep the previous save until
@@ -273,6 +274,12 @@ int fileBrowser_libfat_writeFile(fileBrowser_file* file, void* buffer, unsigned 
 	snprintf(temporary, sizeof(temporary), "%s.tmp", file->name);
 
 	pauseRemovalThread();
+	// Never replace a damaged save with the blank data from a fresh boot.
+	struct stat status;
+	if (stat(file->name, &status) == 0 ? status.st_size != length : errno != ENOENT) {
+		continueRemovalThread();
+		return FILE_BROWSER_ERROR;
+	}
 	FILE* f = fopen(temporary, "wb");
 	int written = 0;
 	if(f){
