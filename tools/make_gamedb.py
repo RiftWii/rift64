@@ -93,7 +93,7 @@ def main(ini_path, out_path, commit):
     for (crc1, crc2) in sorted(games):
         save_type, count, name = games[(crc1, crc2)]
         safe_name = name.replace("*/", "* /")
-        lines.append("\t{0x%08X, 0x%08X, %d, %d}, /* %s */" % (crc1, crc2, save_type, count, safe_name))
+        lines.append("\t{0x%08X, 0x%08X, %d, %d, %d}, /* %s */" % (crc1, crc2, save_type, count, "[!]" in name, safe_name))
     lines += [
         "};",
         "const unsigned int rift64_gamedb_count = sizeof(rift64_gamedb) / sizeof(rift64_gamedb[0]);",

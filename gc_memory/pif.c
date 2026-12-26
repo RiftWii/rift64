@@ -105,13 +105,23 @@ int loadNativeSaves(fileBrowser_file* directory, int includePaks)
 		fileBrowser_file file = *directory;
 		file.offset = 0;
 		snprintf(file.name, sizeof(file.name), "%s/%s%s.%s", directory->name,
-		         ROM_SETTINGS.goodname, saveregionstr(), image->extension);
+		         rom_save_name(directory->name), saveregionstr(), image->extension);
 		image->copy = malloc(image->size);
 		if (!image->copy) {
 			result = -1;
 			break;
 		}
 		int bytes = saveFile_readFile(&file, image->copy, image->size);
+		if (bytes == FILE_BROWSER_ERROR_NO_FILE && rom_save_name(directory->name) != ROM_SETTINGS.goodname) {
+			fileBrowser_file legacy = *directory;
+			legacy.offset = 0;
+			snprintf(legacy.name, sizeof(legacy.name), "%s/%s%s.%s", directory->name,
+			         ROM_SETTINGS.goodname, saveregionstr(), image->extension);
+			bytes = saveFile_readFile(&legacy, image->copy, image->size);
+			// A read-only card should still let the player resume.
+			if (bytes == (int)image->size)
+				saveFile_writeFile(&file, image->copy, image->size);
+		}
 		if (bytes == FILE_BROWSER_ERROR_NO_FILE) {
 			free(image->copy);
 			image->copy = NULL;
@@ -144,9 +154,9 @@ int saveEeprom(fileBrowser_file* savepath){
 	memset(&saveFile.name[0],0,FILE_BROWSER_MAX_PATH_LEN);
 #ifdef RIFT64
 	snprintf(saveFile.name, sizeof(saveFile.name), "%s/%s%s.%s", savepath->name,
-	         ROM_SETTINGS.goodname, saveregionstr(), rom_eeprom_extension());
+	         rom_save_name(savepath->name), saveregionstr(), rom_eeprom_extension());
 #else
-	sprintf((char*)saveFile.name,"%s/%s%s.eep",savepath->name,ROM_SETTINGS.goodname,saveregionstr());
+	sprintf((char*)saveFile.name,"%s/%s%s.eep",savepath->name,rom_save_name(savepath->name),saveregionstr());
 #endif
 
 	if(saveFile_writeFile(&saveFile, eeprom, 0x800)!=0x800)
@@ -323,7 +333,7 @@ int saveMempak(fileBrowser_file* savepath){
 	fileBrowser_file saveFile;
 	memcpy(&saveFile, savepath, sizeof(fileBrowser_file));
 	memset(&saveFile.name[0],0,FILE_BROWSER_MAX_PATH_LEN);
-	sprintf((char*)saveFile.name,"%s/%s%s.mpk",savepath->name,ROM_SETTINGS.goodname,saveregionstr());
+	sprintf((char*)saveFile.name,"%s/%s%s.mpk",savepath->name,rom_save_name(savepath->name),saveregionstr());
 
 	if(saveFile_writeFile(&saveFile, mempack, 0x8000 * 4)!=(0x8000*4))
 	  return -1;

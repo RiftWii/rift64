@@ -76,6 +76,7 @@ int init_byte_swap(unsigned int magicWord);
 
 void countrycodestring(unsigned short countrycode, char *string);
 char *saveregionstr();
+const char* rom_save_name(const char* directory);
 
 #ifdef RIFT64
 #include "rift64_game_profile.h"

@@ -185,6 +185,15 @@ void rom_apply_game_settings(void)
 #endif
 }
 
+// Keep the 1.2 name for verified cartridges. Hacks often keep the same
+// title. A GameCube card has room for just the CRCs, region and extension.
+static char privateName[40];
+const char* rom_save_name(const char* directory)
+{
+	if (!privateName[0]) return ROM_SETTINGS.goodname;
+	return *directory ? privateName : privateName + strlen(privateName) - 17;
+}
+
 /* Loads the ROM into the ROM cache */
 int rom_read(fileBrowser_file* file){
 
@@ -214,6 +223,11 @@ int rom_read(fileBrowser_file* file){
   // Fix save type for certain special sized (16kbit) eeprom games, and
   // the CPU timing some games need (Rift64: from the game database)
 #ifdef RIFT64
+  const Rift64GameEntry* entry = rift64_gamedb_find(ROM_HEADER.CRC1, ROM_HEADER.CRC2);
+  privateName[0] = 0;
+  if (!entry || !entry->verified)
+    snprintf(privateName, sizeof(privateName), "%.20s-%08X-%08X",
+             ROM_SETTINGS.goodname, ROM_HEADER.CRC1, ROM_HEADER.CRC2);
   rift64_profile_load(ROM_HEADER.CRC1, ROM_HEADER.CRC2, &rom_profile);
 #endif
   rom_apply_game_settings();

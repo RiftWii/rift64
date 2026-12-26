@@ -72,7 +72,43 @@ static void state_path(char* path, const char* suffix)
 {
 	snprintf(path, FILE_BROWSER_MAX_PATH_LEN, "%s%s%s%s.st%u%s",
 	         saveStateDevice == SAVESTATEDEVICE_FAT ? "fat:" : "sd:",
-	         statespath, ROM_SETTINGS.goodname, saveregionstr(), savestates_slot, suffix);
+	         statespath, rom_save_name(statespath), saveregionstr(), savestates_slot, suffix);
+}
+
+static int use_legacy_slot(char* path)
+{
+	char backup[FILE_BROWSER_MAX_PATH_LEN + 5];
+	struct stat status;
+	if (rom_save_name(statespath) == ROM_SETTINGS.goodname ||
+	    stat(fileBrowser_libfat_saveSource(path, backup), &status) == 0 || errno != ENOENT)
+		return 0;
+	snprintf(path, FILE_BROWSER_MAX_PATH_LEN, "%s%s%s%s.st%u",
+	         saveStateDevice == SAVESTATEDEVICE_FAT ? "fat:" : "sd:",
+	         statespath, ROM_SETTINGS.goodname, saveregionstr(), savestates_slot);
+	return 1;
+}
+
+// Copy only a validated state. If the card is full, use the old file in place.
+static int copy_slot(const char* source, const char* target)
+{
+	char tmp[FILE_BROWSER_MAX_PATH_LEN + 5];
+	snprintf(tmp, sizeof(tmp), "%s.tmp", target);
+	FILE* in = fopen(source, "rb");
+	if (!in) return 0;
+	FILE* out = fopen(tmp, "wb");
+	int ok = out != NULL;
+	char buf[4096];
+	size_t n, total = 0;
+	while (ok && (n = fread(buf, 1, sizeof(buf), in))) {
+		total += n;
+		ok = total <= 12 * 1024 * 1024 && fwrite(buf, 1, n, out) == n;
+	}
+	if (ferror(in) || !total) ok = 0;
+	fclose(in);
+	if (out && fclose(out)) ok = 0;
+	if (ok && !rename(tmp, target)) return 1;
+	if (out) remove(tmp);
+	return 0;
 }
 
 // The visible slot can change before the next emulated interrupt.
@@ -91,6 +127,7 @@ void savestates_description(char* text, unsigned int size)
 	char path[FILE_BROWSER_MAX_PATH_LEN], backup[FILE_BROWSER_MAX_PATH_LEN + 5];
 	struct stat status;
 	state_path(path, "");
+	use_legacy_slot(path);
 	if (stat(fileBrowser_libfat_saveSource(path, backup), &status) != 0) {
 		snprintf(text, size, "Slot %u - %s", savestates_slot, errno == ENOENT ? "Empty" : "Unavailable");
 		return;
@@ -114,12 +151,15 @@ int savestates_exists(int mode)
 		// Walk the same layout before touching the running game. A second
 		// copy of the whole state would cost over ten MiB on Wii.
 		char backup[FILE_BROWSER_MAX_PATH_LEN + 5];
-		gzFile input = gzopen(fileBrowser_libfat_saveSource(path, backup), "rb");
+		int legacy = use_legacy_slot(path);
+		const char* source = fileBrowser_libfat_saveSource(path, backup);
+		gzFile input = gzopen(source, "rb");
 		if (!input)
 			return 0;
 		int valid = read_state(input, 0);
 		if (gzclose(input) != Z_OK || !valid) return 0;
 		state_path(queuedPath, "");
+		if (legacy && !copy_slot(source, queuedPath)) strcpy(queuedPath, path);
 		return 1;
 	}
 #endif

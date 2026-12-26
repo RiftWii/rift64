@@ -23,6 +23,7 @@ typedef struct {
 	unsigned int crc1, crc2;
 	unsigned char saveType;    // RIFT64_SAVE_* or RIFT64_EEPROM_*
 	unsigned char countPerOp;  // 0: the player's setting
+	unsigned char verified;    // GoodName marks this dump [!]
 } Rift64GameEntry;
 
 typedef struct {
