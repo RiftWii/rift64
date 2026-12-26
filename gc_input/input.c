@@ -448,44 +448,36 @@ int load_configurations(FILE* f, controller_t* controller){
 		'W', 64, controller->identifier, CONTROLLER_CONFIG_VERSION
 	};
 	char actual[4];
-	fread(actual, 1, 4, f);
-	if(memcmp(magic, actual, 4))
+	if(fread(actual, 1, 4, f) != 4 || memcmp(magic, actual, 4))
 		return 0;
-	
-	inline button_t* getPointer(button_t* list, int size){
-		int index;
-		fread(&index, 4, 1, f);
-		return list + (index % size);
-	}
-	inline button_t* getButton(void){
-		return getPointer(controller->buttons, controller->num_buttons);
-	}
-	
+
+	// A short or damaged file must leave all four mappings usable.
+	controller_config_t slots[4];
 	for(i=0; i<4; ++i){
-		controller->config_slot[i].DL = getButton();
-		controller->config_slot[i].DR = getButton();
-		controller->config_slot[i].DU = getButton();
-		controller->config_slot[i].DD = getButton();
-		
-		controller->config_slot[i].A     = getButton();
-		controller->config_slot[i].B     = getButton();
-		controller->config_slot[i].START = getButton();
-		
-		controller->config_slot[i].L = getButton();
-		controller->config_slot[i].R = getButton();
-		controller->config_slot[i].Z = getButton();
-		
-		controller->config_slot[i].CL = getButton();
-		controller->config_slot[i].CR = getButton();
-		controller->config_slot[i].CU = getButton();
-		controller->config_slot[i].CD = getButton();
-		
-		controller->config_slot[i].analog = 
-			getPointer(controller->analog_sources, controller->num_analog_sources);
-		controller->config_slot[i].exit =
-			getPointer(controller->menu_combos, controller->num_menu_combos);
-		fread(&controller->config_slot[i].inverted, 4, 1, f);
+		unsigned int values[17];
+		if(fread(values, sizeof(values), 1, f) != 1)
+			return 0;
+		controller_config_t* slot = &slots[i];
+		button_tp* buttons[] = {
+			&slot->DL, &slot->DR, &slot->DU, &slot->DD,
+			&slot->A, &slot->B, &slot->START,
+			&slot->L, &slot->R, &slot->Z,
+			&slot->CL, &slot->CR, &slot->CU, &slot->CD
+		};
+		for(j=0; j<14; ++j){
+			if(values[j] >= (unsigned int)controller->num_buttons)
+				return 0;
+			*buttons[j] = &controller->buttons[values[j]];
+		}
+		if(values[14] >= (unsigned int)controller->num_analog_sources ||
+		   values[15] >= (unsigned int)controller->num_menu_combos ||
+		   values[16] > 3)
+			return 0;
+		slot->analog = &controller->analog_sources[values[14]];
+		slot->exit = &controller->menu_combos[values[15]];
+		slot->inverted = values[16];
 	}
+	memcpy(controller->config_slot, slots, sizeof(slots));
 
 	if (loadButtonSlot != LOADBUTTON_DEFAULT)
 		for(j=0; j<4; ++j)
