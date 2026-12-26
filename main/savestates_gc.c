@@ -242,8 +242,8 @@ void savestates_save()
 	gzwrite(f, &next_vi, 4);
 	gzwrite(f, &vi_field, 4);
 	
-	len = save_eventqueue_infos(buf);
-	int written = gzwrite(f, buf, len) == len;
+	len = save_eventqueue_infos(buf, sizeof(buf));
+	int written = len > 0 && gzwrite(f, buf, len) == len;
 	if (gzclose(f) != Z_OK || !written || !fileBrowser_libfat_replaceSave(queuedPath, temporary))
 		remove(temporary);
 	else

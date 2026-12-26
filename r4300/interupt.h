@@ -61,7 +61,7 @@ unsigned long get_event(int type);
 void yield_idle_pi_event(void);
 #endif
 
-int save_eventqueue_infos(char *buf);
+int save_eventqueue_infos(char *buf, int capacity);
 void load_eventqueue_infos(char *buf);
 
 #define VI_INT      0x001

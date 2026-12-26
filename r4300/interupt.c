@@ -57,7 +57,7 @@ unsigned long next_vi   = 0;
 static interupt_queue *q = NULL;
 static interupt_queue *qstack[QUEUE_SIZE];
 static unsigned int qstackindex = 0;
-static interupt_queue *qbase = NULL;
+static interupt_queue qbase[QUEUE_SIZE];
 
 #ifdef RIFT64
 void yield_idle_pi_event(void)
@@ -88,7 +88,7 @@ static interupt_queue* queue_malloc(size_t Bytes)
 
 static void queue_free(interupt_queue *qToFree)
 {
-       if (qToFree < qbase || qToFree >= qbase + sizeof(interupt_queue) * QUEUE_SIZE)
+       if ((uintptr_t)qToFree < (uintptr_t)qbase || (uintptr_t)qToFree >= (uintptr_t)(qbase + QUEUE_SIZE))
        {
                free(qToFree); //must be a non-stack memory allocation
                return;
@@ -100,7 +100,12 @@ static void queue_free(interupt_queue *qToFree)
 static void clear_queue(void)
 {
     int i;
-    q = NULL;
+    // A restored state can have more events than the fixed pool.
+    while (q) {
+       interupt_queue* next = q->next;
+       queue_free(q);
+       q = next;
+    }
     for (i =0; i < QUEUE_SIZE; i++)
     {
        qstack[i] = &qbase[i];
@@ -292,15 +297,14 @@ void translate_event_queue(unsigned long base)
 }
 
 // save the queue (for save states)
-int save_eventqueue_infos(char *buf)
+int save_eventqueue_infos(char *buf, int capacity)
 {
   int len = 0;
   interupt_queue *aux = q;
-  if (q == NULL) {
-    *((unsigned long*)&buf[0]) = 0xFFFFFFFF;
-    return 4;
-  }
+  // A state needs at least one event and space for the end marker.
+  if (!q) return 0;
   while (aux != NULL) {
+    if (capacity - len < 12) return 0;
     memcpy(buf+len  , &aux->type , 4);
     memcpy(buf+len+4, &aux->count, 4);
     len += 8;
@@ -332,10 +336,6 @@ void init_interupt()
   next_vi = next_interupt = 5000;
   vi_register.vi_delay = next_vi;
   vi_field = 0;
-  if (qbase != NULL) free(qbase);
-  qbase = (interupt_queue *) malloc(sizeof(interupt_queue) * QUEUE_SIZE );
-  memset(qbase,0,sizeof(interupt_queue) * QUEUE_SIZE );
-  qstackindex=0;
   clear_queue();
   add_interupt_event_count(VI_INT, next_vi);
   add_interupt_event_count(SPECIAL_INT, 0);
