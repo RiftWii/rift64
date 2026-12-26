@@ -480,7 +480,7 @@ void Func_SaveGame()
 				menu::MessageBox::getInstance().setMessage("Saved game to SD card");
 				break;
 			case NATIVESAVEDEVICE_FAT:
-				menu::MessageBox::getInstance().setMessage("Saved game to FAT device");
+				menu::MessageBox::getInstance().setMessage("Saved game to USB drive");
 				break;
 			case NATIVESAVEDEVICE_CARDA:
 				menu::MessageBox::getInstance().setMessage("Saved game to Memory Card A");

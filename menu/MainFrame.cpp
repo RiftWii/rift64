@@ -338,7 +338,7 @@ void Func_PlayGame()
     				menu::MessageBox::getInstance().fadeMessage("Automatically saved to SD card");
     				break;
     			case NATIVESAVEDEVICE_FAT:
-    				menu::MessageBox::getInstance().fadeMessage("Automatically saved to FAT device");
+    				menu::MessageBox::getInstance().fadeMessage("Automatically saved to USB drive");
     				break;
     			case NATIVESAVEDEVICE_CARDA:
     				menu::MessageBox::getInstance().fadeMessage("Automatically saved to Memory Card A");

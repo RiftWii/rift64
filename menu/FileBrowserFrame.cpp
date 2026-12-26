@@ -510,7 +510,7 @@ void fileBrowserFrame_LoadFile(int i)
 				strcat(RomInfo,"\nFound & loaded save from SD card\n");
 				break;
 			case NATIVESAVEDEVICE_FAT:
-				strcat(RomInfo,"\nFound & loaded save from FAT device\n");
+				strcat(RomInfo,"\nFound & loaded save from USB drive\n");
 				break;
 			case NATIVESAVEDEVICE_CARDA:
 				strcat(RomInfo,"\nFound & loaded save from Memory Card A\n");
