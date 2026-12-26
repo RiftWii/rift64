@@ -102,10 +102,11 @@ void alist_process(struct hle_t* hle, const acmd_callback_t abi[], unsigned int 
     uint32_t w1, w2;
     unsigned int acmd;
 
-    /* Each command takes two words. A partial pair skips past the end. */
+    /* Each command takes two words. Half a command at the end is left out,
+     * so that the ones before it are still heard. */
     const uint32_t address = *dmem_u32(hle, TASK_DATA_PTR) & 0xffffff;
-    const uint32_t bytes = *dmem_u32(hle, TASK_DATA_SIZE);
-    if ((address & 3) || (bytes & 7) || address >= 0x800000 || bytes > 0x800000 - address)
+    const uint32_t bytes = *dmem_u32(hle, TASK_DATA_SIZE) & ~7u;
+    if ((address & 3) || address >= 0x800000 || bytes > 0x800000 - address)
         return;
 
     const uint32_t *alist = dram_u32(hle, address);
