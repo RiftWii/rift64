@@ -31,6 +31,9 @@
 
 #include "../rift64_compat.h" /* Rift64: libogc2 */
 #include <zlib.h>
+#include <time.h>
+#include <sys/stat.h>
+#include <errno.h>
 #include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
@@ -72,6 +75,33 @@ static void state_path(char* path, const char* suffix)
 	         statespath, ROM_SETTINGS.goodname, saveregionstr(), savestates_slot, suffix);
 }
 
+// The visible slot can change before the next emulated interrupt.
+static char queuedPath[FILE_BROWSER_MAX_PATH_LEN];
+static int writeFailed;
+
+int savestates_failed(void)
+{
+	int failed = writeFailed;
+	writeFailed = 0;
+	return failed;
+}
+
+void savestates_description(char* text, unsigned int size)
+{
+	char path[FILE_BROWSER_MAX_PATH_LEN], backup[FILE_BROWSER_MAX_PATH_LEN + 5];
+	struct stat status;
+	state_path(path, "");
+	if (stat(fileBrowser_libfat_saveSource(path, backup), &status) != 0) {
+		snprintf(text, size, "Slot %u - %s", savestates_slot, errno == ENOENT ? "Empty" : "Unavailable");
+		return;
+	}
+	struct tm* date = localtime(&status.st_mtime);
+	char stamp[32];
+	if (!date || !strftime(stamp, sizeof(stamp), "%b %d, %I:%M %p", date))
+		strcpy(stamp, "Saved");
+	snprintf(text, size, "Slot %u - %s", savestates_slot, stamp);
+}
+
 static int read_state(gzFile f, int apply);
 
 int savestates_exists(int mode)
@@ -88,7 +118,9 @@ int savestates_exists(int mode)
 		if (!input)
 			return 0;
 		int valid = read_state(input, 0);
-		return gzclose(input) == Z_OK && valid;
+		if (gzclose(input) != Z_OK || !valid) return 0;
+		state_path(queuedPath, "");
+		return 1;
 	}
 #endif
 	FILE* f = fopen(path, mode == SAVESTATE ? "wb" : "rb");
@@ -97,23 +129,24 @@ int savestates_exists(int mode)
 	int ok = fclose(f) == 0;
 	if (mode == SAVESTATE)
 		remove(path);
+	if (ok) state_path(queuedPath, "");
 	return ok;
 }
 
 void savestates_save()
 { 
 #ifdef RIFT64
+  writeFailed = 1;
   // Keep the queued PI event and serialize its data in RDRAM, as before.
   if (dma_pi_finish(true) == PI_DMA_FAILED) {
     remove_event(PI_INT);
     return;
   }
 #endif
-	char filename[FILE_BROWSER_MAX_PATH_LEN], temporary[FILE_BROWSER_MAX_PATH_LEN];
+	char temporary[FILE_BROWSER_MAX_PATH_LEN + 5];
 	char buf[1024];
 	int len, i;
-	state_path(filename, "");
-	state_path(temporary, ".tmp");
+	snprintf(temporary, sizeof(temporary), "%s.tmp", queuedPath);
 	gzFile f = gzopen(temporary, "wb");
 	if (!f)
 		return;
@@ -171,8 +204,10 @@ void savestates_save()
 	
 	len = save_eventqueue_infos(buf);
 	int written = gzwrite(f, buf, len) == len;
-	if (gzclose(f) != Z_OK || !written || !fileBrowser_libfat_replaceSave(filename, temporary))
+	if (gzclose(f) != Z_OK || !written || !fileBrowser_libfat_replaceSave(queuedPath, temporary))
 		remove(temporary);
+	else
+		writeFailed = 0;
 	if(stop) {
 	  continueRemovalThread();
   }
@@ -287,10 +322,9 @@ static int read_state(gzFile f, int apply)
 
 void savestates_load()
 {
-	char filename[FILE_BROWSER_MAX_PATH_LEN];
-	state_path(filename, "");
+
 	char backup[FILE_BROWSER_MAX_PATH_LEN + 5];
-	gzFile f = gzopen(fileBrowser_libfat_saveSource(filename, backup), "rb");
+	gzFile f = gzopen(fileBrowser_libfat_saveSource(queuedPath, backup), "rb");
 	if (!f) {
 		return;
 	}

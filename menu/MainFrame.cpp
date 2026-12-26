@@ -377,6 +377,10 @@ void Func_PlayGame()
 		return;
 	}
 #endif
+	if (savestates_failed()) {
+		menu::MessageBox::getInstance().setMessage("Could not write the save state. Check the save device.");
+		return;
+	}
 	if(launchedByRiftWii && !saveFailed) shutdown = 3;
 }
 

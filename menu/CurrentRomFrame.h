@@ -37,7 +37,7 @@ public:
 
 private:
 #ifdef RIFT64
-	menu::TextBox* gameSettingsText[3];
+	menu::TextBox* gameSettingsText[4];
 #endif
 };
 

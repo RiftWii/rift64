@@ -33,6 +33,8 @@
 #define LOADSTATE 2
 
 extern int savestates_job;
+int savestates_failed(void);
+void savestates_description(char* text, unsigned int size);
 
 void savestates_save();
 void savestates_load();

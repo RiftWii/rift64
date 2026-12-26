@@ -57,7 +57,8 @@ static char saveTypeValue[64];
 static char sectionLabel[] = "This game's settings";
 static char timingLabel[] = "CountPerOp";
 static char saveTypeLabel[] = "Native save type";
-static char* settingsLabels[] = {sectionLabel, timingLabel, saveTypeLabel};
+static char slotText[64];
+static char* settingsLabels[] = {sectionLabel, timingLabel, saveTypeLabel, slotText};
 #define NUM_FRAME_BUTTONS 9
 #else
 #define NUM_FRAME_BUTTONS 7
@@ -134,8 +135,8 @@ CurrentRomFrame::CurrentRomFrame()
 												FRAME_BUTTONS[i].y+FRAME_BUTTONS[i].height);
 	}
 #ifdef RIFT64
-	const float labelY[] = {99, 142, 251};
-	for (int i = 0; i < 3; ++i)
+	const float labelY[] = {99, 142, 251, 342};
+	for (int i = 0; i < 4; ++i)
 	{
 		gameSettingsText[i] = new menu::TextBox(&settingsLabels[i], 458, labelY[i],
 		                                         i == 0 ? 1.0f : 0.86f, true);
@@ -151,7 +152,7 @@ CurrentRomFrame::CurrentRomFrame()
 CurrentRomFrame::~CurrentRomFrame()
 {
 #ifdef RIFT64
-	for (int i = 0; i < 3; ++i)
+	for (int i = 0; i < 4; ++i)
 		delete gameSettingsText[i];
 #endif
 	for (int i = 0; i < NUM_FRAME_BUTTONS; i++)
@@ -193,6 +194,7 @@ extern BOOL flashramWritten;
 #ifdef RIFT64
 void CurrentRomFrame::refreshGameSettings()
 {
+	savestates_description(slotText, sizeof(slotText));
 	const Rift64GameProfile effective = rom_resolve_game_settings(rom_profile);
 	if (rom_profile.countPerOp)
 		snprintf(timingValue, sizeof(timingValue), "%u", (unsigned)rom_profile.countPerOp);
@@ -464,6 +466,7 @@ void Func_StateCycle()
 {
 	which_slot = (which_slot+1) %10;
 	savestates_select_slot(which_slot);
+	savestates_description(slotText, sizeof(slotText));
 	FRAME_STRINGS[6][5] = which_slot + '0';
 }
 
