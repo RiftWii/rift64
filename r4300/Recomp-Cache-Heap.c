@@ -44,10 +44,12 @@ static int cacheSize = 0;
 #define HEAP_CHILD2(i) ((i<<1)+2)
 #define HEAP_PARENT(i) ((i-1)>>2)
 
-#define INITIAL_HEAP_SIZE (64)
+// Even if the first allocation fails, there are entries to evict.
+#define INITIAL_HEAP_SIZE 256
+static PowerPC_func* initialHeap[INITIAL_HEAP_SIZE];
 static unsigned int heapSize = 0;
-static unsigned int maxHeapSize = 0;
-static PowerPC_func** cacheHeap = NULL;
+static unsigned int maxHeapSize = INITIAL_HEAP_SIZE;
+static PowerPC_func** cacheHeap = initialHeap;
 
 static void heapSwap(int i, int j){
 	PowerPC_func* first = cacheHeap[i];
@@ -92,10 +94,26 @@ static void heapify(void){
 	for(i=1; i<heapSize; ++i) heapUp(i);
 }
 
+static PowerPC_func* heapPop(void);
+static void free_func(PowerPC_func* func);
+
 static void heapPush(PowerPC_func* func){
 	if(heapSize == maxHeapSize){
-		maxHeapSize = 3*maxHeapSize/2 + 10;
-		cacheHeap = realloc(cacheHeap, maxHeapSize*sizeof(void*));
+		unsigned int capacity = 3*maxHeapSize/2 + 10;
+		PowerPC_func** larger = cacheHeap == initialHeap ?
+			malloc(capacity * sizeof(*larger)) :
+			realloc(cacheHeap, capacity * sizeof(*larger));
+		if(larger){
+			if(cacheHeap == initialHeap)
+				for(unsigned int i = 0; i < heapSize; ++i) larger[i] = initialHeap[i];
+			cacheHeap = larger;
+			maxHeapSize = capacity;
+		} else {
+			heapify();
+			PowerPC_func* oldest = heapPop();
+			cacheSize -= oldest->cache_code_size;
+			free_func(oldest);
+		}
 	}
 	// Simply add it to the end of the heap
 	// No need to heapUp since its the most recently used
@@ -184,22 +202,10 @@ static inline void update_lru(PowerPC_func* func){
 	func->lru = nextLRU++;
 
 	if(!nextLRU || nextLRU>0x80000000){
-		// Handle nextLRU overflows
-		// By heap-sorting and assigning new LRUs
-		heapify();
-		// Since you can't do an in-place min-heap ascending-sort
-		//   I have to create a new heap
-		PowerPC_func** newHeap = malloc(maxHeapSize * sizeof(*newHeap));
-		int i, savedSize = heapSize;
-		for(i=0; heapSize > 0; ++i){
-			newHeap[i] = heapPop();
-			newHeap[i]->lru = i;
-			newHeap[i]->cache_index = i;
-		}
-		free(cacheHeap);
-		cacheHeap = newHeap;
-
-		nextLRU = heapSize = savedSize;
+		// Halving preserves order apart from ties and needs no second heap.
+		for(unsigned int i = 0; i < heapSize; ++i)
+			cacheHeap[i]->lru >>= 1;
+		nextLRU = (func->lru + 1);
 	}
 }
 
