@@ -373,11 +373,13 @@ void Func_ResetROM()
 			init_eeprom();
 			reset_sram();
 			reset_flashram();
-			if (autoLoadSave && SelectNativeSaveDevice())
+			if (autoLoadSave)
 			{
-				if (loadNativeSaves(saveFile_dir, 0) < 0)
-					menu::MessageBox::getInstance().setMessage("Save damaged or unreadable");
-				saveFile_deinit(saveFile_dir);
+				bool mounted = SelectNativeSaveDevice();
+				int result = loadNativeSaves(mounted ? saveFile_dir : NULL, 0, 0);
+				if (result < 0)
+					menu::MessageBox::getInstance().setMessage(nativeSaveWarning(result, 0));
+				if (mounted) saveFile_deinit(saveFile_dir);
 			}
 			eepromWritten = sramWritten = flashramWritten = false;
 		}
@@ -399,12 +401,10 @@ void Func_LoadSave()
 		return;
 	}
 
-	int result = -1;
-	if (SelectNativeSaveDevice()) {
-		result = loadNativeSaves(saveFile_dir, 1);
-		saveFile_deinit(saveFile_dir);
-	}
-	menu::MessageBox::getInstance().setMessage(result < 0 ? "Save damaged or unreadable. Nothing loaded." :
+	bool mounted = SelectNativeSaveDevice();
+	int result = loadNativeSaves(mounted ? saveFile_dir : NULL, 1, 1);
+	if (mounted) saveFile_deinit(saveFile_dir);
+	menu::MessageBox::getInstance().setMessage(result < 0 ? nativeSaveWarning(result, 1) :
 	                                          result ? "Save loaded" : "No save found");
 }
 

@@ -91,7 +91,7 @@ int saveSram(fileBrowser_file* savepath){
 	memset(&saveFile.name[0],0,FILE_BROWSER_MAX_PATH_LEN);
 	sprintf((char*)saveFile.name,"%s/%s%s.sra",savepath->name,rom_save_name(savepath->name),saveregionstr());
 
-	if(saveFile_writeFile(&saveFile, sram, 0x8000)!=0x8000)
+	if(writeNativeSave(SAVE_SRAM, &saveFile, sram, 0x8000)!=0x8000)
 	  return -1;
 
 	return 1;

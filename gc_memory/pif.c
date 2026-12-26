@@ -80,10 +80,37 @@ void check_input_sync(unsigned char *value);
 
 extern BOOL sramWritten, flashramWritten;
 
-int loadNativeSaves(fileBrowser_file* directory, int includePaks)
+// A read error can disappear before the next write, even on a full-size file.
+static unsigned protectedFiles[4];
+
+void resetSaveProtection(void)
 {
-	// A failed manual load must leave both the cartridge and all four paks
-	// exactly as they were, including any pending writes.
+	memset(protectedFiles, 0, sizeof(protectedFiles));
+}
+
+int writeNativeSave(int kind, fileBrowser_file* file, void* data, unsigned int length)
+{
+	unsigned* pending = &protectedFiles[(unsigned char)nativeSaveDevice & 3];
+	if (*pending & (1u << kind))
+		file->attr |= FILE_BROWSER_ATTR_KEEP_OLD;
+	int result = saveFile_writeFile(file, data, length);
+	if (result == (int)length)
+		*pending &= ~(1u << kind);
+	return result;
+}
+
+const char* nativeSaveWarning(int result, int manual)
+{
+	static char message[160];
+	const char* what = result == -1 ? "game save" : result == -2 ? "Controller Pak save" : "game and Controller Pak saves";
+	snprintf(message, sizeof(message), "Could not read the %s.\n%s", what,
+	         manual ? "Nothing loaded. Your progress is unchanged." :
+	         "When you save, the old file will be kept as .old.");
+	return message;
+}
+
+int loadNativeSaves(fileBrowser_file* directory, int includePaks, int manual)
+{
 	struct Image {
 		const char* extension;
 		void* live;
@@ -98,7 +125,12 @@ int loadNativeSaves(fileBrowser_file* directory, int includePaks)
 		{"mpk", mempack, 4 * 0x8000, &mempakWritten, includePaks, NULL}
 	};
 	const unsigned int count = sizeof(images) / sizeof(images[0]);
-	int result = 0;
+	int loaded = 0, failed = 0;
+	unsigned* pending = &protectedFiles[(unsigned char)nativeSaveDevice & 3];
+	if (!directory) {
+		*pending |= includePaks ? 15 : 7;
+		return includePaks ? -3 : -1;
+	}
 	for (unsigned int i = 0; i < count; ++i) {
 		struct Image* image = &images[i];
 		if (!image->enabled) continue;
@@ -107,38 +139,39 @@ int loadNativeSaves(fileBrowser_file* directory, int includePaks)
 		snprintf(file.name, sizeof(file.name), "%s/%s%s.%s", directory->name,
 		         rom_save_name(directory->name), saveregionstr(), image->extension);
 		image->copy = malloc(image->size);
-		if (!image->copy) {
-			result = -1;
-			break;
-		}
-		int bytes = saveFile_readFile(&file, image->copy, image->size);
+		int bytes = image->copy ? saveFile_readFile(&file, image->copy, image->size) : FILE_BROWSER_ERROR;
 		if (bytes == FILE_BROWSER_ERROR_NO_FILE && rom_save_name(directory->name) != ROM_SETTINGS.goodname) {
 			fileBrowser_file legacy = *directory;
 			legacy.offset = 0;
 			snprintf(legacy.name, sizeof(legacy.name), "%s/%s%s.%s", directory->name,
 			         ROM_SETTINGS.goodname, saveregionstr(), image->extension);
 			bytes = saveFile_readFile(&legacy, image->copy, image->size);
-			// A read-only card should still let the player resume.
 			if (bytes == (int)image->size)
-				saveFile_writeFile(&file, image->copy, image->size);
+				writeNativeSave(i, &file, image->copy, image->size);
 		}
-		if (bytes == FILE_BROWSER_ERROR_NO_FILE) {
+		if (bytes == (int)image->size) {
+			loaded = 1;
+		} else {
 			free(image->copy);
 			image->copy = NULL;
-		} else if (bytes != (int)image->size) {
-			result = -1;
-			break;
-		} else result = 1;
+			if (bytes != FILE_BROWSER_ERROR_NO_FILE) {
+				failed |= i == SAVE_PAK ? 2 : 1;
+				*pending |= 1u << i;
+			}
+		}
 	}
+	// A manual load commits the entire set together. At startup each
+	// readable image must survive even when a different image is damaged.
 	for (unsigned int i = 0; i < count; ++i) {
 		if (!images[i].copy) continue;
-		if (result > 0) {
+		if (!manual || !failed) {
 			memcpy(images[i].live, images[i].copy, images[i].size);
 			*images[i].dirty = FALSE;
+			*pending &= ~(1u << i);
 		}
 		free(images[i].copy);
 	}
-	return result;
+	return failed ? -failed : loaded;
 }
 
 extern long long gettime();
@@ -159,7 +192,7 @@ int saveEeprom(fileBrowser_file* savepath){
 	sprintf((char*)saveFile.name,"%s/%s%s.eep",savepath->name,rom_save_name(savepath->name),saveregionstr());
 #endif
 
-	if(saveFile_writeFile(&saveFile, eeprom, 0x800)!=0x800)
+	if(writeNativeSave(SAVE_EEPROM, &saveFile, eeprom, 0x800)!=0x800)
 	  return -1;
 
 	return 1;
@@ -335,7 +368,7 @@ int saveMempak(fileBrowser_file* savepath){
 	memset(&saveFile.name[0],0,FILE_BROWSER_MAX_PATH_LEN);
 	sprintf((char*)saveFile.name,"%s/%s%s.mpk",savepath->name,rom_save_name(savepath->name),saveregionstr());
 
-	if(saveFile_writeFile(&saveFile, mempack, 0x8000 * 4)!=(0x8000*4))
+	if(writeNativeSave(SAVE_PAK, &saveFile, mempack, 0x8000 * 4)!=(0x8000*4))
 	  return -1;
 
 	return 1;

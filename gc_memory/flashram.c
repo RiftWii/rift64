@@ -83,7 +83,7 @@ int saveFlashram(fileBrowser_file* savepath){
 	memset(&saveFile.name[0],0,FILE_BROWSER_MAX_PATH_LEN);
 	sprintf((char*)saveFile.name,"%s/%s%s.fla",savepath->name,rom_save_name(savepath->name),saveregionstr());
 
-	if(saveFile_writeFile(&saveFile, flashram, 0x20000)!=0x20000)
+	if(writeNativeSave(SAVE_FLASH, &saveFile, flashram, 0x20000)!=0x20000)
 	  return -1;
 
 	return 1;

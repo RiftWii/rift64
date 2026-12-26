@@ -513,6 +513,7 @@ int loadROM(fileBrowser_file* rom){
 		ARAM_manager_deinit();
 #endif
 	}
+	resetSaveProtection();
 	format_mempacks();
 	reset_sram();
 	reset_flashram();
@@ -578,11 +579,11 @@ int loadROM(fileBrowser_file* rom){
     }
 	int mounted = saveFile_init(saveFile_dir);
 	bool card = nativeSaveDevice == NATIVESAVEDEVICE_CARDA || nativeSaveDevice == NATIVESAVEDEVICE_CARDB;
-	int result = (card ? mounted == 0 : mounted != 0) ? loadNativeSaves(saveFile_dir, 1) : -1;
+	int result = loadNativeSaves((card ? mounted == 0 : mounted != 0) ? saveFile_dir : NULL, 1, 0);
 	saveFile_deinit(saveFile_dir);
 	autoLoadedSave = result > 0 ? nativeSaveDevice : NATIVESAVEDEVICE_NONE;
 	if (result < 0)
-		menu::MessageBox::getInstance().setMessage("Save damaged or unreadable. Nothing loaded.");
+		menu::MessageBox::getInstance().setMessage(nativeSaveWarning(result, 0));
   }
 	return 0;
 }

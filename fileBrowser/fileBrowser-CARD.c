@@ -87,63 +87,80 @@ int fileBrowser_CARD_readFile(fileBrowser_file* file, void* buffer, unsigned int
 	return result;
 }
 
-int fileBrowser_CARD_writeFile(fileBrowser_file* file, void* buffer, unsigned int length){
-	
-	card_file CardFile;
-	card_stat CardStat;
-	int slot = file->discoffset;
-	char *tmpBuffer = NULL;
-	unsigned int status,SectorSize,newLength;
-	
-	newLength = length + sizeof(CARDIcon) + 0x40;
-	
-	CARD_GetSectorSize (slot, &SectorSize);
-
-	/* Round the size up to the SectorSize if needed, else leave it */
-	if(newLength % SectorSize)
-		newLength = (((newLength/SectorSize)*SectorSize) + SectorSize);
-
-	status = CARD_Open(slot, (const char*)file->name, &CardFile);
-	/* if the open failed, then try to create it */
-	if(status == CARD_ERROR_NOFILE)
-		status = CARD_Create(slot, (const char*)file->name, newLength, &CardFile);
-	
-	if(status == CARD_ERROR_READY) { 
-	  /* Clear out the status */
-	  memset(&CardStat, 0, sizeof(card_stat));
-	  /* update status from the new file */
-	  CARD_GetStatus(slot,CardFile.filenum,&CardStat);	
-	  
-	  time_t gc_time;
-	  gc_time = time (NULL);
-  	CardStat.icon_fmt = 2;
-	  CardStat.icon_speed = 1;
-	  CardStat.comment_addr = 0;
-	  CardStat.banner_fmt = 0;
-	  CardStat.icon_addr = 0x40;
-	  tmpBuffer = memalign(32,newLength);
-	  memset(tmpBuffer,0,newLength);
-	  strcpy(tmpBuffer,ctime (&gc_time));
-	  strcpy(tmpBuffer+0x20,file->name);
-	  memcpy(tmpBuffer+0x40,CARDIcon,sizeof(CARDIcon));       // copy icon
-	  memcpy(tmpBuffer+0x40+sizeof(CARDIcon),buffer,length);  // copy file data
-	  status = CARD_SetStatus(slot,CardFile.filenum,&CardStat);
-  }
-  		
-	if(status == CARD_ERROR_READY) {
-		if(CARD_Write(&CardFile, tmpBuffer, newLength, 0) == CARD_ERROR_READY) {
-			file->offset += length;
-			CARD_Close(&CardFile);
-			if(tmpBuffer)
-			  free(tmpBuffer);
-			return length;
+// The card API has no rename. Reserve a new name and copy the complete
+// old file before touching it. If it still cannot be read, leave it alone.
+static int keepCardSave(int slot, const char* name, card_file* source){
+	char old[CARD_FILENAMELEN+1];
+	card_file copy;
+	void* data = memalign(32, source->len);
+	if (!data) return 0;
+	int ok = 0;
+	if (CARD_Read(source, data, source->len, 0) == CARD_ERROR_READY) {
+		snprintf(old, sizeof(old), "%.28s.old", name);
+		for (int i = 1; i <= 100; ++i) {
+			int result = CARD_Create(slot, old, source->len, &copy);
+			if (result == CARD_ERROR_READY) {
+				ok = CARD_Write(&copy, data, source->len, 0) == CARD_ERROR_READY;
+				CARD_Close(&copy);
+				break;
+			}
+			if (result != CARD_ERROR_EXIST) break;
+			snprintf(old, sizeof(old), "%.26s.old%d", name, i);
 		}
-		if(tmpBuffer)
-		  free(tmpBuffer);
 	}
-	if(tmpBuffer)
-		free(tmpBuffer);
-	return -1;  /* failed to find or create a new file */
+	free(data);
+	return ok;
+}
+
+int fileBrowser_CARD_writeFile(fileBrowser_file* file, void* buffer, unsigned int length){
+	card_file card;
+	card_stat stats;
+	int slot = file->discoffset;
+	unsigned int sector;
+	if (CARD_GetSectorSize(slot, &sector) != CARD_ERROR_READY || !sector)
+		return FILE_BROWSER_ERROR;
+	unsigned int size = length + sizeof(CARDIcon) + 0x40;
+	size = (size + sector - 1) / sector * sector;
+	char* data = memalign(32, size);
+	if (!data) return FILE_BROWSER_ERROR;
+	memset(data, 0, size);
+	time_t now = time(NULL);
+	snprintf(data, 32, "%s", ctime(&now));
+	snprintf(data+0x20, 32, "%.31s", file->name);
+	memcpy(data+0x40, CARDIcon, sizeof(CARDIcon));
+	memcpy(data+0x40+sizeof(CARDIcon), buffer, length);
+
+	int result = FILE_BROWSER_ERROR;
+	int status = CARD_Open(slot, file->name, &card);
+	if (status == CARD_ERROR_READY && ((file->attr & FILE_BROWSER_ATTR_KEEP_OLD) || card.len < size)) {
+		int resize = card.len < size;
+		if (!keepCardSave(slot, file->name, &card)) {
+			CARD_Close(&card);
+			status = CARD_ERROR_IOERROR;
+		} else if (resize) {
+			CARD_Close(&card);
+			status = CARD_Delete(slot, file->name) == CARD_ERROR_READY ? CARD_ERROR_NOFILE : CARD_ERROR_IOERROR;
+		}
+	}
+	if (status == CARD_ERROR_NOFILE)
+		status = CARD_Create(slot, file->name, size, &card);
+	if (status == CARD_ERROR_READY) {
+		if (CARD_GetStatus(slot, card.filenum, &stats) == CARD_ERROR_READY) {
+			stats.icon_fmt = 2;
+			stats.icon_speed = 1;
+			stats.comment_addr = 0;
+			stats.banner_fmt = 0;
+			stats.icon_addr = 0x40;
+			if (CARD_SetStatus(slot, card.filenum, &stats) == CARD_ERROR_READY &&
+			    CARD_Write(&card, data, size, 0) == CARD_ERROR_READY) {
+				file->offset += length;
+				result = length;
+			}
+		}
+		CARD_Close(&card);
+	}
+	free(data);
+	return result;
 }
 
 int fileBrowser_CARD_init(fileBrowser_file* file) {

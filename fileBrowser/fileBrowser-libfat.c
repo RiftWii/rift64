@@ -280,18 +280,29 @@ int fileBrowser_libfat_replaceSave(const char* name, const char* temporary){
 	return 1;
 }
 
+static int preserveUnreadable(fileBrowser_file* file, unsigned int length){
+	char backup[FILE_BROWSER_MAX_PATH_LEN + 5], old[FILE_BROWSER_MAX_PATH_LEN + 10];
+	const char* source = fileBrowser_libfat_saveSource(file->name, backup);
+	struct stat status;
+	if (stat(source, &status) != 0) return errno == ENOENT;
+	if (!S_ISREG(status.st_mode)) return 0;
+	// Also protect short files when automatic loading was switched off.
+	if (!(file->attr & FILE_BROWSER_ATTR_KEEP_OLD) && status.st_size == length)
+		return 1;
+	snprintf(old, sizeof(old), "%s.old", file->name);
+	for (int i = 1; i <= 1000; ++i) {
+		if (stat(old, &status) != 0)
+			return errno == ENOENT && rename(source, old) == 0;
+		snprintf(old, sizeof(old), "%s.old%d", file->name, i);
+	}
+	return 0;
+}
+
 int fileBrowser_libfat_writeFile(fileBrowser_file* file, void* buffer, unsigned int length){
 	char temporary[FILE_BROWSER_MAX_PATH_LEN + 5];
 	snprintf(temporary, sizeof(temporary), "%s.tmp", file->name);
 
 	pauseRemovalThread();
-	// Never replace a damaged save with the blank data from a fresh boot.
-	struct stat status;
-	char previous[FILE_BROWSER_MAX_PATH_LEN + 5];
-	if (stat(fileBrowser_libfat_saveSource(file->name, previous), &status) == 0 ? status.st_size != length : errno != ENOENT) {
-		continueRemovalThread();
-		return FILE_BROWSER_ERROR;
-	}
 	FILE* f = fopen(temporary, "wb");
 	int written = 0;
 	if(f){
@@ -300,7 +311,7 @@ int fileBrowser_libfat_writeFile(fileBrowser_file* file, void* buffer, unsigned 
 		if(fclose(f) != 0)
 			written = 0;
 		if(written)
-			written = fileBrowser_libfat_replaceSave(file->name, temporary);
+			written = preserveUnreadable(file, length) && fileBrowser_libfat_replaceSave(file->name, temporary);
 		if(written)
 			file->offset += length;
 		else

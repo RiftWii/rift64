@@ -36,8 +36,12 @@ extern char savepath[];
 #define SELECTION_TYPE_SD   2
 #define SELECTION_TYPE_MEM  0*/
 
-// Loads return 1 for success, 0 for no file, -1 for damage or a device error.
-int loadNativeSaves(fileBrowser_file* directory, int includePaks);
+enum { SAVE_EEPROM, SAVE_SRAM, SAVE_FLASH, SAVE_PAK };
+void resetSaveProtection(void);
+int writeNativeSave(int kind, fileBrowser_file* file, void* data, unsigned int length);
+// Negative results identify unreadable game data (1), paks (2) or both.
+int loadNativeSaves(fileBrowser_file* directory, int includePaks, int manual);
+const char* nativeSaveWarning(int result, int manual);
 void* sramData(void);
 void* flashramData(void);
 
