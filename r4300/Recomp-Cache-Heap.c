@@ -111,6 +111,9 @@ static void heapPush(PowerPC_func* func){
 		} else {
 			heapify();
 			PowerPC_func* oldest = heapPop();
+#ifdef RIFT64_PROFILE
+			rift64_profile_evict(oldest->cache_code_size);
+#endif
 			cacheSize -= oldest->cache_code_size;
 			free_func(oldest);
 		}
@@ -219,6 +222,9 @@ static void release(int minNeeded){
 	while(toFree > 0 && cacheSize){
 		// Pop the LRU to be freed
 		PowerPC_func* func = heapPop();
+#ifdef RIFT64_PROFILE
+		rift64_profile_evict(func->cache_code_size);
+#endif
 		toFree    -= func->cache_code_size;
 		cacheSize -= func->cache_code_size;
 		free_func(func);
@@ -333,6 +339,9 @@ int RecompCache_Init(void){
 	__lwp_heap_init(&metadataHeap, metadata, metadataSize, 32);
 	cache = &codeHeap;
 	meta_cache = &metadataHeap;
+#ifdef RIFT64_PROFILE
+	rift64_profile_heaps(cache, meta_cache, capacity);
+#endif
 	return 1;
 }
 

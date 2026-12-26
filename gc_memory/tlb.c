@@ -62,6 +62,10 @@ void tlb_mem2_init()
 extern unsigned long interp_addr;
 unsigned long virtual_to_physical_address(unsigned long addresse, int w)
 {
+#ifdef RIFT64_PROFILE
+   extern void rift64_profile_tlb(void);
+   rift64_profile_tlb();
+#endif
    if (w == 1)
      {
 #ifdef USE_TLB_CACHE

@@ -4,6 +4,9 @@
 
 #ifdef RIFT64_PROFILE
 #include <inttypes.h>
+#include <malloc.h>
+#include <ogc/lwp_heap.h>
+#include <ogc/system.h>
 #include <stdio.h>
 #include <string.h>
 #include <unistd.h>
@@ -141,8 +144,86 @@ void rift64_stutter_frame(void)
     ++frameTraceCount;
 }
 
+extern heap_cntrl* GXtexCache;
+static heap_cntrl *codeHeapProfile, *notesHeapProfile;
+static unsigned codeCapacity, resident;
+static uint64_t loadTicks;
+static struct {
+	unsigned peak[4], evicted, repeats, waits, tlb, history[600], entries, overflow;
+	uint64_t bytes, repeatedTicks, totalWait, longestWait;
+} usage;
+
+// Keep the original virtual PC, including aliases. Count a second compilation
+// even if the game changed the instructions there since the first visit.
+static unsigned compiled[32768];
+
+void rift64_profile_compile(unsigned pc, uint64_t start)
+{
+	if (!start) return;
+	unsigned key = (pc >> 2) + 1;
+	unsigned index = (key * 2654435761u) >> 17;
+	for (unsigned i = 0; i < 32; ++i, index = (index + 1) & 32767) {
+		if (!compiled[index]) {
+			compiled[index] = key;
+			return;
+		}
+		if (compiled[index] == key) {
+			++usage.repeats;
+			usage.repeatedTicks += gettime() - start;
+			return;
+		}
+	}
+	++usage.overflow;
+}
+
+void rift64_profile_heaps(void* code, void* notes, unsigned size)
+{
+	codeHeapProfile = code;
+	notesHeapProfile = notes;
+	codeCapacity = size;
+}
+
+static void sample_memory(void)
+{
+	heap_cntrl* heaps[] = {GXtexCache, notesHeapProfile, codeHeapProfile};
+	for (int i = 0; i < 3; ++i) {
+		heap_iblock info = {0};
+		if (heaps[i]) __lwp_heap_getinfo(heaps[i], &info);
+		if (info.used_size > usage.peak[i]) usage.peak[i] = info.used_size;
+	}
+	unsigned used = mallinfo().uordblks;
+	if (used > usage.peak[3]) usage.peak[3] = used;
+}
+
+void rift64_profile_evict(unsigned bytes)
+{
+	++usage.evicted;
+	usage.bytes += bytes;
+}
+
+void rift64_profile_dma(uint64_t start)
+{
+	if (!start || !sample.active) return;
+	uint64_t wait = gettime() - start;
+	++usage.waits;
+	usage.totalWait += wait;
+	if (wait > usage.longestWait) usage.longestWait = wait;
+}
+
+void rift64_profile_rom(uint64_t ticks, unsigned pages)
+{
+	loadTicks = ticks;
+	resident = pages;
+}
+
+void rift64_profile_page(int change) { resident += change; }
+void rift64_profile_tlb(void) { ++usage.tlb; }
+
 void rift64_profile_start(void)
 {
+	memset(&usage, 0, sizeof(usage));
+	memset(compiled, 0, sizeof(compiled));
+	sample_memory();
 	stutterCount = 0;
 	frameTraceCount = 0;
 	memset(stutterOther, 0, sizeof(stutterOther));
@@ -186,6 +267,21 @@ static bool write_sample(uint64_t elapsed)
 	if (!report)
 		return false;
 
+	sample_memory();
+	fprintf(report, "Peak bytes sampled (textures, notes, code, MEM1 heap): %u %u %u %u\n",
+	        usage.peak[0], usage.peak[1], usage.peak[2], usage.peak[3]);
+	fprintf(report, "Code capacity, arena remaining: %u %u\n", codeCapacity, (unsigned)SYS_GetArena1Size());
+	fprintf(report, "Evicted functions, bytes: %u %" PRIu64 "\n", usage.evicted, usage.bytes);
+	fprintf(report, "Repeat PCs, us, untracked: %u %" PRIu64 " %u\n", usage.repeats,
+	        (uint64_t)ticks_to_microsecs(usage.repeatedTicks), usage.overflow);
+	fprintf(report, "Cold PI transfers, total us, longest us: %u %" PRIu64 " %" PRIu64 "\n", usage.waits,
+	        (uint64_t)ticks_to_microsecs(usage.totalWait), (uint64_t)ticks_to_microsecs(usage.longestWait));
+	fprintf(report, "ROM load us, first GX us, TLB lookups: %" PRIu64 " %" PRIu64 " %u\n",
+	        (uint64_t)ticks_to_microsecs(loadTicks),
+	        (uint64_t)ticks_to_microsecs(sample.firstSubmission ? sample.firstSubmission - sample.start : 0), usage.tlb);
+	fprintf(report, "Resident 64 KiB pages each second, final %u:", resident);
+	for (unsigned i = 0; i < usage.entries; ++i) fprintf(report, " %u", usage.history[i]);
+	fputc('\n', report);
 	const uint64_t hits = sample.counters[RIFT_RECOMP_HIT];
 	const uint64_t misses = sample.counters[RIFT_RECOMP_MISS];
 	fprintf(report, "Rift64 performance sample\nROM: %08X-%08X\nCPU core: %lu\n",
@@ -279,6 +375,9 @@ void rift64_profile_vi(void)
 	++sample.viCount;
 	const uint64_t now = gettime();
 	record_pace(now);
+	if (!(sample.viCount & 15)) sample_memory();
+	if (usage.entries < 600 && now - sample.start >= secs_to_ticks((uint64_t)usage.entries))
+		usage.history[usage.entries++] = resident;
 	if (sample.viCount & 15)
 		return;
 

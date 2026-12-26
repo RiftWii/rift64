@@ -35,6 +35,13 @@ enum Rift64ProfileCounter {
 	RIFT_COUNTER_COUNT
 };
 
+void rift64_profile_evict(unsigned bytes);
+void rift64_profile_compile(unsigned pc, uint64_t start);
+void rift64_profile_dma(uint64_t start);
+void rift64_profile_rom(uint64_t ticks, unsigned pages);
+void rift64_profile_page(int change);
+void rift64_profile_tlb(void);
+void rift64_profile_heaps(void* code, void* notes, unsigned size);
 void rift64_profile_start(void);
 void rift64_profile_finish(void);
 void rift64_profile_vi(void);

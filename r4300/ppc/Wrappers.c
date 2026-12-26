@@ -163,6 +163,9 @@ void dynarec(unsigned int address){
 			func = recompile_block(dst_block, address);
 			end_section(COMPILER_SECTION);
 			RIFT_PROFILE_END(RIFT_COMPILE, compileStart);
+#ifdef RIFT64_PROFILE
+			rift64_profile_compile(address, compileStart);
+#endif
 #ifdef RIFT64
 			dst_block->mips_code = NULL;
 #endif

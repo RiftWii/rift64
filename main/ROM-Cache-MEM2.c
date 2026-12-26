@@ -107,6 +107,9 @@ static u64 ROMWorkerTicks;
 // A PI transfer fits in RDRAM, so the pinned range is smaller than the cache.
 static u32 ROMDmaFirstPage, ROMDmaEndPage, ROMDmaNextPage;
 static bool ROMDmaFailed;
+#ifdef RIFT64_PROFILE
+static u64 dmaStart;
+#endif
 extern int stop;
 
 static void simulate_sd_latency(u32 length)
@@ -234,6 +237,9 @@ static void evict_page(u32 slot)
 		ROMPageDirectory[ROMPages[slot].page] = 0;
 	else if (ROMUnusedSlots)
 		--ROMUnusedSlots;
+#ifdef RIFT64_PROFILE
+	if (ROMPages[slot].used) rift64_profile_page(-1);
+#endif
 	ROMPages[slot].used = 0;
 }
 
@@ -247,6 +253,9 @@ static u64 page_use_stamp(bool speculative)
 
 static void publish_page(u32 page, u32 slot, bool speculative)
 {
+#ifdef RIFT64_PROFILE
+	rift64_profile_page(1);
+#endif
 	ROMPages[slot].page = page;
 	ROMPages[slot].used = page_use_stamp(speculative);
 	ROMPageDirectory[page] = slot + 1;
@@ -520,6 +529,9 @@ bool ROMCache_begin_dma(u32 offset, u32 length)
 	if (page == endPage)
 		return false;
 
+#ifdef RIFT64_PROFILE
+	dmaStart = rift64_profile_begin();
+#endif
 	ROMDmaFirstPage = firstPage;
 	ROMDmaEndPage = endPage;
 	ROMDmaNextPage = page;
@@ -549,6 +561,9 @@ bool ROMCache_finish_dma(u8* destination, u32 offset, u32 length, bool wait, boo
 {
 	if (!advance_dma(wait))
 		return false;
+#ifdef RIFT64_PROFILE
+	rift64_profile_dma(dmaStart);
+#endif
 	*read = !ROMDmaFailed;
 	if (ROMDmaFailed)
 		report_stream_read_error();
@@ -879,6 +894,9 @@ static int load_rom_data(fileBrowser_file* file, u32 inputSize, bool compressed)
 		if (bytes <= 0 || (u32)bytes > requested)
 			return ROM_CACHE_ERROR_READ;
 
+#ifdef RIFT64_TEST_ROM_DELAY_US
+		simulate_sd_latency(bytes);
+#endif
 		inputSize -= bytes;
 		int produced = bytes;
 		if (compressed)
@@ -1020,7 +1038,14 @@ static int load_rom(fileBrowser_file* file)
 
 int ROMCache_load(fileBrowser_file* file)
 {
+#ifdef RIFT64_PROFILE
+	const u64 start = gettime();
+#endif
 	const int result = load_rom(file);
+#ifdef RIFT64_PROFILE
+	rift64_profile_rom(gettime() - start, result || ROMUsesVM ? 0 :
+	                   ROMCursors[0].file ? 1 : ((u32)rom_length + ROM_PAGE_SIZE - 1) / ROM_PAGE_SIZE);
+#endif
 #ifdef RIFT64
 	// A FAT stream has its own handle. Release the browser's probe handle.
 	if (romFile_deinit)
