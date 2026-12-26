@@ -202,9 +202,11 @@ Graphics::~Graphics()
 void Graphics::init()
 {
 	f32 yscale;
-	void *gpfifo = NULL;
-
-	gpfifo = memalign(32,GX_FIFO_MINSIZE);
+	// The command buffer lives for the whole session. Give GX a clean
+	// buffer before it owns the memory, even after restarting the menu.
+	static unsigned char gpfifo[GX_FIFO_MINSIZE] __attribute__((aligned(32)));
+	memset(gpfifo, 0, sizeof(gpfifo));
+	DCFlushRange(gpfifo, sizeof(gpfifo));
 	GX_Init(gpfifo,GX_FIFO_MINSIZE);
 
 	yscale = GX_GetYScaleFactor(vmode->efbHeight,vmode->xfbHeight);
