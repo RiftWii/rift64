@@ -26,7 +26,7 @@
 // Rift64 uses the libogc2 MEM1 heap for executable code. Leave room for
 // the emulator's other allocations alongside the 8 MiB guest RDRAM.
 #if defined(HW_RVL) && defined(RIFT64)
-#define RECOMP_CACHE_SIZE (6*1024*1024)
+#define RECOMP_CACHE_SIZE (9*1024*1024)
 #elif defined(HW_RVL)
 #define RECOMP_CACHE_SIZE (10*1024*1024)
 #else

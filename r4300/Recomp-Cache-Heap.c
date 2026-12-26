@@ -313,14 +313,23 @@ int RecompCache_Init(void){
 	if(cache) return 1;
 
 	unsigned int capacity = RECOMP_CACHE_SIZE;
-	void* code = memalign(32, capacity);
 #if defined(HW_RVL) && defined(RIFT64)
-	// Direct calls from generated code require a MEM1 cache. Retry a
-	// smaller reservation if the current heap is fragmented.
-	while(!code && capacity > 2*MB){
-		capacity -= MB;
+	// Calls need executable MEM1. Prove that a contiguous allocation for
+	// later graphics, save and menu work still fits before keeping the code.
+	void* code = NULL;
+	for (; capacity >= 2*MB; capacity -= 256*KB) {
 		code = memalign(32, capacity);
+		if (!code) continue;
+		void* spare = memalign(32, 1536*KB);
+		if (spare) {
+			free(spare);
+			break;
+		}
+		free(code);
+		code = NULL;
 	}
+#else
+	void* code = memalign(32, capacity);
 #endif
 	if(!code) return 0;
 
