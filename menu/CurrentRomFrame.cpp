@@ -73,6 +73,8 @@ static void ShowCheats()
 		snprintf(message, sizeof(message), "%d cheat%s left out.\nCheck the names and codes.",
 		         skipped, skipped == 1 ? "" : "s");
 		menu::MessageBox::getInstance().setMessage(message);
+		// The next dialog must not save the warning's OK button as this frame's focus.
+		menu::Focus::getInstance().clearPrimaryFocus();
 	}
 	if (!count) {
 		snprintf(message, sizeof(message), "No usable cheats. Check cheats/\n%08X-%08X.txt\nor %.20s%s.txt",
@@ -339,6 +341,8 @@ bool SaveBeforeSwitch()
 		saveFile_deinit(saveFile_dir);
 	}
 	if (saved) return true;
+	// Keep the first dialog's buttons out of the browser's focus history.
+	menu::Focus::getInstance().clearPrimaryFocus();
 	// Cancel is the default on both questions.
 	return box.askMessage(save ?
 		"Could not save. Open the other game anyway?\nProgress since the last save will be lost." :
