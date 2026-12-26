@@ -24,6 +24,8 @@
 
 
 #include <fat.h>
+#include <errno.h>
+#include <sys/stat.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -233,18 +235,50 @@ int fileBrowser_libfat_readFile(fileBrowser_file* file, void* buffer, unsigned i
 	return bytes_read;
 }
 
+// FAT cannot rename over an existing file. Keep the previous save until
+// the complete replacement has its final name.
+static int replaceSave(const char* name, const char* temporary){
+	char backup[FILE_BROWSER_MAX_PATH_LEN + 5];
+	snprintf(backup, sizeof(backup), "%s.bak", name);
+
+	struct stat status;
+	if(stat(name, &status) != 0)
+		return errno == ENOENT && rename(temporary, name) == 0;
+	if(!S_ISREG(status.st_mode))
+		return 0;
+	if(remove(backup) != 0 && errno != ENOENT)
+		return 0;
+	if(rename(name, backup) != 0)
+		return 0;
+	if(rename(temporary, name) != 0){
+		rename(backup, name);
+		return 0;
+	}
+	remove(backup);
+	return 1;
+}
+
 int fileBrowser_libfat_writeFile(fileBrowser_file* file, void* buffer, unsigned int length){
-  pauseRemovalThread();
-	FILE* f = fopen( file->name, "wb" );
-	if(!f) return FILE_BROWSER_ERROR;
-	
-	fseek(f, file->offset, SEEK_SET);
-	int bytes_read = fwrite(buffer, 1, length, f);
-	if(bytes_read > 0) file->offset += bytes_read;
-	
-	fclose(f);
+	char temporary[FILE_BROWSER_MAX_PATH_LEN + 5];
+	snprintf(temporary, sizeof(temporary), "%s.tmp", file->name);
+
+	pauseRemovalThread();
+	FILE* f = fopen(temporary, "wb");
+	int written = 0;
+	if(f){
+		written = (!file->offset || fseek(f, file->offset, SEEK_SET) == 0) &&
+		          fwrite(buffer, 1, length, f) == length && !ferror(f);
+		if(fclose(f) != 0)
+			written = 0;
+		if(written)
+			written = replaceSave(file->name, temporary);
+		if(written)
+			file->offset += length;
+		else
+			remove(temporary);
+	}
 	continueRemovalThread();
-	return bytes_read;
+	return written ? (int)length : FILE_BROWSER_ERROR;
 }
 
 /* call fileBrowser_libfat_init as much as you like for all devices

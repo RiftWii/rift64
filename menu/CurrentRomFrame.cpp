@@ -22,8 +22,6 @@
 #include "CurrentRomFrame.h"
 #include "../libgui/Button.h"
 #include "../libgui/TextBox.h"
-#include <cerrno>
-#include <sys/stat.h>
 #include "../libgui/FocusManager.h"
 #include "../libgui/CursorManager.h"
 #include "../libgui/MessageBox.h"
@@ -274,42 +272,6 @@ static bool SelectNativeSaveDevice()
 	return result != 0;
 }
 
-static int PreserveNativeSave(fileBrowser_file* file, void* data, unsigned int length)
-{
-	char temporary[FILE_BROWSER_MAX_PATH_LEN + 5];
-	char backup[FILE_BROWSER_MAX_PATH_LEN + 5];
-	snprintf(temporary, sizeof(temporary), "%s.tmp", file->name);
-	snprintf(backup, sizeof(backup), "%s.bak", file->name);
-	FILE* output = fopen(temporary, "wb");
-	if (!output)
-		return FILE_BROWSER_ERROR;
-
-	bool written = fwrite(data, 1, length, output) == length;
-	if (fclose(output) != 0)
-		written = false;
-
-	struct stat status;
-	bool moved = false;
-	if (written && stat(file->name, &status) == 0)
-	{
-		if (remove(backup) == 0 || errno == ENOENT)
-			moved = rename(file->name, backup) == 0;
-		written = moved;
-	}
-	else if (written && errno != ENOENT)
-		written = false;
-
-	if (written && rename(temporary, file->name) == 0)
-	{
-		remove(backup);
-		return length;
-	}
-	if (moved)
-		rename(backup, file->name);
-	remove(temporary);
-	return FILE_BROWSER_ERROR;
-}
-
 static bool SaveBeforeChangingType()
 {
 	if (!eepromWritten && !sramWritten && !flashramWritten)
@@ -317,15 +279,9 @@ static bool SaveBeforeChangingType()
 	if (!SelectNativeSaveDevice())
 		return false;
 
-	// Keep the old file readable if writing pending data to FAT fails.
-	const bool fat = nativeSaveDevice == NATIVESAVEDEVICE_SD || nativeSaveDevice == NATIVESAVEDEVICE_FAT;
-	if (fat)
-		saveFile_writeFile = PreserveNativeSave;
 	const bool saved = (!eepromWritten || saveEeprom(saveFile_dir) == 1) &&
 	                   (!sramWritten || saveSram(saveFile_dir) == 1) &&
 	                   (!flashramWritten || saveFlashram(saveFile_dir) == 1);
-	if (fat)
-		saveFile_writeFile = fileBrowser_libfat_writeFile;
 	saveFile_deinit(saveFile_dir);
 	if (saved)
 		eepromWritten = sramWritten = flashramWritten = false;
