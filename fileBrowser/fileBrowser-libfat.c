@@ -182,35 +182,45 @@ void InitRemovalThread()
 
 int fileBrowser_libfat_readDir(fileBrowser_file* file, fileBrowser_file** dir){
   
-  pauseRemovalThread();
-	
-	DIR* dp = opendir( file->name );
-	if(!dp) return FILE_BROWSER_ERROR;
-	struct dirent* ent;
-	struct stat fstat;
-	
-	// Set everything up to read
-	int num_entries = 2, i = 0;
-	*dir = malloc( num_entries * sizeof(fileBrowser_file) );
-	// Read each entry of the directory
-	while( (ent = readdir(dp)) ){
-		// Make sure we have room for this one
-		if(i == num_entries){
-			++num_entries;
-			*dir = realloc( *dir, num_entries * sizeof(fileBrowser_file) ); 
-		}
-		sprintf((*dir)[i].name, "%s/%s", file->name, ent->d_name);
-		stat((*dir)[i].name, &fstat);
-		(*dir)[i].offset = 0;
-		(*dir)[i].size   = fstat.st_size;
-		(*dir)[i].attr   = S_ISDIR(fstat.st_mode) ? FILE_BROWSER_ATTR_DIR : 0;
-		++i;
+	pauseRemovalThread();
+	*dir = NULL;
+	DIR* dp = opendir(file->name);
+	if(!dp){
+		continueRemovalThread();
+		return FILE_BROWSER_ERROR;
 	}
-	
+
+	int capacity = 0, count = 0;
+	struct dirent* ent;
+	while((ent = readdir(dp))){
+		fileBrowser_file entry = {0};
+		// A truncated path could open another game with the same prefix.
+		int length = snprintf(entry.name, sizeof(entry.name), "%s/%s", file->name, ent->d_name);
+		if(length < 0 || length >= (int)sizeof(entry.name))
+			continue;
+		struct stat status;
+		if(stat(entry.name, &status) != 0)
+			continue;
+
+		if(count == capacity){
+			capacity = capacity ? capacity * 2 : 16;
+			fileBrowser_file* entries = realloc(*dir, capacity * sizeof(entry));
+			if(!entries){
+				free(*dir);
+				*dir = NULL;
+				count = FILE_BROWSER_ERROR;
+				break;
+			}
+			*dir = entries;
+		}
+		entry.size = status.st_size;
+		entry.attr = S_ISDIR(status.st_mode) ? FILE_BROWSER_ATTR_DIR : 0;
+		(*dir)[count++] = entry;
+	}
+
 	closedir(dp);
 	continueRemovalThread();
-
-	return i;
+	return count;
 }
 
 int fileBrowser_libfat_seekFile(fileBrowser_file* file, unsigned int where, unsigned int type){
