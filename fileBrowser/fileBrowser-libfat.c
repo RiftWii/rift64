@@ -249,8 +249,16 @@ int fileBrowser_libfat_readFile(fileBrowser_file* file, void* buffer, unsigned i
 	if (!f) {
 		if (errno == ENOENT) result = FILE_BROWSER_ERROR_NO_FILE;
 	} else {
-		if (fread(buffer, 1, length, f) == length && fgetc(f) == EOF && !ferror(f))
-			result = length;
+		size_t bytes = fread(buffer, 1, length, f);
+		if (fgetc(f) == EOF && !ferror(f)) {
+			if (bytes == length)
+				result = length;
+			else if ((file->attr & FILE_BROWSER_ATTR_EEPROM4) && length == 2048 && bytes == 512) {
+				// Other emulators often store only the bytes on the chip.
+				memset((unsigned char*)buffer + bytes, 0xff, length - bytes);
+				result = length;
+			}
+		}
 		if (fclose(f) != 0) result = FILE_BROWSER_ERROR;
 	}
 	continueRemovalThread();

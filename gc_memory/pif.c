@@ -138,11 +138,14 @@ int loadNativeSaves(fileBrowser_file* directory, int includePaks, int manual)
 		file.offset = 0;
 		snprintf(file.name, sizeof(file.name), "%s/%s%s.%s", directory->name,
 		         rom_save_name(directory->name), saveregionstr(), image->extension);
+		if (i == SAVE_EEPROM && ROM_SETTINGS.saveType != RIFT64_EEPROM_16K)
+			file.attr |= FILE_BROWSER_ATTR_EEPROM4;
 		image->copy = malloc(image->size);
 		int bytes = image->copy ? saveFile_readFile(&file, image->copy, image->size) : FILE_BROWSER_ERROR;
 		if (bytes == FILE_BROWSER_ERROR_NO_FILE && rom_save_name(directory->name) != ROM_SETTINGS.goodname) {
 			fileBrowser_file legacy = *directory;
 			legacy.offset = 0;
+			legacy.attr = file.attr;
 			snprintf(legacy.name, sizeof(legacy.name), "%s/%s%s.%s", directory->name,
 			         ROM_SETTINGS.goodname, saveregionstr(), image->extension);
 			bytes = saveFile_readFile(&legacy, image->copy, image->size);
