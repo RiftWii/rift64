@@ -102,8 +102,14 @@ void alist_process(struct hle_t* hle, const acmd_callback_t abi[], unsigned int 
     uint32_t w1, w2;
     unsigned int acmd;
 
-    const uint32_t *alist = dram_u32(hle, *dmem_u32(hle, TASK_DATA_PTR));
-    const uint32_t *const alist_end = alist + (*dmem_u32(hle, TASK_DATA_SIZE) >> 2);
+    /* Each command takes two words. A partial pair skips past the end. */
+    const uint32_t address = *dmem_u32(hle, TASK_DATA_PTR) & 0xffffff;
+    const uint32_t bytes = *dmem_u32(hle, TASK_DATA_SIZE);
+    if ((address & 3) || (bytes & 7) || address >= 0x800000 || bytes > 0x800000 - address)
+        return;
+
+    const uint32_t *alist = dram_u32(hle, address);
+    const uint32_t *const alist_end = alist + (bytes >> 2);
 
     while (alist != alist_end) {
         w1 = *(alist++);
@@ -801,6 +807,12 @@ void alist_filter(
     int x;
     int16_t outbuff[0x3c0];
     int16_t *outp = outbuff;
+
+    /* The filter reads a full block even for a short final block. */
+    if (!count || count > sizeof(outbuff) || dmem + align(count, 16) > sizeof(hle->alist_buffer)
+        || address > 0x800000 - 16 || lut_address[0] > 0x800000 - 16
+        || lut_address[1] > 0x800000 - 16)
+        return;
 
     int16_t* const lutt6 = (int16_t*)(hle->dram + lut_address[0]);
     int16_t* const lutt5 = (int16_t*)(hle->dram + lut_address[1]);

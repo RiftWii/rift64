@@ -189,6 +189,9 @@ static void LOADADPCM(struct hle_t* hle, uint32_t w1, uint32_t w2)
     uint16_t count   = w1;
     uint32_t address = (w2 & 0xffffff);
 
+    if (count > sizeof(hle->alist_naudio.table) || address > 0x800000u - count)
+        return;
+
     dram_load_u16(hle, (uint16_t*)hle->alist_naudio.table, address, count >> 1);
 }
 
