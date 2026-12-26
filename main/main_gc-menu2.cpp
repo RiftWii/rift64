@@ -824,21 +824,27 @@ static bool isStringOption(const char* key){
 void setOption(char* key, char* valuePointer){
 	bool isQuoted = valuePointer[0] == '"';
 	bool isString = isQuoted || isStringOption(key);
-	char value = 0;
+	long value = 0;
 	
 	if(isQuoted) {
 		char* p = valuePointer++;
 		while(*++p && *p != '"');
+		if(!*p) return;
 		*p = 0;
-	} else if(!isString)
-		value = atoi(valuePointer);
+	} else if(!isString) {
+		// Check the full number before narrowing it to a one-byte option.
+		char* end;
+		value = strtol(valuePointer, &end, 10);
+		if(end == valuePointer) return;
+		end += strspn(end, " \t\r\n");
+		if(*end && *end != '#' && *end != ';') return;
+	}
 	
 	for(unsigned int i=0; i<sizeof(OPTIONS)/sizeof(OPTIONS[0]); i++){
 		if(!strcmp(OPTIONS[i].key, key)){
 			if(isString) {
-				if(OPTIONS[i].max == CONFIG_STRING_TYPE)
-					strncpy(OPTIONS[i].value, valuePointer,
-					        CONFIG_STRING_SIZE-1);
+				if(OPTIONS[i].max == CONFIG_STRING_TYPE && strlen(valuePointer) < CONFIG_STRING_SIZE)
+					strcpy(OPTIONS[i].value, valuePointer);
 			} else if(value >= OPTIONS[i].min && value <= OPTIONS[i].max)
 				*OPTIONS[i].value = value;
 			break;
@@ -848,8 +854,9 @@ void setOption(char* key, char* valuePointer){
 
 void handleConfigPair(char* kv){
 	char* vs = kv;
-	while(*vs != ' ' && *vs != '\t' && *vs != ':' && *vs != '=')
+	while(*vs && *vs != ' ' && *vs != '\t' && *vs != ':' && *vs != '=')
 			++vs;
+	if(!*vs) return;
 	*(vs++) = 0;
 	while(*vs == ' ' || *vs == '\t' || *vs == ':' || *vs == '=')
 			++vs;
@@ -858,8 +865,15 @@ void handleConfigPair(char* kv){
 }
 
 void readConfig(FILE* f){
-	char line[256];
-	while(fgets(line, 256, f)){
+	char line[CONFIG_STRING_SIZE + 64];
+	while(fgets(line, sizeof(line), f)){
+		// Never treat the tail of an overlong line as a separate setting.
+		if(!strchr(line, '\n') && !feof(f)){
+			int c;
+			do { c = fgetc(f); } while(c != EOF && c != '\n');
+			continue;
+		}
+		line[strcspn(line, "\r\n")] = 0;
 		if(line[0] == '#') continue;
 		handleConfigPair(line);
 	}
