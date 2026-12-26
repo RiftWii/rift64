@@ -330,6 +330,7 @@ static char* filenameFromAbsPath(char* absPath)
 }
 
 int loadROM(fileBrowser_file*);
+bool SaveBeforeSwitch();
 
 static int dir_comparator(const void* _x, const void* _y){
 	const fileBrowser_file* x = (const fileBrowser_file*)_x;
@@ -468,6 +469,11 @@ void fileBrowserFrame_LoadFile(int i)
 		free(dir);
 		menu::Focus::getInstance().clearPrimaryFocus();
 	} else {
+		// loadROM tears down the old machine even if the new file fails.
+		if (hasLoadedROM && !SaveBeforeSwitch()) {
+			pMenuContext->setActiveFrame(MenuContext::FRAME_MAIN);
+			return;
+		}
 		// We must select this file
 		int ret = loadROM( &dir_entries[i] );
 		

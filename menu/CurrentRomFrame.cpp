@@ -272,6 +272,25 @@ static bool SelectNativeSaveDevice()
 	return result != 0;
 }
 
+bool SaveBeforeSwitch()
+{
+	if (!eepromWritten && !sramWritten && !flashramWritten && !mempakWritten)
+		return true;
+	if (!menu::MessageBox::getInstance().askMessage("Save your progress and open the other game?"))
+		return false;
+	bool saved = false;
+	if (SelectNativeSaveDevice()) {
+		saved = (!eepromWritten || saveEeprom(saveFile_dir) == 1) &&
+		        (!sramWritten || saveSram(saveFile_dir) == 1) &&
+		        (!flashramWritten || saveFlashram(saveFile_dir) == 1) &&
+		        (!mempakWritten || saveMempak(saveFile_dir) == 1);
+		saveFile_deinit(saveFile_dir);
+	}
+	if (!saved)
+		menu::MessageBox::getInstance().setMessage("Could not save. Your game is still open.\nCheck the save device and try again.");
+	return saved;
+}
+
 static bool SaveBeforeChangingType()
 {
 	if (!eepromWritten && !sramWritten && !flashramWritten)
