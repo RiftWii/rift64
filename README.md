@@ -32,8 +32,10 @@ USB GameCube adapters work on Wii and Wii U, including the Wii U's front ports. 
 
 Use the game's own save feature first. Returning to the menu writes that
 progress to the selected device if automatic saving is on. You can also
-choose **Current ROM > Save Game**. If a save fails when switching games,
-your game stays open. Check the device and try saving again.
+choose **Current ROM > Save Game**. When switching games with unsaved
+progress, you can save first. If you decline or the save fails, choose
+**Cancel** at the second question to keep playing. **OK** opens the other
+game and loses progress since your last save.
 
 From RiftWii, just pick an N64 game: it opens in Rift64 and goes back to
 RiftWii when you quit. **Return to RiftWii** on the main menu does the same.
@@ -45,10 +47,16 @@ RiftWii when you quit. **Return to RiftWii** on the main menu does the same.
 
 ## Saves and save states
 
-**Current ROM > Load Save File** reads the game's save and controller paks.
-Save pending progress first. A missing or incomplete file alone won't reset
-your game. If a write was interrupted and the main file is missing, Rift64
-looks for its `.bak` copy. Leave space for a second copy while saving.
+When a game opens, Rift64 loads each readable save separately. If a
+Controller Pak save is damaged, the game can still use its own save.
+**Current ROM > Load Save File** loads the set together. A read error
+leaves your current progress alone. Save pending progress first.
+
+On SD or USB, the first write over a damaged file keeps the original
+beside it as `.old`, then `.old1` and so on if needed. A missing main file
+can load from its `.bak` after an interrupted write. Leave space for a
+second copy. For games with a 4 Kbit EEPROM, you can import a 512-byte
+`.eep` file. The next save uses the usual 2,048 bytes.
 
 For a snapshot, choose **Current ROM**, press **Slot** to cycle through
 slots 0 to 9 and check the date from the Wii clock. Choose **Save State**
@@ -64,10 +72,10 @@ same title, region and unchanged CRCs can still share files.
 
 ## Cheats
 
-Open **Current ROM > Cheats** to see the filename for a game without codes.
-Create that text file in `rift64/cheats` on the SD card or USB drive used
-for game settings. Use codes for the exact version of your game. For example,
-`635A2BFF-8B022326.txt` for the US release of Super Mario 64 can contain
+Open **Current ROM > Cheats** to see both filenames if no list is found.
+Put one text file in `rift64/cheats` on the device used for game settings.
+For US Super Mario 64, use `635A2BFF-8B022326.txt` or `SUPER MARIO 64(U).txt`.
+Rift64 tries the CRC name first. Match codes to your exact game version.
 
 ```text
 [Many lives]
@@ -75,15 +83,20 @@ for game settings. Use codes for the exact version of your game. For example,
 ```
 
 Reopen the game. Press A on a name to switch it on or off and B to return.
-Choices are saved beside the list. Editing the list resets them. Codes
-start a few seconds after boot. Turning one off stops further writes.
-Restart to clear changes to memory. Back up saves before using cheats.
+Use **Next page** and **Previous page** for longer lists. Choices are
+saved beside the list by full name and codes. Adding or reordering entries
+keeps existing choices. Codes start a few seconds after boot. Turning one
+off stops further writes. Restart to clear changes to memory. Back up
+saves before using cheats.
 
-Use plain ASCII, one bracketed name per group (up to 24 characters), then
-one eight-digit address and four-digit value per line with one space between.
-Blank lines and lines starting with `#` are fine. The whole file must fit
-in 8 KiB with up to 10 groups and 256 operations after expanding repeats.
-A bad line disables the list. Use 80/81 or A0/A1 for byte or halfword writes,
+Use a bracketed name, then one eight-digit address and four-digit value
+per line separated by spaces or tabs. Long names appear shortened and
+non-ASCII characters appear as `?`. Blank lines and comments starting
+with `#`, `;` or `//` are fine. Keep the file within 64 KiB, 128 cheats
+and 2,048 operations after expanding repeats. The menu counts skipped
+cheats, including duplicates and groups with a bad or unsupported line.
+
+Use 80/81 or A0/A1 for byte or halfword writes,
 D0/D1 for equal or D2/D3 for unequal followed by one write, or 50 followed
 by one write to repeat it. Halfwords need even addresses. Button codes
 (88/89) aren't supported. No code files are included.
