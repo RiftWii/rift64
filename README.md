@@ -112,7 +112,9 @@ Configuration** on the Input tab so it's still there next time.
   lets games reuse a rendered picture in another scene.
 - **Audio > Speed Limit** can follow the video clock or wait only when a
   frame was drawn.
-- **Saves:** turn automatic saving off, or copy and delete saves.
+- **Saves** lets you turn automatic loading and saving on or off and choose
+  the default save type. **Copy Saves** and **Delete Saves** are unavailable.
+  To back up your progress, quit Rift64 and copy the `rift64/saves` folder.
 
 <p align="center"><img src="docs/screenshots/settings.png" width="400" alt="The Settings screen"></p>
 
