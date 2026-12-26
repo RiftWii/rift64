@@ -307,19 +307,21 @@ bool SaveBeforeSwitch()
 {
 	if (!eepromWritten && !sramWritten && !flashramWritten && !mempakWritten)
 		return true;
-	if (!menu::MessageBox::getInstance().askMessage("Save your progress and open the other game?"))
-		return false;
+	menu::MessageBox& box = menu::MessageBox::getInstance();
+	bool save = box.askMessage("Save your progress and open the other game?");
 	bool saved = false;
-	if (SelectNativeSaveDevice()) {
+	if (save && SelectNativeSaveDevice()) {
 		saved = (!eepromWritten || saveEeprom(saveFile_dir) == 1) &&
 		        (!sramWritten || saveSram(saveFile_dir) == 1) &&
 		        (!flashramWritten || saveFlashram(saveFile_dir) == 1) &&
 		        (!mempakWritten || saveMempak(saveFile_dir) == 1);
 		saveFile_deinit(saveFile_dir);
 	}
-	if (!saved)
-		menu::MessageBox::getInstance().setMessage("Could not save. Your game is still open.\nCheck the save device and try again.");
-	return saved;
+	if (saved) return true;
+	// Cancel is the default on both questions.
+	return box.askMessage(save ?
+		"Could not save. Open the other game anyway?\nProgress since the last save will be lost." :
+		"Open the other game without saving?\nProgress since the last save will be lost.");
 }
 
 static bool SaveBeforeChangingType()
