@@ -323,6 +323,7 @@ void FrameBuffer_SaveBuffer( u32 address, u16 size, u16 width, u16 height )
 		TextureCache_FreeNextTexture();
 		current->texture->GXtexture = (u16*) __lwp_heap_allocate(GXtexCache,current->texture->textureBytes);
 	}
+	DCInvalidateRange(current->texture->GXtexture, current->texture->textureBytes);
 #endif //__GX__
 	cache.cachedBytes += current->texture->textureBytes;
 

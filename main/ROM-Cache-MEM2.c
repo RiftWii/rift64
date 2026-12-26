@@ -41,6 +41,7 @@
 #ifdef RIFT64
 #include <ogc/lwp.h>
 #include <ogc/semaphore.h>
+#include <ogc/cache.h>
 #include "../fileBrowser/fileBrowser-libfat.h"
 #include "../fileBrowser/fileBrowser-DVD.h"
 #endif
@@ -270,6 +271,7 @@ static bool load_pages(u32 page, u32 pages, u32 victim, FILE* prefetch)
 	for (u32 i = 0; i < pages; ++i)
 		evict_page(victim + i);
 
+	DCFlushRange(destination, (length + 31) & ~31u);
 	const bool read = prefetch ? read_file_at(prefetch, &ROMPrefetchOffset, start, destination, length) :
 	                             read_rom_stream(start, destination, length);
 	if (!read)
@@ -890,6 +892,10 @@ static int load_rom_data(fileBrowser_file* file, u32 inputSize, bool compressed)
 		// Raw reads stop at the ROM length. Inflate is separately bounded by the remaining output.
 		const u32 requested = inputSize < chunkSize ? inputSize : chunkSize;
 		void* destination = useInputBuffer ? (void*)input : ROMCache + loaded;
+#ifdef RIFT64
+		// A previous game may have left dirty lines in the DMA destination.
+		if (!useInputBuffer) DCFlushRange(destination, (requested + 31) & ~31u);
+#endif
 		const int bytes = romFile_readFile(file, destination, requested);
 		if (bytes <= 0 || (u32)bytes > requested)
 			return ROM_CACHE_ERROR_READ;
@@ -963,6 +969,7 @@ static int open_rom_stream(fileBrowser_file* file, u32 magic)
 		setvbuf(ROMPrefetchFile, NULL, _IONBF, 0);
 		ROMPrefetchOffset = 0;
 		ROMPrefetchEnabled = true;
+		DCFlushRange(ROM_IO_LO, ROM_IO_SIZE);
 		start_worker();
 	}
 	return rom_page(0, 1) ? 0 : ROM_CACHE_ERROR_READ;

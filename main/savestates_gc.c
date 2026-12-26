@@ -218,7 +218,11 @@ void savestates_save()
 	
 	save_flashram_infos(buf);
 	gzwrite(f, buf, 24);
-#ifndef USE_TLB_CACHE
+#ifdef RIFT64
+	for (int side = 0; side < 2; ++side)
+		for (int j = 0; j < TLB_SAVED_LEAVES; ++j)
+			gzwrite(f, tlb_leaves[side][j], TLB_LEAF_WORDS * sizeof(unsigned long));
+#elif !defined(USE_TLB_CACHE)
 	gzwrite(f, tlb_LUT_r, 0x100000);		
 	gzwrite(f, tlb_LUT_w, 0x100000);
 #else
@@ -288,7 +292,18 @@ static int read_state(gzFile f, int apply)
 	READ_FIELD(buf, 24);
 	if (apply) load_flashram_infos(buf);
 
-#ifndef USE_TLB_CACHE
+#ifdef RIFT64
+	if (apply) tlb_mem2_init();
+	for (int side = 0; side < 2; ++side) {
+		for (unsigned j = 0; j < TLB_SAVED_LEAVES; ++j) {
+			unsigned long words[TLB_LEAF_WORDS];
+			READ_FIELD(words, sizeof(words));
+			if (apply)
+				for (unsigned k = 0; k < TLB_LEAF_WORDS; ++k)
+					if (words[k]) tlb_set_page(side, j * TLB_LEAF_WORDS + k, words[k]);
+		}
+	}
+#elif !defined(USE_TLB_CACHE)
 	READ_FIELD(tlb_LUT_r, 0x100000);
 	READ_FIELD(tlb_LUT_w, 0x100000);
 #else
@@ -328,6 +343,9 @@ static int read_state(gzFile f, int apply)
 	READ_FIELD(&FCR0, 4);
 	READ_FIELD(&FCR31, 4);
 	READ_FIELD(tlb_e, 32*sizeof(tlb));
+#ifdef RIFT64
+	if (apply) tlb_restore_high();
+#endif
 	READ_FIELD(&interp_addr, 4);       //dynarec should be ok with just this
 	READ_FIELD(&next_interupt, 4);
 	READ_FIELD(&next_vi, 4);

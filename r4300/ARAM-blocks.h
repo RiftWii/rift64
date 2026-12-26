@@ -26,7 +26,10 @@
 #include <gctypes.h>
 #include "ppc/Recompile.h"
 
-#ifdef ARAM_BLOCKCACHE
+#ifdef RIFT64
+void blocks_reset(void);
+#endif
+#if defined(ARAM_BLOCKCACHE) || defined(RIFT64)
 
 PowerPC_block* blocks_get(u32 addr);
 void blocks_set(u32 addr, PowerPC_block* ptr);

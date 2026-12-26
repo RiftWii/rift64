@@ -63,7 +63,7 @@ PowerPC_func* find_func(PowerPC_func_node** root, unsigned int addr);
 void insert_func(PowerPC_func_node** root, PowerPC_func* func);
 void remove_func(PowerPC_func_node** root, PowerPC_func* func);
 
-typedef struct {
+typedef struct PowerPC_block {
 	MIPS_instr*     mips_code;     // The code to recompile
 	uint            start_address; // The address this code begins for the 64
 	uint            end_address;
@@ -72,6 +72,9 @@ typedef struct {
 	PowerPC_func_node* funcs;      // BST of functions in this block
 	PowerPC_func* recent_func;     // Last dispatch lookup in this block
 	unsigned long   adler32;       // Used for TLB
+#ifdef RIFT64
+	struct PowerPC_block* nextSparse;
+#endif
 } PowerPC_block;
 
 #define MAX_JUMPS        4096
@@ -109,7 +112,9 @@ void invalidate_block(PowerPC_block* ppc_block);
 
 #ifdef HW_RVL
 #include "../../gc_memory/MEM2.h"
+#ifndef RIFT64
 extern PowerPC_block **const blocks;
+#endif
 #else
 #ifndef ARAM_BLOCKCACHE
 extern PowerPC_block *blocks[0x100000];

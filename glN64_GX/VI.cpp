@@ -429,6 +429,9 @@ void VI_GX_renderCpuFramebuffer()
 	{
 		GXtexCache = (heap_cntrl*)malloc(sizeof(heap_cntrl));
 #ifdef HW_RVL
+#ifdef RIFT64
+		DCFlushRange(TEXCACHE_LO, GX_TEXTURE_CACHE_SIZE);
+#endif
 		__lwp_heap_init(GXtexCache, TEXCACHE_LO,GX_TEXTURE_CACHE_SIZE, 32);
 #else //HW_RVL
 		__lwp_heap_init(GXtexCache, memalign(32,GX_TEXTURE_CACHE_SIZE),GX_TEXTURE_CACHE_SIZE, 32);
@@ -443,6 +446,7 @@ void VI_GX_renderCpuFramebuffer()
 	GXTexObj	FBtexObj;
 
 	//N64 Framebuffer is in RGB5A1 format, so shift by 1 and retile.
+	DCInvalidateRange(FBtex, FBtexW * FBtexH * 2);
 	GX_RedirectWriteGatherPipe(FBtex);
 
 	u32 address = RSP_SegmentToPhysical( *REG.VI_ORIGIN );

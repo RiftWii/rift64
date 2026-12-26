@@ -43,27 +43,97 @@
 
 #ifndef USE_TLB_CACHE
 #include "MEM2.h"
+#ifdef RIFT64
+#include <string.h>
+#include "../main/rift64_profile.h"
+
+// Even an arbitrary old snapshot can occupy only 256 leaves per table.
+// Each of the 32 TLB pairs spans at most 32 MiB, or nine 4 MiB leaves
+// when unaligned. Return empty leaves immediately on a remap.
+typedef unsigned long TlbLeaf[TLB_LEAF_WORDS];
+enum { LEAVES = TLBLUT_SIZE / sizeof(TlbLeaf) };
+_Static_assert(LEAVES >= 2 * (TLB_SAVED_LEAVES + 32 * 9), "TLB pool too small");
+static TlbLeaf emptyLeaf;
+unsigned long* tlb_leaves[2][1024];
+static unsigned short live[2][1024], available[LEAVES];
+static unsigned remaining;
+
+void tlb_mem2_init(void)
+{
+	for (unsigned side = 0; side < 2; ++side)
+		for (unsigned i = 0; i < 1024; ++i)
+			tlb_leaves[side][i] = emptyLeaf;
+	memset(live, 0, sizeof(live));
+	remaining = LEAVES;
+	for (unsigned i = 0; i < LEAVES; ++i) available[i] = i;
+}
+
+void tlb_set_page(unsigned write, unsigned page, unsigned long value)
+{
+	unsigned i = page >> 10, offset = page & 1023;
+	TlbLeaf* pool = (TlbLeaf*)TLBLUT_LO;
+	unsigned long* leaf = tlb_leaves[write][i];
+	if (leaf == emptyLeaf) {
+		if (!value) return;
+		if (!remaining) {
+			// Defensive stop if an invalid guest mapping exceeded the hardware limit.
+			stop = 1;
+			return;
+		}
+		leaf = pool[available[--remaining]];
+		memset(leaf, 0, sizeof(TlbLeaf));
+		tlb_leaves[write][i] = leaf;
+	}
+	if (!leaf[offset] && value) ++live[write][i];
+	if (leaf[offset] && !value && !--live[write][i]) {
+		available[remaining++] = ((char*)leaf - TLBLUT_LO) / sizeof(TlbLeaf);
+		tlb_leaves[write][i] = emptyLeaf;
+		return;
+	}
+	leaf[offset] = value;
+}
+
+// Version 1.2 saved only the low quarter of each table. Rebuild mappings
+// outside it from the saved TLB registers instead of retaining stale pages.
+void tlb_restore_high(void)
+{
+	for (int i = 0; i < 32; ++i) {
+		const tlb* e = &tlb_e[i];
+		unsigned pages = (e->mask & 4095) + 1;
+		for (int odd = 0; odd < 2; ++odd) {
+			if (!(odd ? e->v_odd : e->v_even)) continue;
+			unsigned first = ((unsigned)e->vpn2 << 1) + odd * pages;
+			unsigned phys = (unsigned)(odd ? e->pfn_odd : e->pfn_even) << 12;
+			if (phys >= 0x20000000 || first >= 0x100000 || pages > 0x100000 - first ||
+			    (first >= 0x80000 && first + pages <= 0xc0000)) continue;
+			for (unsigned j = 0; j < pages; ++j) {
+				if (first + j < 0x40000) continue;
+				unsigned value = 0x80000fff | (phys + (j << 12));
+				tlb_set_page(0, first + j, value);
+				if (odd ? e->d_odd : e->d_even) tlb_set_page(1, first + j, value);
+			}
+		}
+	}
+}
+#else
 unsigned long *const tlb_LUT_r = (unsigned long*)(TLBLUT_LO);
 unsigned long *const tlb_LUT_w = (unsigned long*)(TLBLUT_LO+0x400000);
-#endif
-
-#ifndef USE_TLB_CACHE
 void tlb_mem2_init()
 {
 	long i;
 	for(i = 0; i<(0x400000/4); i++)
 	{	
-		tlb_LUT_r[i] = 0;
-		tlb_LUT_w[i] = 0;
+		tlb_set_page(0, i, 0);
+		tlb_set_page(1, i, 0);
 	}
 }
+#endif
 #endif
 
 extern unsigned long interp_addr;
 unsigned long virtual_to_physical_address(unsigned long addresse, int w)
 {
 #ifdef RIFT64_PROFILE
-   extern void rift64_profile_tlb(void);
    rift64_profile_tlb();
 #endif
    if (w == 1)
@@ -72,8 +142,8 @@ unsigned long virtual_to_physical_address(unsigned long addresse, int w)
      	unsigned long paddr = TLBCache_get_w(addresse>>12);
      	if(paddr) return (paddr&0xFFFFF000)|(addresse&0xFFF);
 #else
-	if (tlb_LUT_w[addresse>>12])
-	  return (tlb_LUT_w[addresse>>12]&0xFFFFF000)|(addresse&0xFFF);
+	if (tlb_read_page(1, addresse>>12))
+	  return (tlb_read_page(1, addresse>>12)&0xFFFFF000)|(addresse&0xFFF);
 #endif
      }
    else
@@ -82,8 +152,8 @@ unsigned long virtual_to_physical_address(unsigned long addresse, int w)
 	unsigned long paddr = TLBCache_get_r(addresse>>12);
 	if(paddr) return (paddr&0xFFFFF000)|(addresse&0xFFF);
 #else
-	if (tlb_LUT_r[addresse>>12])
-	  return (tlb_LUT_r[addresse>>12]&0xFFFFF000)|(addresse&0xFFF);
+	if (tlb_read_page(0, addresse>>12))
+	  return (tlb_read_page(0, addresse>>12)&0xFFFFF000)|(addresse&0xFFF);
 #endif
      }
    //printf("tlb exception !!! @ %x, %x, add:%x\n", addresse, w, interp_addr);

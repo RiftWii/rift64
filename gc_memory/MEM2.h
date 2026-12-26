@@ -41,18 +41,24 @@
 #define XFB1_LO	(XFB0_LO + XFB_SIZE)
 #define XFB_HI	(XFB1_LO + XFB_SIZE)
 
-// We want 16MB for our ROM Cache
+#ifdef RIFT64
+// Keep the two fixed pools and the texture heap outside cartridge storage.
+#define ROMCACHE_SIZE (32*MB)
+#define TLBLUT_SIZE   (4352*KB)
+#define BLOCKS_SIZE   (256*KB)
+#define TEXCACHE_SIZE (8*MB)
+#else
 #define ROMCACHE_SIZE (16*MB)
+#define TLBLUT_SIZE   (8*MB)
+#define BLOCKS_SIZE   (4*MB)
+#define TEXCACHE_SIZE (16*MB)
+#endif
 #define ROMCACHE_LO   (XFB_HI + 2*KB)
 #define ROMCACHE_HI   (ROMCACHE_LO + ROMCACHE_SIZE)
 
-// We want 8MB for TLB lut's
-#define TLBLUT_SIZE (8*MB)
 #define TLBLUT_LO   (ROMCACHE_HI)
 #define TLBLUT_HI   (TLBLUT_LO + TLBLUT_SIZE)
 
-// We want 16MB for a Texture Cache
-#define TEXCACHE_SIZE (16*MB)
 #define TEXCACHE_LO   (TLBLUT_HI)
 #define TEXCACHE_HI   (TEXCACHE_LO + TEXCACHE_SIZE)
 
@@ -81,8 +87,6 @@
 #define MEMPACK_LO   (SRAM_HI)
 #define MEMPACK_HI   (MEMPACK_LO + MEMPACK_SIZE)
 
-// We want 4MB for blocks
-#define BLOCKS_SIZE (4*MB)
 #define BLOCKS_LO   (MEMPACK_HI)
 #define BLOCKS_HI   (BLOCKS_LO + BLOCKS_SIZE)
 

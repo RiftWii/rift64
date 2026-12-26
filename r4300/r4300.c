@@ -89,7 +89,9 @@ precomp_instr *PC;
 #include "ppc/Recompile.h"
 #ifdef HW_RVL
 #include "../gc_memory/MEM2.h"
+#ifndef RIFT64
 PowerPC_block **const blocks = (PowerPC_block*)(BLOCKS_LO);
+#endif
 #else
 #ifndef ARAM_BLOCKCACHE
 PowerPC_block *blocks[0x100000];
@@ -1567,10 +1569,15 @@ void update_count()
 void init_blocks()
 {
    int i;
+#ifdef RIFT64
+   blocks_reset();
+#endif
    for (i=0; i<0x100000; i++)
      {
 	invalid_code_set(i, 1);
+#ifndef RIFT64
 	blocks_set(i, NULL);
+#endif
      }
 #ifndef PPC_DYNAREC
    blocks[0xa4000000>>12] = malloc(sizeof(precomp_block));
@@ -1741,11 +1748,7 @@ void cpu_init(void){
 	tlb_e[i].phys_odd=0;
      }
 #ifndef USE_TLB_CACHE
-   for (i=0; i<0x100000; i++)
-     {
-	tlb_LUT_r[i] = 0;
-	tlb_LUT_w[i] = 0;
-     }
+   tlb_mem2_init();
 #endif
    llbit=0;
    hi=0;
@@ -1970,8 +1973,8 @@ void cpu_deinit(void){
 				temp_block->jumps_table = NULL;
 			}
 #endif
-			free(temp_block);
 			blocks_set(i, NULL);
+			free(temp_block);
 		}
 		}
 	}

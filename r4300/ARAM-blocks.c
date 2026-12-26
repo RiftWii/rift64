@@ -19,7 +19,56 @@
  * See the GNU General Public Licence for more details.
  *
 **/
-#ifdef ARAM_BLOCKCACHE
+#ifdef RIFT64
+#include <string.h>
+#include "ARAM-blocks.h"
+
+// One leaf covers 1 MiB. Even a game executing scattered virtual pages
+// after exhausting the pool can use the blocks themselves as short lists.
+typedef PowerPC_block* Leaf[256];
+static Leaf empty;
+static Leaf* directory[4096];
+static PowerPC_block* sparse[4096];
+static unsigned nextLeaf;
+
+void blocks_reset(void)
+{
+	for (unsigned i = 0; i < 4096; ++i)
+		directory[i] = &empty;
+	memset(sparse, 0, sizeof(sparse));
+	nextLeaf = 0;
+}
+
+PowerPC_block* blocks_get(u32 page)
+{
+	unsigned i = page >> 8;
+	if (!directory[i]) return NULL;
+	PowerPC_block* block = (*directory[i])[page & 255];
+	if (!block && sparse[i]) {
+		for (block = sparse[i]; block && (block->start_address >> 12) != page; block = block->nextSparse) {}
+	}
+	return block;
+}
+
+void blocks_set(u32 page, PowerPC_block* block)
+{
+	unsigned i = page >> 8;
+	if (directory[i] == &empty && block && nextLeaf < BLOCKS_SIZE / sizeof(Leaf)) {
+		directory[i] = (Leaf*)BLOCKS_LO + nextLeaf++;
+		memset(directory[i], 0, sizeof(Leaf));
+	}
+	if (directory[i] != &empty) {
+		(*directory[i])[page & 255] = block;
+		return;
+	}
+	PowerPC_block** link = &sparse[i];
+	while (*link && ((*link)->start_address >> 12) != page)
+		link = &(*link)->nextSparse;
+	if (block) block->nextSparse = *link ? (*link)->nextSparse : NULL;
+	*link = block ? block : *link ? (*link)->nextSparse : NULL;
+}
+
+#elif defined(ARAM_BLOCKCACHE)
 
 #include <ogc/arqueue.h>
 #include <gctypes.h>

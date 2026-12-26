@@ -416,7 +416,7 @@ static bool yaz0_decompress(const HleHook* hook, unsigned int romStart,
 // How many times one call may wait for the ROM cache (each wait runs to the
 // next N64 event, a VI at most): about ten seconds, then the game's own code.
 #define HLE_MAX_WAITS 600
-// Bigger files are left to the game: the ROM cache (16 MB) must hold one
+// Bigger files are left to the game: the ROM cache must hold one
 // whole while it waits for the pages.
 #define HLE_MAX_COMPRESSED (4u * 1024 * 1024)
 

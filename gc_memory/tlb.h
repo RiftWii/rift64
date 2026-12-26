@@ -55,8 +55,21 @@ typedef struct _tlb
    unsigned long phys_odd;
 } tlb;
 #ifndef USE_TLB_CACHE
+#ifdef RIFT64
+enum { TLB_LEAF_WORDS = 1024, TLB_SAVED_LEAVES = 256 };
+extern unsigned long* tlb_leaves[2][1024];
+static inline unsigned long tlb_read_page(unsigned write, unsigned page)
+{
+	return tlb_leaves[write][page >> 10][page & 1023];
+}
+void tlb_set_page(unsigned write, unsigned page, unsigned long value);
+void tlb_restore_high(void);
+#else
 extern unsigned long *const tlb_LUT_r;
 extern unsigned long *const tlb_LUT_w;
+#define tlb_read_page(w, p) ((w) ? tlb_LUT_w : tlb_LUT_r)[p]
+#define tlb_set_page(w, p, v) (tlb_read_page(w, p) = (v))
+#endif
 void tlb_mem2_init();
 #endif
 unsigned long virtual_to_physical_address(unsigned long addresse, int w);

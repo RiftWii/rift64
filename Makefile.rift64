@@ -19,7 +19,9 @@ CXXFLAGS=$(CFLAGS)
 CFLAGS += -Wno-error=incompatible-pointer-types -Wno-error=int-conversion
 CONLYFLAGS = -std=gnu11 $(RIFT64_INCLUDE)
 # libogc-rice's extras that libogc2 lacks (rift64_compat.h), for C and C++.
-RIFT64_INCLUDE = -DRIFT64
+# Explicit GX recipes also need the same MEM2 layout as the CPU.
+CFLAGS += -DRIFT64
+RIFT64_INCLUDE =
 ifdef RIFT64_TEST_RETURN
 RIFT64_INCLUDE += -DRIFT64_TEST_RETURN
 endif

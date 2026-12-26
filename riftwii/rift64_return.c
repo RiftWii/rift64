@@ -83,7 +83,11 @@ int rift64_riftwii_found(void) {
 
 // Emulation has stopped and the ROM cache is closed before any read.
 // Staging here leaves MEM1 available even when the recompiler filled its heap.
-static void* stage_dol(u32 size) { return size <= ROMCACHE_SIZE ? ROMCACHE_LO : NULL; }
+static void* stage_dol(u32 size) {
+    if (size > ROMCACHE_SIZE) return NULL;
+    DCFlushRange(ROMCACHE_LO, (size + 31) & ~31u);
+    return ROMCACHE_LO;
+}
 static void release_staging(void* data) { (void)data; }
 
 // Everything written so far (saves, settings) reaches the cards before
