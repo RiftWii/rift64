@@ -19,6 +19,7 @@
 **/
 
 #include "MessageBox.h"
+#include "../riftwii/qrcode.hpp"
 #include "GraphicsGX.h"
 #include "MenuSkin.h"
 #include "Button.h"
@@ -109,8 +110,9 @@ MessageBox::~MessageBox()
 	}
 }
 
-void MessageBox::setMessage(const char* string)
+void MessageBox::setMessage(const char* string, const riftwii::QrCode* code)
 {
+	qr = code;
 	if (messageFade > 0.0f) messageFade = 0.0f;
 	messageBoxActive = true;
 	FRAME_BUTTONS[0].button->setVisible(true);
@@ -133,8 +135,9 @@ void MessageBox::setMessage(const char* string)
 //	Input::getInstance().clearInputData();
 }
 
-int MessageBox::askMessage(const char* string)
+int MessageBox::askMessage(const char* string, const char* confirm)
 {
+	FRAME_BUTTONS[1].buttonString = const_cast<char*>(confirm);
 	if (messageFade > 0.0f) messageFade = 0.0f;
 	messageBoxActive = true;
 	FRAME_BUTTONS[0].button->setVisible(false);
@@ -196,6 +199,7 @@ int MessageBox::getReturnValue()
 
 void MessageBox::deactivate()
 {
+	qr = nullptr;
 	messageBoxActive = false;
 	if (currentCursorFrame) Cursor::getInstance().setCurrentFrame(currentCursorFrame);
 	currentCursorFrame = NULL;
@@ -245,10 +249,10 @@ void MessageBox::drawMessageBox(Graphics& gfx)
 
 	const bool compact = numLines <= 3;
 	const int lineSpacing = fading ? (compact ? 26 : 13) : (numLines > 13 ? 15 : 20);
-	const int panelHeight = fading ? 152 : 108 + numLines * lineSpacing;
+	const int panelHeight = qr ? 346 : (fading ? 152 : 108 + numLines * lineSpacing);
 	const int panelTop = 248 - panelHeight / 2;
 	const int buttonY = panelTop + panelHeight - 60;
-	const int textCenter = fading ? 248 : (panelTop + buttonY) / 2;
+	const int textCenter = qr ? panelTop + 231 : (fading ? 248 : (panelTop + buttonY) / 2);
 
 	if (!fading)
 	{
@@ -269,7 +273,23 @@ void MessageBox::drawMessageBox(Graphics& gfx)
 	}
 	skin::panel(gfx, 56, panelTop, 528, panelHeight, ink.a);
 
-	const float baseScale = compact ? 0.98f : (fading ? 0.62f : 0.82f);
+	if (qr)
+	{
+		// Four white modules on every side keep the code easy to scan.
+		const int module = 4;
+		const int side = (qr->size + 8) * module;
+		const int x = 320 - side / 2;
+		const int y = panelTop + 99 - side / 2;
+		gfx.setColor(skin::White);
+		gfx.fillRect(x, y, side, side);
+		gfx.setColor((GXColor){0, 0, 0, 255});
+		for (int row = 0; row < qr->size; ++row)
+			for (int col = 0; col < qr->size; ++col)
+				if (qr->at(col, row))
+					gfx.fillRect(x + (col + 4) * module, y + (row + 4) * module, module, module);
+	}
+
+	const float baseScale = qr ? 0.85f : (compact ? 0.98f : (fading ? 0.62f : 0.82f));
 	char tempStr[256];
 	IplFont& font = IplFont::getInstance();
 	font.drawInit(ink);

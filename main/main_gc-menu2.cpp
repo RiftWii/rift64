@@ -45,6 +45,7 @@
 #ifdef RIFT64
 #include "../riftwii/gcadapter.h"
 #include "../riftwii/rift64_return.h"
+#include "../menu/ProblemReport.h"
 #endif
 
 #include "winlnxdefs.h"
@@ -150,9 +151,10 @@ char smbIpAddr[CONFIG_STRING_SIZE];
 char romPath[CONFIG_STRING_SIZE];
 
 static struct {
-	char* key;
-	char* value; // Not a string, but a char pointer
-	char  min, max;
+	const char* key;
+	char* value;
+	// PowerPC char is unsigned. The minimum for a disconnected pad is -1.
+	int min, max;
 } OPTIONS[] =
 { { "SkipMenu", &skipMenu, SKIPMENU_DISABLE, SKIPMENU_ENABLE },
   { "Audio", &audioEnabled, AUDIO_DISABLE, AUDIO_ENABLE },
@@ -160,6 +162,7 @@ static struct {
   { "FPS", &showFPSonScreen, FPS_HIDE, FPS_SHOW },
 //  { "Debug", &printToScreen, DEBUG_HIDE, DEBUG_SHOW },
   { "FBTex", &glN64_useFrameBufferTextures, GLN64_FBTEX_DISABLE, GLN64_FBTEX_ENABLE },
+  { "CpuFramebuffer", &renderCpuFramebuffer, CPUFRAMEBUFFER_DISABLE, CPUFRAMEBUFFER_ENABLE },
   { "2xSaI", &glN64_use2xSaiTextures, GLN64_2XSAI_DISABLE, GLN64_2XSAI_ENABLE },
   { "ScreenMode", &screenMode, SCREENMODE_4x3, SCREENMODE_16x9_PILLARBOX },
   { "VideoFormat", &videoFormat, VIDEOFORMAT_NTSC, VIDEOFORMAT_MPAL },
@@ -323,146 +326,43 @@ int main(int argc, char* argv[]){
 #endif //GLN64_GX
 	menuActive = 1;
 
-	//config stuff
-	fileBrowser_file* configFile_file;
-	int (*configFile_init)(fileBrowser_file*) = fileBrowser_libfat_init;
-#ifdef HW_RVL
 	const bool runFromUsb = argc && argv[0] &&
 	                       (!strncmp(argv[0], "usb:", 4) || !strncmp(argv[0], "fat:", 4));
-#ifdef RIFT64
 	rift64_profile_set_usb(runFromUsb);
-#endif
-	if(runFromUsb) {
-		nativeSaveDevice = NATIVESAVEDEVICE_FAT;
-		saveStateDevice = SAVESTATEDEVICE_FAT;
-		configFile_file = &saveDir_libfat;
-		if(configFile_init(configFile_file)) {                //only if device initialized ok
-			FILE* f = fopen( "fat:/rift64/settings.cfg", "r" );  //attempt to open file
-			if(f) {        //open ok, read it
-				readConfig(f);
-				fclose(f);
-			}
-			readArgs(argc, argv);
-
-			f = fopen( "fat:/rift64/controlG.cfg", "r" );  //attempt to open file
-			if(f) {
-				load_configurations(f, &controller_GC);					//write out GC controller mappings
-				fclose(f);
-			}
-#ifdef HW_RVL
-			f = fopen( "fat:/rift64/controlD.cfg", "r" );  //attempt to open file
-			if(f) {
-				load_configurations(f, &controller_ExtenmoteGC);		//write out GC controller mappings
-				fclose(f);
-			}
-			f = fopen( "fat:/rift64/controlU.cfg", "r" );  //attempt to open file
-			if(f) {
-				load_configurations(f, &controller_ExtenmoteN64);		//write out N64 controller mappings
-				fclose(f);
-			}
-			f = fopen( "fat:/rift64/controlS.cfg", "r" );  //attempt to open file
-			if(f) {
-				load_configurations(f, &controller_ExtenmoteSNES);		//write out SNES controller mappings
-				fclose(f);
-			}
-			f = fopen( "fat:/rift64/controlF.cfg", "r" );  //attempt to open file
-			if(f) {
-				load_configurations(f, &controller_ExtenmoteNES);		//write out NES controller mappings
-				fclose(f);
-			}
-			f = fopen( "fat:/rift64/controlP.cfg", "r" );  //attempt to open file
-			if(f) {
-				load_configurations(f, &controller_WiiUPro);			//write out WiiU Pro controller mappings
-				fclose(f);
-			}
-			f = fopen( "fat:/rift64/controlC.cfg", "r" );  //attempt to open file
-			if(f) {
-				load_configurations(f, &controller_Classic);			//write out Classic controller mappings
-				fclose(f);
-			}
-			f = fopen( "fat:/rift64/controlN.cfg", "r" );  //attempt to open file
-			if(f) {
-				load_configurations(f, &controller_WiimoteNunchuk);	//write out WM+NC controller mappings
-				fclose(f);
-			}
-			f = fopen( "fat:/rift64/controlW.cfg", "r" );  //attempt to open file
-			if(f) {
-				load_configurations(f, &controller_Wiimote);			//write out Wiimote controller mappings
-				fclose(f);
-			}
-#endif //HW_RVL
-		} else
-			readArgs(argc, argv);
+	nativeSaveDevice = runFromUsb ? NATIVESAVEDEVICE_FAT : NATIVESAVEDEVICE_SD;
+	saveStateDevice = runFromUsb ? SAVESTATEDEVICE_FAT : SAVESTATEDEVICE_SD;
+	const bool mounted = fileBrowser_libfat_init(runFromUsb ? &saveDir_libfat : &saveDir_libfat_Default);
+	const char* root = rift64_profile_root();
+	char path[64], backup[FILE_BROWSER_MAX_PATH_LEN + 5];
+	if (mounted)
+	{
+		snprintf(path, sizeof(path), "%s/settings.cfg", root);
+		if (FILE* file = fopen(fileBrowser_libfat_saveSource(path, backup), "r"))
+		{
+			readConfig(file);
+			fclose(file);
+		}
 	}
-	else /*if((argv[0][0]=='s') || (argv[0][0]=='/'))*/
-#endif
-	{ //assume SD
-		nativeSaveDevice = NATIVESAVEDEVICE_SD;
-		saveStateDevice = SAVESTATEDEVICE_SD;
-		configFile_file = &saveDir_libfat_Default;
-		if(configFile_init(configFile_file)) {                //only if device initialized ok
-			FILE* f = fopen( "sd:/rift64/settings.cfg", "r" );  //attempt to open file
-			if(f) {        //open ok, read it
-				readConfig(f);
-				fclose(f);
+	// Launch arguments can change the startup slot. Apply them before reading layouts.
+	readArgs(argc, argv);
+	if (mounted)
+	{
+		for (controller_t* controller : controller_ts)
+		{
+			snprintf(path, sizeof(path), "%s/control%c.cfg", root, controller->identifier);
+			if (FILE* file = fopen(fileBrowser_libfat_saveSource(path, backup), "rb"))
+			{
+				load_configurations(file, controller);
+				fclose(file);
 			}
-			readArgs(argc, argv);
-
-			f = fopen( "sd:/rift64/controlG.cfg", "r" );  //attempt to open file
-			if(f) {
-				load_configurations(f, &controller_GC);					//write out GC controller mappings
-				fclose(f);
-			}
-#ifdef HW_RVL
-			f = fopen( "sd:/rift64/controlD.cfg", "r" );  //attempt to open file
-			if(f) {
-				load_configurations(f, &controller_ExtenmoteGC);		//write out GC controller mappings
-				fclose(f);
-			}
-			f = fopen( "sd:/rift64/controlU.cfg", "r" );  //attempt to open file
-			if(f) {
-				load_configurations(f, &controller_ExtenmoteN64);		//write out N64 controller mappings
-				fclose(f);
-			}
-			f = fopen( "sd:/rift64/controlS.cfg", "r" );  //attempt to open file
-			if(f) {
-				load_configurations(f, &controller_ExtenmoteSNES);		//write out SNES controller mappings
-				fclose(f);
-			}
-			f = fopen( "sd:/rift64/controlF.cfg", "r" );  //attempt to open file
-			if(f) {
-				load_configurations(f, &controller_ExtenmoteNES);		//write out NES controller mappings
-				fclose(f);
-			}
-			f = fopen( "sd:/rift64/controlP.cfg", "r" );  //attempt to open file
-			if(f) {
-				load_configurations(f, &controller_WiiUPro);			//write out WiiU Pro controller mappings
-				fclose(f);
-			}
-			f = fopen( "sd:/rift64/controlC.cfg", "r" );  //attempt to open file
-			if(f) {
-				load_configurations(f, &controller_Classic);			//write out Classic controller mappings
-				fclose(f);
-			}
-			f = fopen( "sd:/rift64/controlN.cfg", "r" );  //attempt to open file
-			if(f) {
-				load_configurations(f, &controller_WiimoteNunchuk);	//write out WM+NC controller mappings
-				fclose(f);
-			}
-			f = fopen( "sd:/rift64/controlW.cfg", "r" );  //attempt to open file
-			if(f) {
-				load_configurations(f, &controller_Wiimote);			//write out Wiimote controller mappings
-				fclose(f);
-			}
-#endif //HW_RVL
-		} else
-			readArgs(argc, argv);
+		}
 	}
 
 #ifdef RIFT64
 	gcadapter_start();
 #endif
 
+	report::startSession();
 	MenuContext *menu = new MenuContext(vmode);
 
 	// Initialize the network if the user has specified something in their SMB settings
@@ -530,11 +430,13 @@ int loadROM(fileBrowser_file* rom){
 	ret = rom_read(rom);
 	if(ret){	// Something failed while trying to read the ROM.
 		hasLoadedROM = FALSE;
+		report::log(report::LoadFailed, ret);
 		return ret;
 	}
 
 	// Init everything for this ROM
 	hasLoadedROM = TRUE;
+	report::log(report::Load, rom_length);
 	init_memory();
 
 	gfx_set_fb(xfb[0], xfb[1]);
@@ -581,6 +483,7 @@ int loadROM(fileBrowser_file* rom){
 	bool card = nativeSaveDevice == NATIVESAVEDEVICE_CARDA || nativeSaveDevice == NATIVESAVEDEVICE_CARDB;
 	int result = loadNativeSaves((card ? mounted == 0 : mounted != 0) ? saveFile_dir : NULL, 1, 0);
 	saveFile_deinit(saveFile_dir);
+	report::log(report::SaveLoaded, result);
 	autoLoadedSave = result > 0 ? nativeSaveDevice : NATIVESAVEDEVICE_NONE;
 	if (result < 0)
 		menu::MessageBox::getInstance().setMessage(nativeSaveWarning(result, 0));
@@ -860,8 +763,11 @@ void writeConfig(FILE* f){
 	for(unsigned int i=0; i<sizeof(OPTIONS)/sizeof(OPTIONS[0]); ++i){
 		if(OPTIONS[i].max == CONFIG_STRING_TYPE)
 			fprintf(f, "%s = \"%s\"\n", OPTIONS[i].key, OPTIONS[i].value);
-		else
-			fprintf(f, "%s = %d\n", OPTIONS[i].key, *OPTIONS[i].value);
+		else {
+			const int value = OPTIONS[i].min < 0 ? static_cast<signed char>(*OPTIONS[i].value) :
+			                  static_cast<unsigned char>(*OPTIONS[i].value);
+			fprintf(f, "%s = %d\n", OPTIONS[i].key, value);
+		}
 	}
 }
 

@@ -21,330 +21,106 @@
 #include "MenuContext.h"
 #include "SettingsFrame.h"
 #include "ConfigureInputFrame.h"
-#include "N64ControllerPhoto.h"
-#include "../libgui/Button.h"
-#include "../libgui/TextBox.h"
-#include "../libgui/FocusManager.h"
-#include "../libgui/CursorManager.h"
-//#include "../libgui/MessageBox.h"
-//#include "../main/timers.h"
-#include "../main/wii64config.h"
+#include "ControllerPorts.h"
+#include "MenuRow.h"
+#include "../libgui/DropDown.h"
+#include "../libgui/IPLFont.h"
+#include "../libgui/MenuSkin.h"
 
-extern "C" {
-#include "../gc_input/controller.h"
+extern MenuContext* pMenuContext;
+
+namespace {
+MenuRow assignment[5];
+const char* const modes[] = { "Manual", "Automatic" };
+const char* const devices[] = {
+	"None", "GameCube 1", "GameCube 2", "GameCube 3", "GameCube 4",
+#ifdef HW_RVL
+	"Wii 1", "Wii 2", "Wii 3", "Wii 4"
+#endif
+};
+
+int deviceIndex(int player)
+{
+	if (padType[player] == PADTYPE_GAMECUBE) return 1 + padAssign[player];
+	if (padType[player] == PADTYPE_WII) return 5 + padAssign[player];
+	return 0;
 }
 
-void Func_AutoSelectInput();
-void Func_ManualSelectInput();
-
-void Func_TogglePad0Type();
-void Func_TogglePad1Type();
-void Func_TogglePad2Type();
-void Func_TogglePad3Type();
-void Func_TogglePad0Assign();
-void Func_TogglePad1Assign();
-void Func_TogglePad2Assign();
-void Func_TogglePad3Assign();
-
-void Func_ReturnFromConfigureInputFrame();
-
-
-#define NUM_FRAME_BUTTONS 10
-#define FRAME_BUTTONS configureInputFrameButtons
-#define FRAME_STRINGS configureInputFrameStrings
-#define NUM_FRAME_TEXTBOXES 5
-#define FRAME_TEXTBOXES configureInputFrameTextBoxes
-
-static char FRAME_STRINGS[17][15] =
-	{ "Pad Assignment",
-	  "N64 Pad 1",
-	  "N64 Pad 2",
-	  "N64 Pad 3",
-	  "N64 Pad 4",
-
-	  "Automatic",
-	  "Manual",
-	  "None",
-	  "N64 Pad",
-	  "GameCube Pad",
-	  "Wii Pad",
-	  "Auto Assign",
-	  "",
-	  "1",
-	  "2",
-	  "3",
-	  "4"};
-
-struct ButtonInfo
+void chooseAssignment()
 {
-	menu::Button	*button;
-	int				buttonStyle;
-	char*			buttonString;
-	float			x;
-	float			y;
-	float			width;
-	float			height;
-	int				focusUp;
-	int				focusDown;
-	int				focusLeft;
-	int				focusRight;
-	ButtonFunc		clickedFunc;
-	ButtonFunc		returnFunc;
-} FRAME_BUTTONS[NUM_FRAME_BUTTONS] =
-{ //	button	buttonStyle buttonString		x		y		width	height	Up	Dwn	Lft	Rt	clickFunc				returnFunc
-	{	NULL,	BTN_A_SEL,	FRAME_STRINGS[5],	360.0,	 89.0,	112.0,	 42.0,	 5,	 2,	 1,	 1,	Func_AutoSelectInput,	Func_ReturnFromConfigureInputFrame }, // Automatic Pad Assignment
-	{	NULL,	BTN_A_SEL,	FRAME_STRINGS[6],	480.0,	 89.0,	112.0,	 42.0,	 9,	 6,	 0,	 0,	Func_ManualSelectInput,	Func_ReturnFromConfigureInputFrame }, // Manual Pad Assignment
-	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[11],	360.0,	153.0,	168.0,	 42.0,	 0,	 3,	 6,	 6,	Func_TogglePad0Type,	Func_ReturnFromConfigureInputFrame }, // Toggle Pad 0 Type
-	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[11],	360.0,	219.0,	168.0,	 42.0,	 2,	 4,	 7,	 7,	Func_TogglePad1Type,	Func_ReturnFromConfigureInputFrame }, // Toggle Pad 1 Type
-	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[11],	360.0,	285.0,	168.0,	 42.0,	 3,	 5,	 8,	 8,	Func_TogglePad2Type,	Func_ReturnFromConfigureInputFrame }, // Toggle Pad 2 Type
-	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[11],	360.0,	351.0,	168.0,	 42.0,	 4,	 0,	 9,	 9,	Func_TogglePad3Type,	Func_ReturnFromConfigureInputFrame }, // Toggle Pad 3 Type
-	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[12],	536.0,	153.0,	 56.0,	 42.0,	 1,	 7,	 2,	 2,	Func_TogglePad0Assign,	Func_ReturnFromConfigureInputFrame }, // Toggle Pad 0 Assignment
-	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[12],	536.0,	219.0,	 56.0,	 42.0,	 6,	 8,	 3,	 3,	Func_TogglePad1Assign,	Func_ReturnFromConfigureInputFrame }, // Toggle Pad 1 Assignment
-	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[12],	536.0,	285.0,	 56.0,	 42.0,	 7,	 9,	 4,	 4,	Func_TogglePad2Assign,	Func_ReturnFromConfigureInputFrame }, // Toggle Pad 2 Assignment
-	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[12],	536.0,	351.0,	 56.0,	 42.0,	 8,	 1,	 5,	 5,	Func_TogglePad3Assign,	Func_ReturnFromConfigureInputFrame }, // Toggle Pad 3 Assignment
+	menu::DropDown& picker = menu::DropDown::getInstance();
+	if (assignment[0].button->getFocus())
+	{
+		const int choice = picker.choose(modes, 2, padAutoAssign, "Controller Assignment");
+		if (choice >= 0) padAutoAssign = choice;
+		return;
+	}
+	for (int i = 0; i < 4; ++i)
+	{
+		if (!assignment[i + 1].button->getFocus()) continue;
+		char title[64];
+		snprintf(title, sizeof(title), "Assign %s manually", ports::players[i]);
+		const int count = sizeof(devices) / sizeof(devices[0]);
+		const int choice = picker.choose(devices, count, deviceIndex(i), title, 326);
+		if (choice < 0) return;
+		padAutoAssign = PADAUTOASSIGN_MANUAL;
+		if (choice == 0)
+			padType[i] = PADTYPE_NONE;
+		else
+		{
+			padType[i] = choice > 4 ? PADTYPE_WII : PADTYPE_GAMECUBE;
+			padAssign[i] = (choice - 1) % 4;
+		}
+		return;
+	}
+}
 
-};
-
-struct TextBoxInfo
+void back()
 {
-	menu::TextBox	*textBox;
-	char*			textBoxString;
-	float			x;
-	float			y;
-	float			scale;
-	bool			centered;
-} FRAME_TEXTBOXES[NUM_FRAME_TEXTBOXES] =
-{ //	textBox	textBoxString		x		y		scale	centered
-	{	NULL,	FRAME_STRINGS[0],	287.0,	110.0,	 0.82,	true }, // Pad Assignment
-	{	NULL,	FRAME_STRINGS[1],	287.0,	174.0,	 0.82,	true }, // Pad 1
-	{	NULL,	FRAME_STRINGS[2],	287.0,	240.0,	 0.82,	true }, // Pad 2
-	{	NULL,	FRAME_STRINGS[3],	287.0,	306.0,	 0.82,	true }, // Pad 3
-	{	NULL,	FRAME_STRINGS[4],	287.0,	372.0,	 0.82,	true }, // Pad 4
-};
+	pMenuContext->setActiveFrame(MenuContext::FRAME_SETTINGS, SettingsFrame::SUBMENU_INPUT);
+}
+}
 
 ConfigureInputFrame::ConfigureInputFrame()
 {
-	for (int i = 0; i < NUM_FRAME_BUTTONS; i++)
-		FRAME_BUTTONS[i].button = new menu::Button(FRAME_BUTTONS[i].buttonStyle, &FRAME_BUTTONS[i].buttonString, 
-										FRAME_BUTTONS[i].x, FRAME_BUTTONS[i].y, 
-										FRAME_BUTTONS[i].width, FRAME_BUTTONS[i].height);
-
-	for (int i = 0; i < NUM_FRAME_BUTTONS; i++)
-	{
-		if (FRAME_BUTTONS[i].focusUp != -1) FRAME_BUTTONS[i].button->setNextFocus(menu::Focus::DIRECTION_UP, FRAME_BUTTONS[FRAME_BUTTONS[i].focusUp].button);
-		if (FRAME_BUTTONS[i].focusDown != -1) FRAME_BUTTONS[i].button->setNextFocus(menu::Focus::DIRECTION_DOWN, FRAME_BUTTONS[FRAME_BUTTONS[i].focusDown].button);
-		if (FRAME_BUTTONS[i].focusLeft != -1) FRAME_BUTTONS[i].button->setNextFocus(menu::Focus::DIRECTION_LEFT, FRAME_BUTTONS[FRAME_BUTTONS[i].focusLeft].button);
-		if (FRAME_BUTTONS[i].focusRight != -1) FRAME_BUTTONS[i].button->setNextFocus(menu::Focus::DIRECTION_RIGHT, FRAME_BUTTONS[FRAME_BUTTONS[i].focusRight].button);
-		FRAME_BUTTONS[i].button->setActive(true);
-		if (FRAME_BUTTONS[i].clickedFunc) FRAME_BUTTONS[i].button->setClicked(FRAME_BUTTONS[i].clickedFunc);
-		if (FRAME_BUTTONS[i].returnFunc) FRAME_BUTTONS[i].button->setReturn(FRAME_BUTTONS[i].returnFunc);
-		add(FRAME_BUTTONS[i].button);
-		menu::Cursor::getInstance().addComponent(this, FRAME_BUTTONS[i].button, FRAME_BUTTONS[i].x, 
-												FRAME_BUTTONS[i].x+FRAME_BUTTONS[i].width, FRAME_BUTTONS[i].y, 
-												FRAME_BUTTONS[i].y+FRAME_BUTTONS[i].height);
-	}
-
-	for (int i = 0; i < NUM_FRAME_TEXTBOXES; i++)
-	{
-		FRAME_TEXTBOXES[i].textBox = new menu::TextBox(&FRAME_TEXTBOXES[i].textBoxString, 
-										FRAME_TEXTBOXES[i].x, FRAME_TEXTBOXES[i].y, 
-										FRAME_TEXTBOXES[i].scale, FRAME_TEXTBOXES[i].centered);
-		add(FRAME_TEXTBOXES[i].textBox);
-	}
-
-	setDefaultFocus(FRAME_BUTTONS[0].button);
-	setBackFunc(Func_ReturnFromConfigureInputFrame);
+	for (int i = 0; i < 5; ++i)
+		assignment[i].init(this, 64, 98 + i * 54 + (i ? 12 : 0), 512, 43, chooseAssignment, back, 0.87f);
+	for (int i = 0; i < 5; ++i)
+		assignment[i].link(assignment[(i + 4) % 5].button, assignment[(i + 1) % 5].button, nullptr, nullptr);
+	setDefaultFocus(assignment[0].button);
+	setBackFunc(back);
 	setEnabled(true);
-	activateSubmenu(SUBMENU_REINIT);
 }
 
 ConfigureInputFrame::~ConfigureInputFrame()
 {
-	for (int i = 0; i < NUM_FRAME_TEXTBOXES; i++)
-		delete FRAME_TEXTBOXES[i].textBox;
-	for (int i = 0; i < NUM_FRAME_BUTTONS; i++)
-	{
-		menu::Cursor::getInstance().removeComponent(this, FRAME_BUTTONS[i].button);
-		delete FRAME_BUTTONS[i].button;
-	}
+	for (MenuRow& row : assignment) row.destroy(this);
+}
 
+void ConfigureInputFrame::activateSubmenu(int)
+{
+	setDefaultFocus(assignment[0].button);
 }
 
 void ConfigureInputFrame::drawChildren(menu::Graphics& gfx)
 {
-	if (!isVisible())
-		return;
-
-	drawN64ControllerPhoto(gfx, 48, 154, 168, 164);
+	if (!isVisible()) return;
+	assignment[0].set(modes[static_cast<int>(padAutoAssign)], "Assignment");
+	for (int i = 0; i < 4; ++i)
+	{
+		const virtualControllers_t& pad = virtualControllers[i];
+		char label[64];
+		if (pad.control && pad.control->available[pad.number])
+			snprintf(label, sizeof(label), "%s %d", ports::controllerName(pad.control->identifier), pad.number + 1);
+		else if (deviceIndex(i))
+			snprintf(label, sizeof(label), "%s  (offline)", devices[deviceIndex(i)]);
+		else
+			snprintf(label, sizeof(label), "None");
+		assignment[i + 1].set(label, ports::players[i]);
+	}
 	Frame::drawChildren(gfx);
-}
-
-void ConfigureInputFrame::activateSubmenu(int submenu)
-{
-	if (padAutoAssign == PADAUTOASSIGN_AUTOMATIC)
-	{
-		FRAME_BUTTONS[0].button->setSelected(true);
-		FRAME_BUTTONS[1].button->setSelected(false);
-		FRAME_BUTTONS[0].button->setNextFocus(menu::Focus::DIRECTION_DOWN, NULL);
-		FRAME_BUTTONS[0].button->setNextFocus(menu::Focus::DIRECTION_UP, NULL);
-		FRAME_BUTTONS[1].button->setNextFocus(menu::Focus::DIRECTION_DOWN, NULL);
-		FRAME_BUTTONS[1].button->setNextFocus(menu::Focus::DIRECTION_UP, NULL);
-		for (int i = 0; i < 4; i++)
-		{
-			FRAME_BUTTONS[i+2].button->setActive(false);
-			FRAME_BUTTONS[i+2].buttonString = FRAME_STRINGS[11];
-			FRAME_BUTTONS[i+6].button->setActive(false);
-			FRAME_BUTTONS[i+6].buttonString = FRAME_STRINGS[12];
-		}
-	}
-	else
-	{
-		FRAME_BUTTONS[0].button->setSelected(false);
-		FRAME_BUTTONS[1].button->setSelected(true);
-		FRAME_BUTTONS[0].button->setNextFocus(menu::Focus::DIRECTION_DOWN, FRAME_BUTTONS[2].button);
-		FRAME_BUTTONS[0].button->setNextFocus(menu::Focus::DIRECTION_UP, FRAME_BUTTONS[5].button);
-		FRAME_BUTTONS[1].button->setNextFocus(menu::Focus::DIRECTION_DOWN, FRAME_BUTTONS[6].button);
-		FRAME_BUTTONS[1].button->setNextFocus(menu::Focus::DIRECTION_UP, FRAME_BUTTONS[9].button);
-		for (int i = 0; i < 4; i++)
-		{
-			FRAME_BUTTONS[i+2].button->setActive(true);
-			FRAME_BUTTONS[i+2].buttonString = FRAME_STRINGS[static_cast<signed char>(padType[i]) + 8];
-			FRAME_BUTTONS[i+6].button->setActive(true);
-			FRAME_BUTTONS[i+6].buttonString = FRAME_STRINGS[padAssign[i]+13];
-		}
-	}
-}
-
-extern MenuContext *pMenuContext;
-
-void Func_AutoSelectInput()
-{
-	padAutoAssign = PADAUTOASSIGN_AUTOMATIC;
-	pMenuContext->getFrame(MenuContext::FRAME_CONFIGUREINPUT)->activateSubmenu(ConfigureInputFrame::SUBMENU_REINIT);
-}
-
-void Func_ManualSelectInput()
-{
-	padAutoAssign = PADAUTOASSIGN_MANUAL;
-	pMenuContext->getFrame(MenuContext::FRAME_CONFIGUREINPUT)->activateSubmenu(ConfigureInputFrame::SUBMENU_REINIT);
-}
-
-void Func_AssignPad(int i)
-{
-	controller_t* type = NULL;
-	switch (padType[i])
-	{
-	case PADTYPE_GAMECUBE:
-		type = &controller_GC;
-		break;
-#ifdef HW_RVL
-	case PADTYPE_WII:
-		//Note: Wii expansion detection is done in InputStatusBar.cpp during MainFrame draw
-		type = &controller_Wiimote;
-		break;
-#endif
-	}
-	if (type)	assign_controller(i, type, (int)padAssign[i]);
-	else		unassign_controller(i);
-}
-
-void Func_TogglePad0Type()
-{
-	int i = PADASSIGN_INPUT0;
-#ifdef HW_RVL
-	padType[i] = (padType[i]==PADTYPE_WII) ? PADTYPE_NONE : padType[i]+1;
-#else
-	padType[i] = (padType[i]==PADTYPE_GAMECUBE) ? PADTYPE_NONE : padType[i]+1;
-#endif
-
-	Func_AssignPad(i);
-
-	pMenuContext->getFrame(MenuContext::FRAME_CONFIGUREINPUT)->activateSubmenu(ConfigureInputFrame::SUBMENU_REINIT);
-}
-
-void Func_TogglePad1Type()
-{
-	int i = PADASSIGN_INPUT1;
-#ifdef HW_RVL
-	padType[i] = (padType[i]==PADTYPE_WII) ? PADTYPE_NONE : padType[i]+1;
-#else
-	padType[i] = (padType[i]==PADTYPE_GAMECUBE) ? PADTYPE_NONE : padType[i]+1;
-#endif
-
-	Func_AssignPad(i);
-
-	pMenuContext->getFrame(MenuContext::FRAME_CONFIGUREINPUT)->activateSubmenu(ConfigureInputFrame::SUBMENU_REINIT);
-}
-
-void Func_TogglePad2Type()
-{
-	int i = PADASSIGN_INPUT2;
-#ifdef HW_RVL
-	padType[i] = (padType[i]==PADTYPE_WII) ? PADTYPE_NONE : padType[i]+1;
-#else
-	padType[i] = (padType[i]==PADTYPE_GAMECUBE) ? PADTYPE_NONE : padType[i]+1;
-#endif
-
-	Func_AssignPad(i);
-
-	pMenuContext->getFrame(MenuContext::FRAME_CONFIGUREINPUT)->activateSubmenu(ConfigureInputFrame::SUBMENU_REINIT);
-}
-
-void Func_TogglePad3Type()
-{
-	int i = PADASSIGN_INPUT3;
-#ifdef HW_RVL
-	padType[i] = (padType[i]==PADTYPE_WII) ? PADTYPE_NONE : padType[i]+1;
-#else
-	padType[i] = (padType[i]==PADTYPE_GAMECUBE) ? PADTYPE_NONE : padType[i]+1;
-#endif
-
-	Func_AssignPad(i);
-
-	pMenuContext->getFrame(MenuContext::FRAME_CONFIGUREINPUT)->activateSubmenu(ConfigureInputFrame::SUBMENU_REINIT);
-}
-
-void Func_TogglePad0Assign()
-{
-	int i = PADASSIGN_INPUT0;
-	padAssign[i] = (padAssign[i]+1) %4;
-
-	Func_AssignPad(i);
-
-	pMenuContext->getFrame(MenuContext::FRAME_CONFIGUREINPUT)->activateSubmenu(ConfigureInputFrame::SUBMENU_REINIT);
-}
-
-void Func_TogglePad1Assign()
-{
-	int i = PADASSIGN_INPUT1;
-	padAssign[i] = (padAssign[i]+1) %4;
-
-	Func_AssignPad(i);
-
-	pMenuContext->getFrame(MenuContext::FRAME_CONFIGUREINPUT)->activateSubmenu(ConfigureInputFrame::SUBMENU_REINIT);
-}
-
-void Func_TogglePad2Assign()
-{
-	int i = PADASSIGN_INPUT2;
-	padAssign[i] = (padAssign[i]+1) %4;
-
-	Func_AssignPad(i);
-
-	pMenuContext->getFrame(MenuContext::FRAME_CONFIGUREINPUT)->activateSubmenu(ConfigureInputFrame::SUBMENU_REINIT);
-}
-
-void Func_TogglePad3Assign()
-{
-	int i = PADASSIGN_INPUT3;
-	padAssign[i] = (padAssign[i]+1) %4;
-
-	Func_AssignPad(i);
-
-	pMenuContext->getFrame(MenuContext::FRAME_CONFIGUREINPUT)->activateSubmenu(ConfigureInputFrame::SUBMENU_REINIT);
-}
-
-void Func_ReturnFromConfigureInputFrame()
-{
-	pMenuContext->setActiveFrame(MenuContext::FRAME_SETTINGS,SettingsFrame::SUBMENU_INPUT);
+	menu::IplFont& font = menu::IplFont::getInstance();
+	font.drawInit(menu::skin::MutedInk);
+	font.drawString(320, 393, padAutoAssign ? "Choosing a player switches to manual assignment." :
+	                "Wii ports include the Remote and its attached controller.", 0.76f, true);
 }

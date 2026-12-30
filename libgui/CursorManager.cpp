@@ -18,6 +18,7 @@
  *
 **/
 
+#include "../rift64_compat.h"
 #include "CursorManager.h"
 #include "InputManager.h"
 #include "FocusManager.h"
@@ -54,6 +55,7 @@ Cursor::~Cursor()
 void Cursor::updateCursor()
 {
 	if (hoverOverComponent) hoverOverComponent->setFocus(false);
+	hoverOverComponent = NULL;
 	if(frameSwitch) 
 	{
 		setCursorFocus(NULL);
@@ -63,12 +65,50 @@ void Cursor::updateCursor()
 
 #ifdef HW_RVL
 	WPADData* wiiPad = Input::getInstance().getWpad();
+	// A Wii Remote left pointing at the TV must not swallow a GameCube
+	// or Classic Controller press. Resume pointing after deliberate motion.
+	bool navigating = false;
+	for (int i = 0; i < 4; ++i)
+	{
+		const u32 gc = Input::getInstance().gcButtonsHeld(i);
+		const u32 wii = WPAD_ButtonsHeld(i);
+		if (gc & (PAD_BUTTON_A | PAD_BUTTON_B | PAD_BUTTON_UP | PAD_BUTTON_DOWN |
+		          PAD_BUTTON_LEFT | PAD_BUTTON_RIGHT | PAD_BUTTON_L | PAD_BUTTON_R))
+			navigating = true;
+		if (wii & (WPAD_BUTTON_UP | WPAD_BUTTON_DOWN | WPAD_BUTTON_LEFT | WPAD_BUTTON_RIGHT))
+			navigating = true;
+		if ((wiiPad[i].exp.type == WPAD_EXP_CLASSIC || wiiPad[i].exp.type == WPAD_EXP_WIIUPRO) &&
+		    (wii & (WPAD_CLASSIC_BUTTON_A | WPAD_CLASSIC_BUTTON_B |
+		            WPAD_CLASSIC_BUTTON_UP | WPAD_CLASSIC_BUTTON_DOWN |
+		            WPAD_CLASSIC_BUTTON_LEFT | WPAD_CLASSIC_BUTTON_RIGHT |
+		            WPAD_CLASSIC_BUTTON_FULL_L | WPAD_CLASSIC_BUTTON_FULL_R |
+		            WPAD_CLASSIC_BUTTON_ZL | WPAD_CLASSIC_BUTTON_ZR)))
+			navigating = true;
+	}
 	for (int i = 0; i < 4; i++)
 	{
 	//cycle through all 4 wiimotes
 	//take first one pointing at screen
 	//if (aimed at screen): set cursorX, cursorY, cursorRot, clear focusActive
-		if(wiiPad[i].ir.valid && wiiPad[i].err == WPAD_ERR_NONE)
+		if (!wiiPad[i].ir.valid || wiiPad[i].err != WPAD_ERR_NONE)
+		{
+			pointerPaused[i] = false;
+			continue;
+		}
+		if (navigating)
+		{
+			pointerPaused[i] = true;
+			pausedX[i] = wiiPad[i].ir.x;
+			pausedY[i] = wiiPad[i].ir.y;
+			continue;
+		}
+		if (pointerPaused[i])
+		{
+			const float dx = wiiPad[i].ir.x - pausedX[i];
+			const float dy = wiiPad[i].ir.y - pausedY[i];
+			if (dx * dx + dy * dy < 16 * 16) continue;
+			pointerPaused[i] = false;
+		}
 		{
 			if(activeChan != i)
 			{
@@ -101,12 +141,12 @@ void Cursor::updateCursor()
 			std::vector<CursorEntry>::iterator iteration;
 			for (iteration = cursorList.begin(); iteration != cursorList.end(); iteration++)
 			{
-				if(	currentFrame == (*iteration).frame &&
+				if(	currentFrame == (*iteration).frame && (*iteration).comp->isVisible() &&
 					(cursorX > (*iteration).xRange[0]) && (cursorX < (*iteration).xRange[1]) &&
 					(cursorY > (*iteration).yRange[0]) && (cursorY < (*iteration).yRange[1]))
 				{
 					setCursorFocus((*iteration).comp);
-					if (frameSwitch) break;
+					break;
 				}
 			}
 			if (!hoverOverComponent) setCursorFocus(currentFrame);

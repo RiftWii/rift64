@@ -4,6 +4,7 @@
 
 #ifdef RIFT64_PROFILE
 #include <stdint.h>
+#include <stdio.h>
 
 #ifdef __cplusplus
 extern "C" {
@@ -44,6 +45,7 @@ void rift64_profile_tlb(void);
 void rift64_profile_heaps(void* code, void* notes, unsigned size);
 void rift64_profile_start(void);
 void rift64_profile_finish(void);
+void rift64_profile_print(FILE* report);
 void rift64_profile_vi(void);
 void rift64_stutter_vi(uint64_t ready, uint64_t deadline, uint64_t beforeSleep, uint64_t wake);
 void rift64_stutter_other(unsigned int section, uint64_t start);

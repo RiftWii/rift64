@@ -24,13 +24,13 @@
 #include <aesndlib.h>
 
 #include "AudioPlugin.h"
+#include "playback_rate.h"
 #include "Audio_#1.1.h"
 #include "../main/timers.h"
 #include "../main/wii64config.h"
 #include "../gc_memory/memory.h"
 
 AUDIO_INFO AudioInfo;
-extern float VILimit;
 #define DEFAULT_FREQUENCY 33600
 #define BUFFER_SIZE (DSP_STREAMBUFFER_SIZE * 64)
 static char buffer[BUFFER_SIZE];
@@ -40,6 +40,14 @@ static char *write_ptr, *read_ptr;
 static volatile unsigned int buffered;
 static unsigned int freq = DEFAULT_FREQUENCY;
 static AESNDPB *voice;
+static float appliedScale = 1.0f;
+static float previousScale = 1.0f;
+static float targetScale = 1.0f;
+static float lowestScale, highestScale;
+static unsigned int dropped, lastGaps;
+static volatile unsigned int gaps;
+static volatile int playing, streamStarted;
+static volatile unsigned int startupWait;
 
 char audioEnabled;
 char scalePitch;
@@ -47,15 +55,23 @@ char scalePitch;
 static void aesnd_callback(AESNDPB *pb, uint32_t state)
 {
 	if (state == VOICE_STATE_STREAM) {
-		if (buffered >= DSP_STREAMBUFFER_SIZE) {
+		// Leave at most two extra blocks in reserve at startup (~18 ms at
+		// 32 kHz). Short transfers still play even if no more data arrives.
+		if (playing && !streamStarted && buffered >= DSP_STREAMBUFFER_SIZE &&
+		    buffered < 3 * DSP_STREAMBUFFER_SIZE && startupWait < 2) {
+			++startupWait;
+			AESND_SetVoiceBuffer(pb, silence, sizeof(silence));
+		} else if (buffered >= DSP_STREAMBUFFER_SIZE) {
 			AESND_SetVoiceBuffer(pb, read_ptr, DSP_STREAMBUFFER_SIZE);
 			read_ptr += DSP_STREAMBUFFER_SIZE;
 			if (read_ptr >= end_ptr)
 				read_ptr = buffer;
 			buffered -= DSP_STREAMBUFFER_SIZE;
-		}
-		else
+			if (playing) streamStarted = 1;
+		} else {
+			if (playing && streamStarted) ++gaps;
 			AESND_SetVoiceBuffer(pb, silence, sizeof(silence));
+		}
 	}
 }
 
@@ -83,8 +99,21 @@ EXPORT void CALL AiDacrateChanged(int SystemType)
 			freq = DEFAULT_FREQUENCY;
 	}
 	
-	if (voice)
+	if (voice) {
 		AESND_SetVoiceFrequency(voice, freq);
+		appliedScale = 1.0f;
+	}
+}
+
+void rift64_audio_speed(float measured, float target)
+{
+	const float current = rift64_pitch_scale(scalePitch, measured, target);
+	// If the output actually ran dry, follow the slowdown now. Waiting
+	// for confirmation here can turn a small dip into repeated gaps.
+	const unsigned int empty = gaps;
+	targetScale = rift64_pitch_target(previousScale, current, empty != lastGaps);
+	lastGaps = empty;
+	previousScale = current;
 }
 
 EXPORT void CALL AiLenChanged(void)
@@ -114,10 +143,19 @@ EXPORT void CALL AiLenChanged(void)
 		const uint32_t level = IRQ_Disable();
 		buffered += length;
 		IRQ_Restore(level);
+	} else {
+		++dropped;
 	}
 
-	if ((scalePitch || Timers.vis > VILimit) && Timers.vis > 0.0f)
-		AESND_SetVoiceFrequencyRatio(voice, (Timers.vis * freq) / (VILimit * DSP_DEFAULT_FREQ));
+	// With pitch matching off, an overspeed sample used to raise the
+	// frequency and leave it there even after playback returned to normal.
+	const float scale = targetScale;
+	if (scale != appliedScale) {
+		AESND_SetVoiceFrequencyRatio(voice, (scale * freq) / DSP_DEFAULT_FREQ);
+		appliedScale = scale;
+		if (scale < lowestScale) lowestScale = scale;
+		if (scale > highestScale) highestScale = scale;
+	}
 }
 
 EXPORT void CALL CloseDLL(void)
@@ -147,6 +185,12 @@ EXPORT void CALL RomOpen(void)
 		return;
 	const uint32_t level = IRQ_Disable();
 	reset_buffer();
+	lowestScale = highestScale = 1.0f;
+	dropped = 0;
+	gaps = 0;
+	lastGaps = 0;
+	playing = 0;
+	streamStarted = 0;
 	AESND_SetVoiceStop(voice, false);
 	IRQ_Restore(level);
 }
@@ -163,6 +207,7 @@ EXPORT void CALL ProcessAlist(void)
 
 void pauseAudio(void)
 {
+	playing = 0;
 	if (!voice)
 		return;
 	AESND_SetVoiceLoop(voice, false);
@@ -173,7 +218,25 @@ void resumeAudio(void)
 {
 	if (!voice)
 		return;
+	previousScale = targetScale = 1.0f;
+	appliedScale = lowestScale = highestScale = 1.0f;
+	dropped = 0;
+	gaps = 0;
+	lastGaps = 0;
+	streamStarted = 0;
+	startupWait = 0;
+	playing = audioEnabled;
 	AESND_SetVoiceFrequency(voice, freq);
 	AESND_SetVoiceLoop(voice, !scalePitch);
 	AESND_SetVoiceMute(voice, !audioEnabled);
+}
+
+void rift64_audio_report(FILE* output)
+{
+	if (!voice || !streamStarted) {
+		if (dropped) fprintf(output, "No audio output yet, %u dropped transfers.\n", dropped);
+		return;
+	}
+	fprintf(output, "Audio in last run: silent buffers %u, dropped transfers %u, pitch %.2f%% to %.2f%%\n",
+	        gaps, dropped, lowestScale * 100.0f, highestScale * 100.0f);
 }

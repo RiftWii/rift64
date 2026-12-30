@@ -25,6 +25,7 @@
 #include <unistd.h>
 #include <malloc.h>
 #include <network.h>
+#include <errno.h>
 #include <ogcsys.h>
 #include <smb.h>
 #include "fileBrowser.h"
@@ -32,7 +33,7 @@
 #include "fileBrowser-SMB.h"
 
 /* SMB Globals */
-int net_initialized = 0;
+static volatile int net_initialized = 0;
 int smb_initialized = 0;
 // net init thread
 static lwp_t initnetthread = LWP_THREAD_NULL;
@@ -117,6 +118,24 @@ static void* init_network(void *args) {
 
 void init_network_thread() {
   LWP_CreateThread (&initnetthread, init_network, NULL, NULL, 0, LWP_PRIO_NORMAL);
+}
+
+// When a network share is configured, its thread already owns startup.
+// Otherwise a report starts the network on demand, after confirmation.
+int fileBrowser_network_ready(void)
+{
+    if (initnetthread != LWP_THREAD_NULL) {
+        for (int i = 0; i < 100 && !net_initialized; ++i)
+            usleep(100000);
+        return net_initialized;
+    }
+    for (int i = 0; i < 100; ++i) {
+        const int result = net_init();
+        if (result == 0) return 1;
+        if (result != -EAGAIN) break;
+        usleep(100000);
+    }
+    return 0;
 }
 
 // Connect to the share specified in settings.cfg

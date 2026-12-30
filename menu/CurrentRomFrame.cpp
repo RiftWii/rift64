@@ -20,10 +20,9 @@
 
 #include "MenuContext.h"
 #include "CurrentRomFrame.h"
-#include "../libgui/Button.h"
-#include "../libgui/TextBox.h"
-#include "../libgui/FocusManager.h"
-#include "../libgui/CursorManager.h"
+#include "MenuRow.h"
+#include "../libgui/IPLFont.h"
+#include "../libgui/MenuSkin.h"
 #include "../libgui/MessageBox.h"
 #include "../libgui/DropDown.h"
 #include "../libgui/FocusManager.h"
@@ -49,20 +48,13 @@ void Func_LoadSave();
 void Func_SaveGame();
 void Func_LoadState();
 void Func_SaveState();
-void Func_StateCycle();
+void ChooseStateSlot();
 void Func_ReturnFromCurrentRomFrame();
 
-#ifdef RIFT64
-static void CycleGameTiming();
-static void CycleGameSaveType();
-static char timingValue[40];
-static char saveTypeValue[64];
-static char sectionLabel[] = "This game's settings";
-static char timingLabel[] = "Game timing";
-static char saveTypeLabel[] = "Game save type";
+static void ChooseGameTiming();
+static void ChooseGameSaveType();
 static char slotText[64];
-static char* settingsLabels[] = {sectionLabel, timingLabel, saveTypeLabel, slotText};
-static char cheatsLabel[] = "Cheats";
+
 static void ShowCheats()
 {
 	const char* labels[CHEAT_LIMIT];
@@ -96,7 +88,7 @@ static void ShowCheats()
 			items[choices++] = next;
 		}
 		if (first) items[choices++] = "Previous page";
-		selected = menu::DropDown::getInstance().choose(items, choices, selected, 175, 363, 410, 44);
+		selected = menu::DropDown::getInstance().choose(items, choices, selected, "Cheats", 470);
 		if (selected < 0) break;
 		// The picker returns inside a button callback. Clear its last item
 		// before opening it again or it becomes the parent frame's focus.
@@ -110,109 +102,77 @@ static void ShowCheats()
 		}
 	}
 }
-#define NUM_FRAME_BUTTONS 10
-#else
-#define NUM_FRAME_BUTTONS 7
-#endif
-#define FRAME_BUTTONS currentRomFrameButtons
-#define FRAME_STRINGS currentRomFrameStrings
+namespace {
+enum GameAction { Info, Cheats, LoadFile, SaveFile, Slot, LoadState, SaveState, Timing, SaveType, Restart, ActionCount };
+MenuRow game[ActionCount];
 
-static char FRAME_STRINGS[7][25] =
-	{ "Show Game Info",
-	  "Restart Game",
-	  "Load Save File",
-	  "Save Game",
-	  "Load State",
-	  "Save State",
-	  "Slot 0"};
-
-struct ButtonInfo
+void confirmRestart()
 {
-	menu::Button	*button;
-	int				buttonStyle;
-	char*			buttonString;
-	float			x;
-	float			y;
-	float			width;
-	float			height;
-	int				focusUp;
-	int				focusDown;
-	int				focusLeft;
-	int				focusRight;
-	ButtonFunc		clickedFunc;
-	ButtonFunc		returnFunc;
-} FRAME_BUTTONS[NUM_FRAME_BUTTONS] =
-{ //	button	buttonStyle	buttonString		x		y		width	height	Up	Dwn	Lft	Rt	clickFunc			returnFunc
-#ifdef RIFT64
-	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[0],	48,	 88,	252,	44,	5,	1,	-1,	7,	Func_ShowRomInfo,	Func_ReturnFromCurrentRomFrame },
-	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[2],	48,	143,	252,	44,	0,	2,	-1,	7,	Func_LoadSave,		Func_ReturnFromCurrentRomFrame },
-	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[3],	48,	198,	252,	44,	1,	3,	-1,	8,	Func_SaveGame,		Func_ReturnFromCurrentRomFrame },
-	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[4],	48,	253,	160,	44,	2,	4,	-1,	6,	Func_LoadState,		Func_ReturnFromCurrentRomFrame },
-	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[5],	48,	308,	160,	44,	3,	5,	-1,	6,	Func_SaveState,		Func_ReturnFromCurrentRomFrame },
-	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[1],	48,	363,	252,	44,	4,	0,	-1,	8,	Func_ResetROM,		Func_ReturnFromCurrentRomFrame },
-	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[6],	218,	280,	82,	44,	3,	4,	3,	8,	Func_StateCycle,	Func_ReturnFromCurrentRomFrame },
-	{	NULL,	BTN_A_NRM,	timingValue,		324,	164,	268,	44,	9,	8,	1,	-1,	CycleGameTiming,	Func_ReturnFromCurrentRomFrame },
-	{	NULL,	BTN_A_NRM,	saveTypeValue,		324,	273,	268,	44,	7,	9,	6,	-1,	CycleGameSaveType,	Func_ReturnFromCurrentRomFrame },
-	{	NULL,	BTN_A_NRM,	cheatsLabel,		324,	363,	268,	44,	8,	7,	5,	-1,	ShowCheats,	Func_ReturnFromCurrentRomFrame },
-#else
-	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[0],	132.0,	 82.0,	376.0,	 46.0,	 5,	 1,	-1,	-1,	Func_ShowRomInfo,	Func_ReturnFromCurrentRomFrame }, // Show ROM Info
-	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[2],	132.0,	137.0,	376.0,	 46.0,	 0,	 2,	-1,	-1,	Func_LoadSave,		Func_ReturnFromCurrentRomFrame }, // Load Native Save
-	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[3],	132.0,	192.0,	376.0,	 46.0,	 1,	 3,	-1,	-1,	Func_SaveGame,		Func_ReturnFromCurrentRomFrame }, // Save Native Save
-	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[4],	132.0,	247.0,	244.0,	 46.0,	 2,	 4,	-1,	 6,	Func_LoadState,		Func_ReturnFromCurrentRomFrame }, // Load State
-	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[5],	132.0,	302.0,	244.0,	 46.0,	 3,	 5,	-1,	 6,	Func_SaveState,		Func_ReturnFromCurrentRomFrame }, // Save State
-	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[1],	132.0,	357.0,	376.0,	 46.0,	 4,	 0,	-1,	-1,	Func_ResetROM,		Func_ReturnFromCurrentRomFrame }, // Restart Game
-	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[6],	388.0,	274.0,	120.0,	 46.0,	 3,	 4,	 3,	-1,	Func_StateCycle,	Func_ReturnFromCurrentRomFrame }, // Cycle State
-#endif
-};
+	if (menu::MessageBox::getInstance().askMessage("Restart this game?\nUnsaved progress will be lost.", "Restart"))
+		Func_ResetROM();
+}
+
+void linkWideRows(int side)
+{
+	game[Slot].link(game[LoadFile + side].button, game[LoadState + side].button, nullptr, nullptr);
+	game[Timing].link(game[LoadState + side].button, game[SaveType].button, nullptr, nullptr);
+	game[SaveType].link(game[Timing].button, game[Restart].button, nullptr, nullptr);
+	game[Restart].link(game[SaveType].button, game[Info + side].button, nullptr, nullptr);
+}
+}
 
 CurrentRomFrame::CurrentRomFrame()
 {
-	for (int i = 0; i < NUM_FRAME_BUTTONS; i++)
-		FRAME_BUTTONS[i].button = new menu::Button(FRAME_BUTTONS[i].buttonStyle, &FRAME_BUTTONS[i].buttonString, 
-										FRAME_BUTTONS[i].x, FRAME_BUTTONS[i].y, 
-										FRAME_BUTTONS[i].width, FRAME_BUTTONS[i].height);
-
-	for (int i = 0; i < NUM_FRAME_BUTTONS; i++)
+	const ButtonFunc actions[] = { Func_ShowRomInfo, ShowCheats, Func_LoadSave, Func_SaveGame,
+	                               ChooseStateSlot, Func_LoadState, Func_SaveState, ChooseGameTiming,
+	                               ChooseGameSaveType, confirmRestart };
+	const char* labels[] = { "Game Info", "Cheats", "Load Save File", "Save Game", "",
+	                         "Load State", "Save State", "", "", "Restart Game" };
+	const int lines[] = { 0, 0, 1, 1, 2, 3, 3, 4, 5, 6 };
+	for (int i = 0; i < ActionCount; ++i)
 	{
-		if (FRAME_BUTTONS[i].focusUp != -1) FRAME_BUTTONS[i].button->setNextFocus(menu::Focus::DIRECTION_UP, FRAME_BUTTONS[FRAME_BUTTONS[i].focusUp].button);
-		if (FRAME_BUTTONS[i].focusDown != -1) FRAME_BUTTONS[i].button->setNextFocus(menu::Focus::DIRECTION_DOWN, FRAME_BUTTONS[FRAME_BUTTONS[i].focusDown].button);
-		if (FRAME_BUTTONS[i].focusLeft != -1) FRAME_BUTTONS[i].button->setNextFocus(menu::Focus::DIRECTION_LEFT, FRAME_BUTTONS[FRAME_BUTTONS[i].focusLeft].button);
-		if (FRAME_BUTTONS[i].focusRight != -1) FRAME_BUTTONS[i].button->setNextFocus(menu::Focus::DIRECTION_RIGHT, FRAME_BUTTONS[FRAME_BUTTONS[i].focusRight].button);
-		FRAME_BUTTONS[i].button->setActive(true);
-		if (FRAME_BUTTONS[i].clickedFunc) FRAME_BUTTONS[i].button->setClicked(FRAME_BUTTONS[i].clickedFunc);
-		if (FRAME_BUTTONS[i].returnFunc) FRAME_BUTTONS[i].button->setReturn(FRAME_BUTTONS[i].returnFunc);
-		add(FRAME_BUTTONS[i].button);
-		menu::Cursor::getInstance().addComponent(this, FRAME_BUTTONS[i].button, FRAME_BUTTONS[i].x, 
-												FRAME_BUTTONS[i].x+FRAME_BUTTONS[i].width, FRAME_BUTTONS[i].y, 
-												FRAME_BUTTONS[i].y+FRAME_BUTTONS[i].height);
+		const bool right = i == Cheats || i == SaveFile || i == SaveState;
+		const bool wide = i == Slot || i >= Timing;
+		game[i].init(this, right ? 326 : 48, 108 + 45 * lines[i], wide ? 544 : 266, 37,
+		             actions[i], Func_ReturnFromCurrentRomFrame, 0.86f);
+		game[i].set(labels[i]);
 	}
-#ifdef RIFT64
-	const float labelY[] = {99, 142, 251, 342};
-	for (int i = 0; i < 4; ++i)
+	for (int side = 0; side < 2; ++side)
 	{
-		gameSettingsText[i] = new menu::TextBox(&settingsLabels[i], 458, labelY[i],
-		                                         i == 0 ? 1.0f : 0.86f, true);
-		add(gameSettingsText[i]);
+		const int other = 1 - side;
+		game[Info + side].link(game[Restart].button, game[LoadFile + side].button,
+		                       game[Info + other].button, game[Info + other].button);
+		game[LoadFile + side].link(game[Info + side].button, game[Slot].button,
+		                           game[LoadFile + other].button, game[LoadFile + other].button);
+		game[LoadState + side].link(game[Slot].button, game[Timing].button,
+		                            game[LoadState + other].button, game[LoadState + other].button);
 	}
-#endif
-	setDefaultFocus(FRAME_BUTTONS[0].button);
+	linkWideRows(0);
+	setDefaultFocus(game[Info].button);
 	setBackFunc(Func_ReturnFromCurrentRomFrame);
 	setEnabled(true);
-
 }
 
 CurrentRomFrame::~CurrentRomFrame()
 {
-#ifdef RIFT64
-	for (int i = 0; i < 4; ++i)
-		delete gameSettingsText[i];
-#endif
-	for (int i = 0; i < NUM_FRAME_BUTTONS; i++)
-	{
-		menu::Cursor::getInstance().removeComponent(this, FRAME_BUTTONS[i].button);
-		delete FRAME_BUTTONS[i].button;
-	}
+	for (MenuRow& row : game) row.destroy(this);
+}
 
+void CurrentRomFrame::drawChildren(menu::Graphics& gfx)
+{
+	if (!isVisible()) return;
+	// Remember the column across a full-width row, e.g. Save Game to Save State.
+	for (int side = 0; side < 2; ++side)
+	{
+		if (game[Info + side].button->getFocus() || game[LoadFile + side].button->getFocus() ||
+		    game[LoadState + side].button->getFocus())
+			linkWideRows(side);
+	}
+	Frame::drawChildren(gfx);
+	menu::IplFont& font = menu::IplFont::getInstance();
+	const int width = font.getStringWidth(ROM_SETTINGS.goodname, 0.91f);
+	font.drawInit(menu::skin::Ink);
+	font.drawString(320, 87, ROM_SETTINGS.goodname, width > 536 ? 0.91f * 536 / width : 0.91f, true);
 }
 
 extern MenuContext *pMenuContext;
@@ -220,21 +180,12 @@ extern int rom_length;
 
 void Func_ShowRomInfo()
 {
-	char RomInfo[256] = "";
-	char buffer [50];
-	char buffer2 [50];
-	sprintf(buffer,"Rom name: %s\n",ROM_SETTINGS.goodname);
-	strcat(RomInfo,buffer);
-	sprintf(buffer,"Rom size: %d Mb\n",rom_length/1024/1024);
-	strcat(RomInfo,buffer);
-	if(ROM_HEADER.Manufacturer_ID == 'N') sprintf(buffer,"Manufacturer: Nintendo\n");
-	else sprintf(buffer,"Manufacturer: %x\n", ROM_HEADER.Manufacturer_ID);
-	strcat(RomInfo,buffer);
-	countrycodestring(ROM_HEADER.Country_code&0xFF, buffer2);
-	sprintf(buffer,"Country: %s\n",buffer2);
-	strcat(RomInfo,buffer);
-
-	menu::MessageBox::getInstance().setMessage(RomInfo);
+	char country[50];
+	countrycodestring(ROM_HEADER.Country_code & 0xFF, country);
+	char info[256];
+	snprintf(info, sizeof(info), "%.48s\n%s   /   %d MB\nGame ID   %08X-%08X",
+	         ROM_SETTINGS.goodname, country, rom_length / 1024 / 1024, ROM_HEADER.CRC1, ROM_HEADER.CRC2);
+	menu::MessageBox::getInstance().setMessage(info);
 }
 
 extern BOOL hasLoadedROM;
@@ -247,6 +198,9 @@ extern BOOL flashramWritten;
 void CurrentRomFrame::refreshGameSettings()
 {
 	savestates_description(slotText, sizeof(slotText));
+	game[Slot].set(slotText, "Save States");
+	char timingValue[40];
+	char saveTypeValue[64];
 	const Rift64GameProfile effective = rom_resolve_game_settings(rom_profile);
 	if (rom_profile.countPerOp)
 		snprintf(timingValue, sizeof(timingValue), "%u", (unsigned)rom_profile.countPerOp);
@@ -258,6 +212,8 @@ void CurrentRomFrame::refreshGameSettings()
 		snprintf(saveTypeValue, sizeof(saveTypeValue), "%s", type);
 	else
 		snprintf(saveTypeValue, sizeof(saveTypeValue), "Automatic (%s)", type);
+	game[Timing].set(timingValue, "Game Timing");
+	game[SaveType].set(saveTypeValue, "Game Save Type");
 }
 
 static bool SaveGameProfile(Rift64GameProfile next)
@@ -273,18 +229,26 @@ static bool SaveGameProfile(Rift64GameProfile next)
 	return true;
 }
 
-static void CycleGameTiming()
+static void ChooseGameTiming()
 {
 	Rift64GameProfile next = rom_profile;
-	next.countPerOp = (next.countPerOp + 1) % 5;
+	const char* values[] = { "Automatic", "1", "2", "3", "4" };
+	const int choice = menu::DropDown::getInstance().choose(values, 5, next.countPerOp, "Game Timing");
+	if (choice < 0 || choice == next.countPerOp) return;
+	next.countPerOp = choice;
 	if (SaveGameProfile(next))
 		menu::MessageBox::getInstance().fadeMessage("Saved. Restart the game to apply.");
 }
 
-static void CycleGameSaveType()
+static void ChooseGameSaveType()
 {
 	Rift64GameProfile next = rom_profile;
-	next.saveType = (next.saveType + 1) % (RIFT64_SAVE_FLASHRAM + 1);
+	const int count = RIFT64_SAVE_FLASHRAM + 1;
+	const char* types[count];
+	for (int i = 0; i < count; ++i) types[i] = rift64_save_type_name(i);
+	const int choice = menu::DropDown::getInstance().choose(types, count, next.saveType, "Game Save Type");
+	if (choice < 0 || choice == next.saveType) return;
+	next.saveType = choice;
 	const unsigned int previous = rom_resolve_game_settings(rom_profile).saveType;
 	const unsigned int selected = rom_resolve_game_settings(next).saveType;
 	if (!SaveGameProfile(next))
@@ -491,7 +455,7 @@ void Func_SaveGame()
 		}
 		sramWritten = eepromWritten = mempakWritten = flashramWritten = false;
 	}
-	else		menu::MessageBox::getInstance().setMessage("Failed to Save");
+	else		menu::MessageBox::getInstance().setMessage("Could not save the game.");
 }
 
 void Func_LoadState()
@@ -501,7 +465,7 @@ void Func_LoadState()
   }
   else {
     savestates_job = LOADSTATE;
-    menu::MessageBox::getInstance().setMessage("Gameplay will resume from the savestate");
+    menu::MessageBox::getInstance().setMessage("Resume the game to load this state.");
   }
 }
 
@@ -512,18 +476,28 @@ void Func_SaveState()
   }
   else {
     savestates_job = SAVESTATE;
-	  menu::MessageBox::getInstance().setMessage("Gameplay will be saved once resumed");
+	  menu::MessageBox::getInstance().setMessage("Resume the game to save this state.");
   }
 }
 
-static unsigned int which_slot = 0;
-
-void Func_StateCycle()
+void ChooseStateSlot()
 {
-	which_slot = (which_slot+1) %10;
-	savestates_select_slot(which_slot);
-	savestates_description(slotText, sizeof(slotText));
-	FRAME_STRINGS[6][5] = which_slot + '0';
+	static unsigned int selected = 0;
+	char descriptions[10][64];
+	const char* options[10];
+	for (int i = 0; i < 10; ++i)
+	{
+		savestates_select_slot(i);
+		savestates_description(descriptions[i], sizeof(descriptions[i]));
+		options[i] = descriptions[i];
+	}
+	// Queued saves have their own path. Restore the old slot before entering the picker.
+	savestates_select_slot(selected);
+	const int choice = menu::DropDown::getInstance().choose(options, 10, selected, "Save State Slot", 376);
+	if (choice < 0) return;
+	selected = choice;
+	savestates_select_slot(selected);
+	game[Slot].set(options[selected], "Save States");
 }
 
 void Func_ReturnFromCurrentRomFrame()

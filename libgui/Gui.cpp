@@ -30,6 +30,9 @@
 #include <unistd.h>
 #include "../main/wii64config.h"
 #include "../riftwii/rift64_return.h"
+#include "../main/rift64_version.h"
+#include "../menu/ControllerPorts.h"
+#include "../riftwii/report_wii.h"
 
 extern "C" {
 #include "../gc_input/controller.h"
@@ -77,9 +80,10 @@ void Gui::draw()
 {
 //	printf("Gui draw\n");
 	Input::getInstance().refreshInput();
+	report::sampleTiming(Input::getInstance().gcButtonsHeld(0) ^ WPAD_ButtonsHeld(0));
 	Cursor::getInstance().updateCursor();
 	Focus::getInstance().updateFocus();
-	if(padAutoAssign) auto_assign_controllers();
+	ports::refresh();
 	//Update time??
 	//Get graphics framework and pass to Frame draw fns?
 	gfx->drawInit();
@@ -97,7 +101,7 @@ void Gui::draw()
 	                   Focus::getInstance().getCurrentFrame() == &dropDown;
 	if (!loading.getActive()) drawPrompts(screenHasBack || modal);
 	if (dropDown.getActive()) dropDown.drawDropDown(*gfx);
-	if (message.getActive()) message.drawMessageBox(*gfx);
+	if (message.getActive() && !dropDown.getActive() && !loading.getActive()) message.drawMessageBox(*gfx);
 	if (loading.getActive()) loading.drawLoadingBar(*gfx);
 	Cursor::getInstance().drawCursor(*gfx);
 
@@ -153,34 +157,33 @@ void Gui::drawBackground()
 {
 	const int left = screenMode ? -104 : 0;
 	const int width = screenMode ? 848 : 640;
-	GXColor background[] = {{250, 252, 254, 255}, {250, 252, 254, 255},
-	                        {221, 230, 240, 255}, {221, 230, 240, 255}};
+	GXColor background[] = {{242, 248, 255, 255}, {242, 248, 255, 255},
+	                        {217, 229, 244, 255}, {217, 229, 244, 255}};
 	gfx->setTEV(GX_PASSCLR);
 	gfx->enableBlending(false);
 	gfx->setColor(background);
 	gfx->fillRect(left, 0, width, 480);
 
-	// Keep the bands full bleed, but anchor all text to the 640-wide safe area.
-	gfx->setColor((GXColor){239, 244, 249, 255});
+	// Full-width bands, with the controls inside the TV safe area.
+	gfx->setColor(skin::Navy);
 	gfx->fillRect(left, 0, width, 66);
-	gfx->setColor((GXColor){226, 234, 243, 255});
 	gfx->fillRect(left, 430, width, 50);
-	gfx->enableBlending(true);
-	gfx->setColor((GXColor){163, 181, 201, 32});
-	for (int y = 72; y < 430; y += 4)
-		gfx->fillRect(left, y, width, 1);
-	gfx->setColor(skin::BlueTop);
+	gfx->setColor((GXColor){23, 53, 98, 255});
+	gfx->fillTriangle(395, 66, 460, 0, 640, 0);
+	gfx->setColor((GXColor){25, 65, 127, 255});
+	gfx->fillTriangle(450, 66, 640, 0, 640, 66);
+	if (screenMode) gfx->fillRect(640, 0, 104, 66);
+	gfx->setColor(skin::Sky);
 	gfx->fillRect(left, 66, width, 2);
-	gfx->fillRect(left, 430, width, 2);
+	gfx->enableBlending(true);
 
 	IplFont& font = IplFont::getInstance();
-	font.drawInit(skin::Ink);
-	font.drawString(48, 30, screenTitle, 1.15f, false);
-	if (screenHasBack)
-	{
-		font.drawInit(skin::AccentInk);
-		font.drawString(562, 43, "Rift64", 0.7f, true);
-	}
+	font.drawInit(skin::White);
+	font.drawString(48, 39 - font.getStringHeight(screenTitle, 1.14f) / 2, screenTitle, 1.14f, false);
+	font.drawInit(skin::Sky);
+	const char* badge = screenHasBack ? "Rift64" : "Version " RIFT64_VERSION;
+	font.drawString(592 - font.getStringWidth(badge, 0.78f), 39 - font.getStringHeight(badge, 0.78f) / 2,
+	                badge, 0.78f, false);
 }
 
 void Gui::drawPrompts(bool hasBack)
@@ -188,7 +191,7 @@ void Gui::drawPrompts(bool hasBack)
 	char selectLabel[] = "Select";
 	char backLabel[] = "Back";
 	const float scale = 0.76f;
-	const int centerY = 445;
+	const int centerY = 448;
 	const int right = 592;
 	const int badgeSize = 18;
 	const int labelGap = 6;
@@ -207,15 +210,21 @@ void Gui::drawPrompts(bool hasBack)
 	                     badgeSize / 2, skin::BlueTop, skin::BlueBottom);
 	if (hasBack)
 		gfx->fillRoundedRect(backX, centerY - badgeSize / 2, badgeSize, badgeSize,
-		                     badgeSize / 2, skin::MutedInk, skin::Ink);
+		                     badgeSize / 2, skin::MutedInk, skin::MutedInk);
 
 	font.drawInit(skin::White);
 	font.drawString(selectX + badgeSize / 2, centerY, "A", 0.64f, true);
 	if (hasBack)
 		font.drawString(backX + badgeSize / 2, centerY, "B", 0.64f, true);
-	font.drawInit(skin::Ink);
+	font.drawInit(skin::White);
 	const int textY = centerY - font.getStringHeight(selectLabel, scale) / 2;
 	font.drawString(selectRight - selectWidth, textY, selectLabel, scale, false);
+	if (Cursor::getInstance().getCurrentFrame() && !Cursor::getInstance().isPointing())
+	{
+		font.drawInit(skin::Sky);
+		font.drawString(48, textY, "D-pad   Move", scale, false);
+		font.drawInit(skin::White);
+	}
 	if (hasBack)
 		font.drawString(right - backWidth, textY, backLabel, scale, false);
 }

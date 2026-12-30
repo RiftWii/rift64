@@ -31,6 +31,7 @@ Button::Button(int, char** label, float x, float y, float width, float height)
 		: active(false),
 		  selected(false),
 		  buttonText(label),
+		  caption(NULL),
 		  labelMode(LABEL_CENTER),
 		  labelScissor(0),
 		  StartTime(0),
@@ -130,16 +131,34 @@ void Button::drawComponent(Graphics& gfx)
 	const bool focused = active && getFocus();
 	skin::card(gfx, x, y, width, height, focused, selected, active);
 
-	if (buttonText && *buttonText)
+	if (caption)
+	{
+		IplFont& font = IplFont::getInstance();
+		const int pad = width < 300 ? 11 : 16;
+		const int middle = y + height / 2;
+		font.drawInit(focused ? skin::White : (active ? skin::Ink : skin::MutedInk));
+		font.drawString(x + pad, middle - font.getStringHeight(caption, fontSize) / 2, caption, fontSize, false);
+		const char* value = buttonText && *buttonText ? *buttonText : "";
+		const int room = width - 3 * pad - font.getStringWidth(caption, fontSize);
+		const int measured = font.getStringWidth(value, fontSize);
+		if (room > 0 && measured > 0)
+		{
+			const float scale = measured > room ? fontSize * room / measured : fontSize;
+			font.drawInit(focused ? skin::White : (active ? skin::AccentInk : skin::MutedInk));
+			font.drawString(x + width - pad - font.getStringWidth(value, scale),
+			                middle - font.getStringHeight(value, scale) / 2, value, scale, false);
+		}
+	}
+	else if (buttonText && *buttonText)
 	{
 		int strHeight;
 		unsigned long CurrentTime;
 		float scrollWidth, time_sec, scrollOffset;
 		gfx.enableScissor(x + labelScissor, y, width - 2*labelScissor, height);
 		GXColor ink = labelColor;
-		if (selected) ink = skin::White;
+		if (focused) ink = skin::White;
 		else if (!active) ink = skin::MutedInk;
-		else if (focused) ink = skin::AccentInk;
+		else if (selected) ink = skin::AccentInk;
 		IplFont::getInstance().drawInit(ink);
 		switch (labelMode)
 		{

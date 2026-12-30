@@ -35,8 +35,8 @@ public:
 	void drawString(int x, int y, const char *string, float scale, bool centered);
 	int drawStringWrap(int x, int y, char *string, float scale, bool centered, int maxWidth, int lineSpacing);
 	void drawStringAtOrigin(char *string, float scale);
-	int getStringWidth(char *string, float scale);
-	int getStringHeight(char *string, float scale);
+	int getStringWidth(const char *string, float scale);
+	int getStringHeight(const char *string, float scale);
 	static IplFont& getInstance()
 	{
 		static IplFont obj;

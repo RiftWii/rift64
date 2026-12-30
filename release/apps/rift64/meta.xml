@@ -2,11 +2,11 @@
 <app version="1">
   <name>Rift64</name>
   <coder>KakarottoCake</coder>
-  <version>1.3</version>
+  <version>1.4</version>
   <short_description>N64 emulator for RiftWii</short_description>
-  <long_description>Rift64 plays Nintendo 64 games on the Wii. Put your games in sd:/rift64/roms (or usb:/rift64/roms); saves go to sd:/rift64/saves.
+  <long_description>Rift64 plays Nintendo 64 games on the Wii. Put your games in sd:/rift64/roms or usb:/rift64/roms. Saves go in rift64/saves.
 
-RiftWii lists them with its other games and starts them here. Return to RiftWii, on the main menu, goes back to RiftWii.
+Open Settings to change controls and audio or send a Rift64 Problem Report. Choose Return to RiftWii to go back to the loader.
 
 Rift64 is based on not64 by Extrems' Corner.org, itself based on Wii64 by tehpola, sepp256 and emu_kidid, and on Mupen64. It is free software under the GNU GPL (version 3 or later); the source is at github.com/RiftWii/rift64.</long_description>
   <ahb_access/>

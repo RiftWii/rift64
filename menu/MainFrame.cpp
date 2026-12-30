@@ -20,6 +20,7 @@
 
 #include "MenuContext.h"
 #include "MainFrame.h"
+#include "ProblemReport.h"
 #include "SettingsFrame.h"
 #include "../libgui/Button.h"
 #include "../libgui/Gui.h"
@@ -30,6 +31,7 @@
 #include "../libgui/MessageBox.h"
 #include "../main/wii64config.h"
 #include "../main/rift64_profile.h"
+#include "../main/rift64_version.h"
 #include "../riftwii/rift64_return.h"
 #ifdef DEBUGON
 # include <debug.h>
@@ -71,7 +73,7 @@ char FRAME_STRINGS[8][20] =
 	  "Current ROM",
 	  "Settings",
 	  "Credits",
-	  "Quit",
+	  "Exit to Loader",
 	  "Play Game",
 	  "Resume Game",
 	  "Return to RiftWii"};
@@ -101,7 +103,6 @@ struct ButtonInfo
 
 const float buttonX = 304.0f;
 const float firstRowY = 85.0f;
-const float rowSpacing = 48.0f;
 const float buttonWidth = 288.0f;
 const float buttonHeight = 40.0f;
 }
@@ -125,31 +126,35 @@ MainFrame::MainFrame()
 	setEnabled(true);
 }
 
-void MainFrame::refreshMenu()
+void MainFrame::refreshMenu(bool newGame)
 {
-	// Keep the Play/Resume entry at index 5. This order also drives focus and pointer hit boxes.
-	const MainButton order[] = { PLAY_GAME, LOAD_ROM, CURRENT_ROM, SETTINGS, CREDITS, RETURN_TO_RIFTWII, QUIT };
-	const int first = hasLoadedROM ? 0 : 1;
+	const MainButton playing[] = { PLAY_GAME, LOAD_ROM, CURRENT_ROM, SETTINGS, CREDITS, RETURN_TO_RIFTWII, QUIT };
+	const MainButton idle[] = { LOAD_ROM, SETTINGS, CREDITS, RETURN_TO_RIFTWII, QUIT };
+	const MainButton* order = hasLoadedROM ? playing : idle;
+	const int count = hasLoadedROM ? NUM_MAIN_BUTTONS : sizeof(idle) / sizeof(idle[0]);
 	menu::Cursor& cursor = menu::Cursor::getInstance();
-	menu::Button* play = FRAME_BUTTONS[PLAY_GAME].button;
-	play->setVisible(hasLoadedROM);
-	play->setActive(hasLoadedROM);
-	cursor.removeComponent(this, play);
+	for (ButtonInfo& item : FRAME_BUTTONS)
+	{
+		cursor.removeComponent(this, item.button);
+		item.button->setVisible(false);
+		item.button->setActive(false);
+	}
 
-	for (int i = first; i < NUM_MAIN_BUTTONS; ++i)
+	for (int i = 0; i < count; ++i)
 	{
 		menu::Button* button = FRAME_BUTTONS[order[i]].button;
-		const int previous = i == first ? NUM_MAIN_BUTTONS - 1 : i - 1;
-		const int next = i == NUM_MAIN_BUTTONS - 1 ? first : i + 1;
-		const float y = firstRowY + (i - first) * rowSpacing;
-
+		const int previous = (i + count - 1) % count;
+		const int next = (i + 1) % count;
+		const float y = hasLoadedROM ? firstRowY + i * 48 : 110 + i * 56 + (i >= 3 ? 16 : 0);
+		button->setVisible(true);
+		button->setActive(true);
 		button->setPosition(buttonX, y);
 		button->setNextFocus(menu::Focus::DIRECTION_UP, FRAME_BUTTONS[order[previous]].button);
 		button->setNextFocus(menu::Focus::DIRECTION_DOWN, FRAME_BUTTONS[order[next]].button);
-		cursor.removeComponent(this, button);
 		cursor.addComponent(this, button, buttonX, buttonX + buttonWidth, y, y + buttonHeight);
 	}
-	setDefaultFocus(FRAME_BUTTONS[order[first]].button);
+	if (newGame || !getDefaultFocus() || !getDefaultFocus()->isVisible())
+		setDefaultFocus(FRAME_BUTTONS[order[0]].button);
 }
 
 MainFrame::~MainFrame()
@@ -190,7 +195,7 @@ void Func_Credits()
 	// Rift64: short and grouped so it fits one panel; the full list of
 	// sources and licenses is in the file headers and release/CREDITS-images.md.
 	static const char credits[] =
-		"Rift64\n"
+		"Rift64 " RIFT64_VERSION "\n"
 		"by KakarottoCake\n"
 		"\n"
 		"Based on not64 by Extrems' Corner.org\n"
@@ -198,6 +203,7 @@ void Func_Credits()
 		"Mupen64 and Mupen64Plus contributors\n"
 		"Menu art: drmr. Controller photo: Evan-Amos\n"
 		"libogc2, devkitPPC and Team Twiizers\n"
+		"Reports: RiftWii and BearSSL by Thomas Pornin\n"
 		"GameCube adapter: wup-028-bslug by Alex Chadwick\n"
 		"\n"
 		"Build " __DATE__ "";
@@ -208,7 +214,7 @@ extern char shutdown;
 
 void Func_ExitToLoader()
 {
-	if(menu::MessageBox::getInstance().askMessage("Are you sure you want to exit to loader?"))
+	if(menu::MessageBox::getInstance().askMessage("Exit Rift64 and return to the loader?"))
 		shutdown = 2;
 }
 
@@ -275,6 +281,7 @@ void Func_PlayGame()
 	menu::Focus::getInstance().setFreezeAction(false);
 
 	menu::Gui::getInstance().gfx->clearEFB((GXColor){0, 0, 0, 0xFF}, 0x000000);
+	report::log(report::Play, count_per_op);
 	pause_netinit_thread();
 	pauseRemovalThread();
 	resumeAudio();
@@ -298,6 +305,7 @@ void Func_PlayGame()
 	menuActive = 1;
 	pauseInput();
 	pauseAudio();
+	report::log(started ? report::Pause : report::StartFailed, int(Timers.vis * 10));
 
   if(started && autoSave==AUTOSAVE_ENABLE) {
     if(flashramWritten || sramWritten || eepromWritten || mempakWritten) {  //something needs saving
@@ -331,6 +339,7 @@ void Func_PlayGame()
     	result += saveMempak(saveFile_dir);
     	result += saveFlashram(saveFile_dir);
     	saveFile_deinit(saveFile_dir);
+		report::log(result == amountSaves ? report::AutoSaved : report::SaveFailed, result);
     	if (result==amountSaves) {  //saved all of them ok	
     		switch (nativeSaveDevice)
     		{
@@ -366,6 +375,7 @@ void Func_PlayGame()
 		return;
 	}
 	FRAME_BUTTONS[PLAY_GAME].label = FRAME_STRINGS[6];
+	pMenuContext->getFrame(MenuContext::FRAME_MAIN)->setDefaultFocus(FRAME_BUTTONS[PLAY_GAME].button);
 	menu::Cursor::getInstance().clearCursorFocus();
 	menu::Focus::getInstance().clearPrimaryFocus();
 	// Rift64: a game RiftWii started goes back to RiftWii when the player
@@ -373,11 +383,13 @@ void Func_PlayGame()
 #ifdef RIFT64
 	if (ROMCache_take_read_error())
 	{
+		report::log(report::ReadFailed);
 		menu::MessageBox::getInstance().setMessage("Could not read the ROM. Check the SD card or USB drive and reload the game.");
 		return;
 	}
 #endif
 	if (savestates_failed()) {
+		report::log(report::StateFailed);
 		menu::MessageBox::getInstance().setMessage("Could not write the save state. Check the save device.");
 		return;
 	}

@@ -19,6 +19,7 @@
 **/
 
 #include "MenuContext.h"
+#include "ControllerPorts.h"
 #include "../libgui/FocusManager.h"
 #include "../libgui/CursorManager.h"
 
@@ -60,6 +61,7 @@ MenuContext::MenuContext(GXRModeObj *vmode)
 
 	menu::Focus::getInstance().setFocusActive(true);
 	setActiveFrame(FRAME_MAIN);
+	ports::refresh();
 	Func_LoadFromAuto();
 }
 
@@ -97,7 +99,7 @@ void MenuContext::setActiveFrame(int frameIndex)
 	const char* title = "Rift64";
 	switch(frameIndex) {
 	case FRAME_MAIN:
-		mainFrame->refreshMenu();
+		mainFrame->refreshMenu(currentActiveFrame == fileBrowserFrame);
 		currentActiveFrame = mainFrame;
 		break;
 	case FRAME_LOADROM:
@@ -121,7 +123,7 @@ void MenuContext::setActiveFrame(int frameIndex)
 		break;
 	case FRAME_CONFIGUREINPUT:
 		currentActiveFrame = configureInputFrame;
-		title = "Configure Input";
+		title = "Assign Controllers";
 		break;
 	case FRAME_CONFIGUREPAKS:
 		currentActiveFrame = configurePaksFrame;

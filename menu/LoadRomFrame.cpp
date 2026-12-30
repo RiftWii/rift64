@@ -20,6 +20,9 @@
 
 #include "MenuContext.h"
 #include "LoadRomFrame.h"
+#include "MenuRow.h"
+#include "../libgui/IPLFont.h"
+#include "../libgui/MenuSkin.h"
 #include "../libgui/Button.h"
 #include "../libgui/FocusManager.h"
 #include "../libgui/CursorManager.h"
@@ -42,74 +45,41 @@ void Func_LoadFromDVD();
 void Func_LoadFromSMB();
 void Func_ReturnFromLoadRomFrame();
 
-#define NUM_FRAME_BUTTONS 4
-#define FRAME_BUTTONS loadRomFrameButtons
-#define FRAME_STRINGS loadRomFrameStrings
-
-static char FRAME_STRINGS[4][25] =
-	{ "Load from SD",
-	  "Load from USB",
-	  "Load from DVD",
-	  "Load from SMB"};
-
-struct ButtonInfo
-{
-	menu::Button	*button;
-	int				buttonStyle;
-	char*			buttonString;
-	float			x;
-	float			y;
-	float			width;
-	float			height;
-	int				focusUp;
-	int				focusDown;
-	int				focusLeft;
-	int				focusRight;
-	ButtonFunc		clickedFunc;
-	ButtonFunc		returnFunc;
-} FRAME_BUTTONS[NUM_FRAME_BUTTONS] =
-{ //	button	buttonStyle	buttonString		x		y		width	height	Up	Dwn	Lft	Rt	clickFunc			returnFunc
-	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[0],	132.0,	102.0,	376.0,	 53.0,	 3,	 1,	-1,	-1,	Func_LoadFromSD,	Func_ReturnFromLoadRomFrame }, // Load From SD
-	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[1],	132.0,	178.0,	376.0,	 53.0,	 0,	 2,	-1,	-1,	Func_LoadFromFAT,	Func_ReturnFromLoadRomFrame }, // Load From FAT
-	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[2],	132.0,	254.0,	376.0,	 53.0,	 1,	 3,	-1,	-1,	Func_LoadFromDVD,	Func_ReturnFromLoadRomFrame }, // Load From DVD
-	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[3],	132.0,	330.0,	376.0,	 53.0,	 2,	 0,	-1,	-1,	Func_LoadFromSMB,	Func_ReturnFromLoadRomFrame }, // Load From SMB
-};
+namespace {
+MenuRow sources[4];
+const char* const labels[] = { "SD Card", "USB Drive", "DVD", "Network Share" };
+const char* const locations[] = { "/rift64/roms", "/rift64/roms", "Disc drive", "SMB" };
+const ButtonFunc browse[] = { Func_LoadFromSD, Func_LoadFromFAT, Func_LoadFromDVD, Func_LoadFromSMB };
+}
 
 LoadRomFrame::LoadRomFrame()
 {
-	for (int i = 0; i < NUM_FRAME_BUTTONS; i++)
-		FRAME_BUTTONS[i].button = new menu::Button(FRAME_BUTTONS[i].buttonStyle, &FRAME_BUTTONS[i].buttonString, 
-										FRAME_BUTTONS[i].x, FRAME_BUTTONS[i].y, 
-										FRAME_BUTTONS[i].width, FRAME_BUTTONS[i].height);
-
-	for (int i = 0; i < NUM_FRAME_BUTTONS; i++)
+	for (int i = 0; i < 4; ++i)
 	{
-		if (FRAME_BUTTONS[i].focusUp != -1) FRAME_BUTTONS[i].button->setNextFocus(menu::Focus::DIRECTION_UP, FRAME_BUTTONS[FRAME_BUTTONS[i].focusUp].button);
-		if (FRAME_BUTTONS[i].focusDown != -1) FRAME_BUTTONS[i].button->setNextFocus(menu::Focus::DIRECTION_DOWN, FRAME_BUTTONS[FRAME_BUTTONS[i].focusDown].button);
-		if (FRAME_BUTTONS[i].focusLeft != -1) FRAME_BUTTONS[i].button->setNextFocus(menu::Focus::DIRECTION_LEFT, FRAME_BUTTONS[FRAME_BUTTONS[i].focusLeft].button);
-		if (FRAME_BUTTONS[i].focusRight != -1) FRAME_BUTTONS[i].button->setNextFocus(menu::Focus::DIRECTION_RIGHT, FRAME_BUTTONS[FRAME_BUTTONS[i].focusRight].button);
-		FRAME_BUTTONS[i].button->setActive(true);
-		if (FRAME_BUTTONS[i].clickedFunc) FRAME_BUTTONS[i].button->setClicked(FRAME_BUTTONS[i].clickedFunc);
-		if (FRAME_BUTTONS[i].returnFunc) FRAME_BUTTONS[i].button->setReturn(FRAME_BUTTONS[i].returnFunc);
-		add(FRAME_BUTTONS[i].button);
-		menu::Cursor::getInstance().addComponent(this, FRAME_BUTTONS[i].button, FRAME_BUTTONS[i].x, 
-												FRAME_BUTTONS[i].x+FRAME_BUTTONS[i].width, FRAME_BUTTONS[i].y, 
-												FRAME_BUTTONS[i].y+FRAME_BUTTONS[i].height);
+		sources[i].init(this, 76, 134 + 60 * i, 488, 46, browse[i], Func_ReturnFromLoadRomFrame, 0.91f);
+		sources[i].set(locations[i], labels[i]);
 	}
-	setDefaultFocus(FRAME_BUTTONS[0].button);
+	for (int i = 0; i < 4; ++i)
+		sources[i].link(sources[(i + 3) % 4].button, sources[(i + 1) % 4].button, nullptr, nullptr);
+	setDefaultFocus(sources[0].button);
 	setBackFunc(Func_ReturnFromLoadRomFrame);
 	setEnabled(true);
-
 }
 
 LoadRomFrame::~LoadRomFrame()
 {
-	for (int i = 0; i < NUM_FRAME_BUTTONS; i++)
-	{
-		menu::Cursor::getInstance().removeComponent(this, FRAME_BUTTONS[i].button);
-		delete FRAME_BUTTONS[i].button;
-	}
+	for (MenuRow& source : sources) source.destroy(this);
+}
 
+void LoadRomFrame::drawChildren(menu::Graphics& gfx)
+{
+	if (!isVisible()) return;
+	Frame::drawChildren(gfx);
+	menu::IplFont& font = menu::IplFont::getInstance();
+	font.drawInit(menu::skin::Ink);
+	font.drawString(320, 101, "Where are your games?", 0.94f, true);
+	font.drawInit(menu::skin::MutedInk);
+	font.drawString(320, 394, "Select a device to browse its folders.", 0.78f, true);
 }
 
 extern MenuContext *pMenuContext;
@@ -124,7 +94,7 @@ void Func_LoadFromAuto()
 	if (strlen(&romPath[0]) >= sizeof(topLevel_libfat_Auto.name)) return;
 #ifdef HW_RVL
 	if (!strncmp(&romPath[0], "usb", 3) && (romPath[3] == ':' || (isdigit(romPath[3]) && romPath[4] == ':')))
-		strncpy(&romPath[0], "fat", 3);
+		memcpy(romPath, "fat", 3);
 #endif
 	strcpy(topLevel_libfat_Auto.name, &romPath[0]);
 	char *sep = strrchr(topLevel_libfat_Auto.name, '/');

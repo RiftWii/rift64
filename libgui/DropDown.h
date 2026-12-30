@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-// Rift64: a drop-down panel of choices that opens under the button that
-// asked for it, so a setting can be picked directly instead of cycled.
+// A centered grid of choices. Both the pointer and the D-pad use the
+// visible cells. The title remains visible even on a ten-row page.
 
 #ifndef DROPDOWN_H
 #define DROPDOWN_H
@@ -16,11 +16,9 @@ class Button;
 class DropDown : public Frame
 {
 public:
-	// Shows `names` in columns under the rectangle (or above it near the
-	// bottom of the screen) and waits for a pick. Returns the chosen index,
-	// or -1 when the player backs out.
-	int choose(const char* const* names, int count, int selected,
-	           float anchorX, float anchorY, float anchorWidth, float anchorHeight);
+	// Returns the chosen index, or -1 on Back.
+	int choose(const char* const* names, int count, int selected, const char* title,
+	           float singleWidth = 288);
 	bool getActive();
 	void drawDropDown(Graphics& gfx);
 
@@ -39,7 +37,8 @@ public:
 private:
 	DropDown();
 	~DropDown();
-	void layout(int count, float anchorX, float anchorY, float anchorWidth, float anchorHeight);
+	void layout(int count, float singleWidth);
+	const char* heading;
 
 	Button* items[MAX_CHOICES];
 	char* labels[MAX_CHOICES];

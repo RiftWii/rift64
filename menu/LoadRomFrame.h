@@ -29,9 +29,7 @@ class LoadRomFrame : public menu::Frame
 public:
 	LoadRomFrame();
 	~LoadRomFrame();
-
-private:
-	
+	void drawChildren(menu::Graphics& gfx);
 };
 
 #endif

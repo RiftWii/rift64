@@ -21,595 +21,239 @@
 
 #include "MenuContext.h"
 #include "ConfigureButtonsFrame.h"
-#include "../libgui/GuiTypes.h"
-#include "N64ControllerPhoto.h"
-#include "../libgui/IPLFont.h"
-#include "../libgui/Button.h"
-#include "../libgui/TextBox.h"
-#include "../libgui/FocusManager.h"
-#include "../libgui/CursorManager.h"
-#include "../libgui/MessageBox.h"
+#include "ConfigFiles.h"
+#include "ControllerPorts.h"
+#include "MappingGrid.h"
+#include "ProblemReport.h"
+#include "MenuRow.h"
 #include "../libgui/DropDown.h"
-//#include "../main/timers.h"
+#include "../libgui/IPLFont.h"
+#include "../libgui/MenuSkin.h"
+#include "../libgui/MessageBox.h"
 #include "../main/wii64config.h"
 
-extern "C" {
-#include "../gc_input/controller.h"
+extern MenuContext* pMenuContext;
+
+namespace {
+using namespace mapping;
+
+MenuRow rows[Count];
+int player = 0;
+int slot = 0;
+
+struct Binding
+{
+	const char* label;
+	button_t* controller_config_t::* field;
+};
+
+constexpr Binding bindings[] = {
+	{"D-Up", &controller_config_t::DU}, {"C-Up", &controller_config_t::CU},
+	{"D-Left", &controller_config_t::DL}, {"C-Left", &controller_config_t::CL},
+	{"D-Down", &controller_config_t::DD}, {"C-Down", &controller_config_t::CD},
+	{"D-Right", &controller_config_t::DR}, {"C-Right", &controller_config_t::CR},
+	{"L", &controller_config_t::L}, {"R", &controller_config_t::R},
+	{"Z (rear)", &controller_config_t::Z}, {"Start", &controller_config_t::START},
+	{"B", &controller_config_t::B}, {"A", &controller_config_t::A},
+	{"Stick", &controller_config_t::analog}, {"Axes", nullptr},
+	{"Menu combo", &controller_config_t::exit}
+};
+static_assert(sizeof(bindings) / sizeof(bindings[0]) == Count - DUp);
+const char* const axes[] = {"Normal", "Invert Y", "Invert X", "Invert X and Y"};
+const char* const slots[] = {"Slot 1", "Slot 2", "Slot 3", "Slot 4"};
+
+void back()
+{
+	pMenuContext->setActiveFrame(MenuContext::FRAME_SETTINGS, SettingsFrame::SUBMENU_INPUT);
 }
 
-void Func_NextPad();
-void Func_DefaultConfig();
-void Func_ToggleConfigSlot();
-void Func_LoadConfig();
-void Func_SaveConfig();
-
-void Func_ToggleButtonL();
-void Func_ToggleButtonR();
-void Func_ToggleButtonStart();
-void Func_ToggleButtonDup();
-void Func_ToggleButtonDleft();
-void Func_ToggleButtonDright();
-void Func_ToggleButtonDdown();
-void Func_ToggleButtonCup();
-void Func_ToggleButtonCleft();
-void Func_ToggleButtonCright();
-void Func_ToggleButtonCdown();
-void Func_ToggleButtonZ();
-void Func_ToggleButtonB();
-void Func_ToggleButtonA();
-void Func_ToggleAnalogStick();
-void Func_ToggleButtonExit();
-void Func_ToggleInverted();
-
-void Func_ReturnFromConfigureButtonsFrame();
-
-
-#define NUM_FRAME_BUTTONS 22
-#define FRAME_BUTTONS configureButtonsFrameButtons
-#define FRAME_STRINGS configureButtonsFrameStrings
-#define NUM_FRAME_TEXTBOXES 2
-#define FRAME_TEXTBOXES configureButtonsFrameTextBoxes
-#define TITLE_STRING configureButtonsTitleString
-
-static char FRAME_STRINGS[26][20] =
-	{ "Next Pad",
-	  "Load Default",
-	  "Slot 1",
-	  "Load",
-	  "Save",
-	  "Btn L",
-	  "Btn R",
-	  "Btn Z",
-	  "Btn Dup",
-	  "Btn Dleft",
-	  "Btn Dright",
-	  "Btn Ddown",
-	  "Btn Cup",
-	  "Btn Cleft",
-	  "Btn Cright",
-	  "Btn Cdown",
-	  "Btn Start",
-	  "Btn B",
-	  "Btn A",
-	  "Analog Stick",
-	  "X+Y",
-	  "Menu Combo:",
-	  "Normal",
-	  "Inverted Y",
-	  "Inverted X",
-	  "Inverted X&Y"};
-
-static char TITLE_STRING[50] = "Gamecube Pad 1 to N64 Pad 1 Mapping";
-
-struct ButtonInfo
+void editBinding(int cell, controller_t& pad, controller_config_t& config)
 {
-	menu::Button	*button;
-	int				buttonStyle;
-	char*			buttonString;
-	float			x;
-	float			y;
-	float			width;
-	float			height;
-	int				focusUp;
-	int				focusDown;
-	int				focusLeft;
-	int				focusRight;
-	ButtonFunc		clickedFunc;
-	ButtonFunc		returnFunc;
-} FRAME_BUTTONS[NUM_FRAME_BUTTONS] =
-{ //	button	buttonStyle buttonString		x		y		width	height	Up	Dwn	Lft	Rt	clickFunc				returnFunc
-	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[0],	 48.0,	 91.0,	100.0,	 32.0,	21,	 5,	 4,	 1,	Func_NextPad,			Func_ReturnFromConfigureButtonsFrame }, // Next Pad
-	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[1],	160.0,	 91.0,	120.0,	 32.0,	21,	 5,	 0,	 2,	Func_DefaultConfig,		Func_ReturnFromConfigureButtonsFrame }, // Restore Default Config
-	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[2],	292.0,	 91.0,	 92.0,	 32.0,	19,	 7,	 1,	 3,	Func_ToggleConfigSlot,	Func_ReturnFromConfigureButtonsFrame }, // Cycle Through Config Slots
-	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[3],	396.0,	 91.0,	 92.0,	 32.0,	18,	 6,	 2,	 4,	Func_LoadConfig,		Func_ReturnFromConfigureButtonsFrame }, // Load Config
-	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[4],	500.0,	 91.0,	 92.0,	 32.0,	20,	 6,	 3,	 0,	Func_SaveConfig,		Func_ReturnFromConfigureButtonsFrame }, // Save Config
+	const Binding& binding = bindings[cell - DUp];
+	menu::DropDown& picker = menu::DropDown::getInstance();
+	if (cell == Axis)
+	{
+		const int choice = picker.choose(axes, 4, config.inverted, "Stick axes");
+		if (choice >= 0) config.inverted = choice;
+		return;
+	}
 
-	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[5],	 48.0,	143.0,	128.0,	 28.0,	 0,	 8,	 6,	 7,	Func_ToggleButtonL,		Func_ReturnFromConfigureButtonsFrame }, // Toggle Button L
-	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[6],	480.0,	143.0,	112.0,	 28.0,	 3,	12,	 7,	 5,	Func_ToggleButtonR,		Func_ReturnFromConfigureButtonsFrame }, // Toggle Button R
-	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[7],	224.0,	143.0,	 96.0,	 28.0,	 2,	16,	 5,	 6,	Func_ToggleButtonStart,	Func_ReturnFromConfigureButtonsFrame }, // Toggle Start
+	button_t* choices = pad.buttons;
+	int count = pad.num_buttons;
+	if (cell == Stick)
+	{
+		choices = pad.analog_sources;
+		count = pad.num_analog_sources;
+	}
+	else if (cell == MenuCombo)
+	{
+		choices = pad.menu_combos;
+		count = pad.num_menu_combos;
+	}
+	button_t*& current = config.*binding.field;
+	const char* names[menu::DropDown::MAX_CHOICES];
+	if (count > menu::DropDown::MAX_CHOICES) count = menu::DropDown::MAX_CHOICES;
+	// Keep the physical D-pad in the same order as the N64 column.
+	// Translate the selection back to its original configuration index.
+	int order[menu::DropDown::MAX_CHOICES];
+	for (int i = 0; i < count; ++i) order[i] = i;
+	if (count >= 5 && !strcmp(choices[3].name, "D-Right") && !strcmp(choices[4].name, "D-Down"))
+		std::swap(order[3], order[4]);
+	int selected = 0;
+	for (int i = 0; i < count; ++i)
+	{
+		names[i] = choices[order[i]].name;
+		if (current == &choices[order[i]]) selected = i;
+	}
+	char title[48];
+	snprintf(title, sizeof(title), "Choose a control for %s", binding.label);
+	const int choice = picker.choose(names, count, selected, title, 348);
+	if (choice >= 0)
+	{
+		current = &choices[order[choice]];
+		report::log(report::Remapped, player + 1);
+	}
+}
 
-	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[8],	 48.0,	189.0,	128.0,	 28.0,	 5,	 9,	12,	12,	Func_ToggleButtonDup,	Func_ReturnFromConfigureButtonsFrame }, // Toggle Button D-up
-	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[9],	 48.0,	235.0,	128.0,	 28.0,	 8,	11,	14,	10,	Func_ToggleButtonDleft,	Func_ReturnFromConfigureButtonsFrame }, // Toggle Button D-left
-	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[10],	 48.0,	327.0,	128.0,	 28.0,	 8,	11,	 9,	13,	Func_ToggleButtonDright,Func_ReturnFromConfigureButtonsFrame }, // Toggle Button D-right
-	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[11],	 48.0,	281.0,	128.0,	 28.0,	 9,	16,	15,	16,	Func_ToggleButtonDdown,	Func_ReturnFromConfigureButtonsFrame }, // Toggle Button D-down
-
-	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[12],	480.0,	189.0,	112.0,	 28.0,	 6,	13,	 8,	 8,	Func_ToggleButtonCup,	Func_ReturnFromConfigureButtonsFrame }, // Toggle Button C-up
-	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[13],	332.0,	143.0,	100.0,	 28.0,	12,	15,	10,	14,	Func_ToggleButtonCleft,	Func_ReturnFromConfigureButtonsFrame }, // Toggle Button C-left
-	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[14],	480.0,	235.0,	112.0,	 28.0,	12,	15,	13,	 9,	Func_ToggleButtonCright,Func_ReturnFromConfigureButtonsFrame }, // Toggle Button C-right
-	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[15],	480.0,	281.0,	112.0,	 28.0,	13,	17,	17,	11,	Func_ToggleButtonCdown,	Func_ReturnFromConfigureButtonsFrame }, // Toggle Button C-down
-
-	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[16],	278.0,	392.0,	 92.0,	 28.0,	11,	19,	11,	17,	Func_ToggleButtonZ,		Func_ReturnFromConfigureButtonsFrame }, // Toggle Z
-	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[17],	382.0,	392.0,	 86.0,	 28.0,	15,	18,	16,	15,	Func_ToggleButtonB,		Func_ReturnFromConfigureButtonsFrame }, // Toggle Button B
-	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[18],	480.0,	327.0,	112.0,	 28.0,	17,	 3,	19,	20,	Func_ToggleButtonA,		Func_ReturnFromConfigureButtonsFrame }, // Toggle Button A
-	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[19],	160.0,	392.0,	106.0,	 28.0,	16,	 2,	21,	18,	Func_ToggleAnalogStick,	Func_ReturnFromConfigureButtonsFrame }, // Toggle Analog Stick
-	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[20],	480.0,	392.0,	112.0,	 28.0,	17,	 4,	18,	21,	Func_ToggleButtonExit,	Func_ReturnFromConfigureButtonsFrame }, // Toggle Button Exit
-	{	NULL,	BTN_A_NRM,	FRAME_STRINGS[22],	 48.0,	392.0,	100.0,	 28.0,	16,	 0,	20,	19,	Func_ToggleInverted,	Func_ReturnFromConfigureButtonsFrame }, // Toggle Inverted
-};
-
-struct TextBoxInfo
+void selectCell()
 {
-	menu::TextBox	*textBox;
-	char*			textBoxString;
-	float			x;
-	float			y;
-	float			scale;
-	bool			centered;
-} FRAME_TEXTBOXES[NUM_FRAME_TEXTBOXES] =
-{ //	textBox	textBoxString		x		y		scale	centered
-	{	NULL,	TITLE_STRING,		320.0,	 79.0,	 0.73,	true }, // ______ Pad X to N64 Pad Y Mapping
-	{	NULL,	FRAME_STRINGS[21],	536.0,	381.0,	 0.65,	true }, // Menu Combo
-};
+	int cell = 0;
+	while (cell < Count && !rows[cell].button->getFocus()) ++cell;
+	if (cell == Count) return;
+	if (cell == NextPad)
+	{
+		player = (player + 1) % 4;
+		return;
+	}
+
+	// The assignment can change while a picker is open. Only edit the pad
+	// that supplied those choices, never a replacement controller.
+	const virtualControllers_t pad = virtualControllers[player];
+	if (!pad.control || !pad.config) return;
+	menu::MessageBox& box = menu::MessageBox::getInstance();
+	char message[160];
+	switch (cell)
+	{
+	case Defaults:
+		if (box.askMessage("Restore the default buttons for this player?\nYour saved slots will stay the same."))
+			*pad.config = pad.control->config_default;
+		break;
+	case Slot:
+	{
+		const int choice = menu::DropDown::getInstance().choose(slots, 4, slot, "Choose a slot");
+		if (choice >= 0) slot = choice;
+		break;
+	}
+	case Load:
+		*pad.config = pad.control->config_slot[slot];
+		snprintf(message, sizeof(message), "Loaded slot %d.", slot + 1);
+		box.fadeMessage(message);
+		break;
+	case Save:
+	{
+		snprintf(message, sizeof(message), "Save this layout to slot %d on %s?\nThis replaces the layout in that slot.",
+		         slot + 1, config::onUsb() ? "USB" : "SD");
+		if (!box.askMessage(message)) break;
+		controller_config_t& saved = pad.control->config_slot[slot];
+		const controller_config_t previous = saved;
+		saved = *pad.config;
+		if (!config::save(config::onUsb(), pad.control))
+		{
+			saved = previous;
+			box.setMessage("Could not save the layout.\nCheck the drive and available space.");
+			break;
+		}
+		snprintf(message, sizeof(message), "Saved slot %d on %s.\nTo load it at startup, choose it under\nInput > Startup Slot and save settings.",
+		         slot + 1, config::onUsb() ? "USB" : "SD");
+		box.setMessage(message);
+		break;
+	}
+	default:
+		editBinding(cell, *pad.control, *pad.config);
+	}
+}
+
+menu::Button* neighbor(int index)
+{
+	return index < 0 ? nullptr : rows[index].button;
+}
+
+void linkCell(int cell)
+{
+	const Neighbors n = neighbors(cell);
+	rows[cell].link(neighbor(n.up), neighbor(n.down), neighbor(n.left), neighbor(n.right));
+}
+} // namespace
 
 ConfigureButtonsFrame::ConfigureButtonsFrame()
 {
-	for (int i = 0; i < NUM_FRAME_BUTTONS; i++)
-		FRAME_BUTTONS[i].button = new menu::Button(FRAME_BUTTONS[i].buttonStyle, &FRAME_BUTTONS[i].buttonString, 
-										FRAME_BUTTONS[i].x, FRAME_BUTTONS[i].y, 
-										FRAME_BUTTONS[i].width, FRAME_BUTTONS[i].height);
-
-	for (int i = 0; i < NUM_FRAME_BUTTONS; i++)
+	const char* toolbar[] = {"Next Pad", "Defaults", "Slot 1", "Load", "Save"};
+	for (int i = 0; i < DUp; ++i)
 	{
-		if (FRAME_BUTTONS[i].focusUp != -1) FRAME_BUTTONS[i].button->setNextFocus(menu::Focus::DIRECTION_UP, FRAME_BUTTONS[FRAME_BUTTONS[i].focusUp].button);
-		if (FRAME_BUTTONS[i].focusDown != -1) FRAME_BUTTONS[i].button->setNextFocus(menu::Focus::DIRECTION_DOWN, FRAME_BUTTONS[FRAME_BUTTONS[i].focusDown].button);
-		if (FRAME_BUTTONS[i].focusLeft != -1) FRAME_BUTTONS[i].button->setNextFocus(menu::Focus::DIRECTION_LEFT, FRAME_BUTTONS[FRAME_BUTTONS[i].focusLeft].button);
-		if (FRAME_BUTTONS[i].focusRight != -1) FRAME_BUTTONS[i].button->setNextFocus(menu::Focus::DIRECTION_RIGHT, FRAME_BUTTONS[FRAME_BUTTONS[i].focusRight].button);
-		FRAME_BUTTONS[i].button->setActive(true);
-		if (FRAME_BUTTONS[i].clickedFunc) FRAME_BUTTONS[i].button->setClicked(FRAME_BUTTONS[i].clickedFunc);
-		if (FRAME_BUTTONS[i].returnFunc) FRAME_BUTTONS[i].button->setReturn(FRAME_BUTTONS[i].returnFunc);
-		add(FRAME_BUTTONS[i].button);
-		menu::Cursor::getInstance().addComponent(this, FRAME_BUTTONS[i].button, FRAME_BUTTONS[i].x, 
-												FRAME_BUTTONS[i].x+FRAME_BUTTONS[i].width, FRAME_BUTTONS[i].y, 
-												FRAME_BUTTONS[i].y+FRAME_BUTTONS[i].height);
+		rows[i].init(this, 48 + 110 * i, 100, 104, 32, selectCell, back, 0.77f);
+		rows[i].set(toolbar[i]);
 	}
-	for (int i = 0; i < 5; i++)
-		FRAME_BUTTONS[i].button->setFontSize(0.8);
-	for (int i = 5; i < NUM_FRAME_BUTTONS; i++)
-		FRAME_BUTTONS[i].button->setFontSize(0.7);
-
-	for (int i = 0; i < NUM_FRAME_TEXTBOXES; i++)
+	for (int i = DUp; i < Count; ++i)
 	{
-		FRAME_TEXTBOXES[i].textBox = new menu::TextBox(&FRAME_TEXTBOXES[i].textBoxString, 
-										FRAME_TEXTBOXES[i].x, FRAME_TEXTBOXES[i].y, 
-										FRAME_TEXTBOXES[i].scale, FRAME_TEXTBOXES[i].centered);
-		add(FRAME_TEXTBOXES[i].textBox);
+		const int row = (i - DUp) / 2;
+		const int column = (i - DUp) % 2;
+		rows[i].init(this, 48 + column * 276, 140 + row * 31, i == MenuCombo ? 544 : 268,
+		             27, selectCell, back, 0.76f);
 	}
-
-	setDefaultFocus(FRAME_BUTTONS[0].button);
-	setBackFunc(Func_ReturnFromConfigureButtonsFrame);
+	for (int i = 0; i < Count; ++i) linkCell(i);
+	setDefaultFocus(rows[NextPad].button);
+	setBackFunc(back);
 	setEnabled(true);
-	activateSubmenu(SUBMENU_N64_PADNONE);
 }
 
 ConfigureButtonsFrame::~ConfigureButtonsFrame()
 {
-	for (int i = 0; i < NUM_FRAME_TEXTBOXES; i++)
-		delete FRAME_TEXTBOXES[i].textBox;
-	for (int i = 0; i < NUM_FRAME_BUTTONS; i++)
-	{
-		menu::Cursor::getInstance().removeComponent(this, FRAME_BUTTONS[i].button);
-		delete FRAME_BUTTONS[i].button;
-	}
-
+	for (MenuRow& row : rows) row.destroy(this);
 }
-
-static char controllerTypeStrings[10][16] =
-	{ "GameCube",
-	  "Extenmote GC",
-	  "Extenmote N64",
-	  "Extenmote SNES",
-	  "Extenmote NES",
-	  "WiiU Pro",
-	  "Classic",
-	  "Wiimote+Nunchuk",
-	  "Wiimote",
-	  "NULL"};
-
-enum ActivePadType
-{
-	ACTIVEPADTYPE_GAMECUBE=0,
-	ACTIVEPADTYPE_EXTENMOTEGC,
-	ACTIVEPADTYPE_EXTENMOTEN64,
-	ACTIVEPADTYPE_EXTENMOTESNES,
-	ACTIVEPADTYPE_EXTENMOTENES,
-	ACTIVEPADTYPE_WIIUPRO,
-	ACTIVEPADTYPE_CLASSIC,
-	ACTIVEPADTYPE_WIIMOTENUNCHUCK,
-	ACTIVEPADTYPE_WIIMOTE,
-	ACTIVEPADTYPE_NONE,
-};
-
-enum ActivePadAssigned
-{
-	ACTIVEPADASSIGNED_FALSE=0,
-	ACTIVEPADASSIGNED_TRUE,
-};
-
-int activePad=ConfigureButtonsFrame::SUBMENU_N64_PAD0;
-int activePadType=ACTIVEPADTYPE_NONE;
-int activePadAssigned=ACTIVEPADASSIGNED_TRUE;
 
 void ConfigureButtonsFrame::activateSubmenu(int submenu)
 {
-	controller_config_t* currentConfig;
-
-	if (submenu != SUBMENU_N64_PADNONE)
-	{
-		activePad = submenu;
-	}
-
-	//Fill out title text
-	if (virtualControllers[activePad].control == &controller_GC)
-		activePadType = ACTIVEPADTYPE_GAMECUBE;
-#ifdef HW_RVL
-	else if (virtualControllers[activePad].control == &controller_ExtenmoteGC)
-		activePadType = ACTIVEPADTYPE_EXTENMOTEGC;
-	else if (virtualControllers[activePad].control == &controller_ExtenmoteN64)
-		activePadType = ACTIVEPADTYPE_EXTENMOTEN64;
-	else if (virtualControllers[activePad].control == &controller_ExtenmoteSNES)
-		activePadType = ACTIVEPADTYPE_EXTENMOTESNES;
-	else if (virtualControllers[activePad].control == &controller_ExtenmoteNES)
-		activePadType = ACTIVEPADTYPE_EXTENMOTENES;
-	else if (virtualControllers[activePad].control == &controller_WiiUPro)
-		activePadType = ACTIVEPADTYPE_WIIUPRO;
-	else if (virtualControllers[activePad].control == &controller_Classic)
-		activePadType = ACTIVEPADTYPE_CLASSIC;
-	else if (virtualControllers[activePad].control == &controller_WiimoteNunchuk)
-		activePadType = ACTIVEPADTYPE_WIIMOTENUNCHUCK;
-	else if (virtualControllers[activePad].control == &controller_Wiimote)
-		activePadType = ACTIVEPADTYPE_WIIMOTE;
-#endif //HW_RVL
-	else
-		activePadType = ACTIVEPADTYPE_NONE;
-
-	if (activePadType == ACTIVEPADTYPE_NONE)
-	{
-		sprintf(TITLE_STRING, "N64 Pad %d: No Physical Controller Assigned", activePad+1 );
-
-		if (activePadAssigned == ACTIVEPADASSIGNED_TRUE) //Reset to "Next Pad" button
-		{
-			activePadAssigned = ACTIVEPADASSIGNED_FALSE;
-			menu::Focus::getInstance().clearPrimaryFocus();
-		}
-
-		setDefaultFocus(FRAME_BUTTONS[0].button);
-		FRAME_BUTTONS[0].button->setNextFocus(menu::Focus::DIRECTION_UP, NULL);
-		FRAME_BUTTONS[0].button->setNextFocus(menu::Focus::DIRECTION_DOWN, NULL);
-		FRAME_BUTTONS[0].button->setNextFocus(menu::Focus::DIRECTION_LEFT, NULL);
-		FRAME_BUTTONS[0].button->setNextFocus(menu::Focus::DIRECTION_RIGHT, NULL);
-		for (int i = 1; i < NUM_FRAME_BUTTONS; i++)
-			FRAME_BUTTONS[i].button->setActive(false);
-		for (int i = 5; i < 21; i++)
-			strcpy(FRAME_STRINGS[i], "None");
-		FRAME_BUTTONS[21].buttonString = FRAME_STRINGS[22];
-	}
-	else
-	{
-		sprintf(TITLE_STRING, "N64 Pad %d: %s Pad %d Mapping", activePad+1, controllerTypeStrings[activePadType], virtualControllers[activePad].number+1 );
-	
-		currentConfig = virtualControllers[activePad].config;
-
-		if (activePadAssigned == ACTIVEPADASSIGNED_FALSE) //Reset to "Next Pad" button
-		{
-			activePadAssigned = ACTIVEPADASSIGNED_TRUE;
-		}
-
-		FRAME_BUTTONS[0].button->setNextFocus(menu::Focus::DIRECTION_UP, FRAME_BUTTONS[FRAME_BUTTONS[0].focusUp].button);
-		FRAME_BUTTONS[0].button->setNextFocus(menu::Focus::DIRECTION_DOWN, FRAME_BUTTONS[FRAME_BUTTONS[0].focusDown].button);
-		FRAME_BUTTONS[0].button->setNextFocus(menu::Focus::DIRECTION_LEFT, FRAME_BUTTONS[FRAME_BUTTONS[0].focusLeft].button);
-		FRAME_BUTTONS[0].button->setNextFocus(menu::Focus::DIRECTION_RIGHT, FRAME_BUTTONS[FRAME_BUTTONS[0].focusRight].button);
-		for (int i = 1; i < NUM_FRAME_BUTTONS; i++)
-			FRAME_BUTTONS[i].button->setActive(true);
-
-		//Assign text to each button
-		strcpy(FRAME_STRINGS[5], currentConfig->L->name);
-		strcpy(FRAME_STRINGS[6], currentConfig->R->name);
-		strcpy(FRAME_STRINGS[7], currentConfig->START->name);
-		strcpy(FRAME_STRINGS[8], currentConfig->DU->name);
-		strcpy(FRAME_STRINGS[9], currentConfig->DL->name);
-		strcpy(FRAME_STRINGS[10], currentConfig->DR->name);
-		strcpy(FRAME_STRINGS[11], currentConfig->DD->name);
-		strcpy(FRAME_STRINGS[12], currentConfig->CU->name);
-		strcpy(FRAME_STRINGS[13], currentConfig->CL->name);
-		strcpy(FRAME_STRINGS[14], currentConfig->CR->name);
-		strcpy(FRAME_STRINGS[15], currentConfig->CD->name);
-		strcpy(FRAME_STRINGS[16], currentConfig->Z->name);
-		strcpy(FRAME_STRINGS[17], currentConfig->B->name);
-		strcpy(FRAME_STRINGS[18], currentConfig->A->name);
-		strcpy(FRAME_STRINGS[19], currentConfig->analog->name);
-		strcpy(FRAME_STRINGS[20], currentConfig->exit->name);
-		FRAME_BUTTONS[21].buttonString = FRAME_STRINGS[currentConfig->inverted+22];
-	}
+	if (submenu >= 0 && submenu < SUBMENU_N64_PADNONE) player = submenu;
+	setDefaultFocus(rows[NextPad].button);
 }
-
-void ConfigureButtonsFrame::updateFrame(float deltaTime)
-{
-	activateSubmenu(activePad);
-}
-
-namespace {
-
-struct ControllerCallout
-{
-	int button;
-	const char* label;
-	int cardX, cardY;
-	int elbowX, elbowY;
-	int controlX, controlY;
-};
-
-// Coordinates follow the controls on the overhead photo. Z sits behind the center grip.
-const ControllerCallout callouts[] = {
-	{  5, "L",        176, 157, 212, 157, 251, 197 },
-	{  6, "R",        480, 157, 432, 157, 391, 197 },
-	{  7, "Start",    302, 171, 321, 205, 321, 238 },
-	{  8, "D-Up",     176, 203, 240, 203, 263, 224 },
-	{  9, "D-Left",   176, 249, 226, 249, 253, 233 },
-	{ 10, "D-Right",  176, 341, 281, 290, 272, 233 },
-	{ 11, "D-Down",   176, 295, 229, 295, 263, 243 },
-	{ 12, "C-Up",     480, 203, 424, 203, 383, 215 },
-	{ 13, "C-Left",   360, 171, 360, 210, 372, 226 },
-	{ 14, "C-Right",  480, 249, 443, 249, 394, 226 },
-	{ 15, "C-Down",   480, 295, 431, 275, 383, 237 },
-	{ 16, "Z (rear)", 324, 382, 324, 357, 324, 300 },
-	{ 17, "B",        425, 382, 350, 311, 356, 237 },
-	{ 18, "A",        480, 341, 412, 304, 369, 250 },
-	{ 19, "Stick",    213, 382, 294, 306, 321, 275 },
-};
-
-} // namespace
 
 void ConfigureButtonsFrame::drawChildren(menu::Graphics& gfx)
 {
-	if (!isVisible())
-		return;
-
-	drawN64ControllerPhoto(gfx, 224, 174, 192, 188);
-
-	gfx.setTEV(GX_PASSCLR);
-	gfx.setColor(menu::skin::AccentInk);
-	gfx.setLineWidth(2);
-	for (const ControllerCallout& callout : callouts)
-	{
-		gfx.drawLine(callout.cardX, callout.cardY, callout.elbowX, callout.elbowY);
-		gfx.drawLine(callout.elbowX, callout.elbowY, callout.controlX, callout.controlY);
-		gfx.drawPoint(callout.controlX, callout.controlY, 5);
-	}
-
+	if (!isVisible()) return;
+	const virtualControllers_t& pad = virtualControllers[player];
+	const bool assigned = pad.control && pad.config;
+	for (int i = 1; i < Count; ++i) rows[i].show(assigned);
 	menu::IplFont& font = menu::IplFont::getInstance();
 	font.drawInit(menu::skin::Ink);
-	for (const ControllerCallout& callout : callouts)
+	char title[80];
+	if (assigned)
 	{
-		const ButtonInfo& button = FRAME_BUTTONS[callout.button];
-		font.drawString(button.x + button.width / 2, button.y - 11, callout.label, 0.66f, true);
+		linkCell(NextPad);
+		if (rows[Stick].button->getFocus() || rows[Axis].button->getFocus())
+			rows[MenuCombo].button->setNextFocus(menu::Focus::DIRECTION_UP,
+			        rows[Axis].button->getFocus() ? rows[Axis].button : rows[Stick].button);
+		snprintf(title, sizeof(title), "N64 Player %d    >    %s %d", player + 1,
+		         ports::controllerName(pad.control->identifier), pad.number + 1);
+		rows[Slot].set(slots[slot]);
+		for (int i = DUp; i < Count; ++i)
+		{
+			const Binding& binding = bindings[i - DUp];
+			const char* value = i == Axis ? axes[pad.config->inverted] : (pad.config->*binding.field)->name;
+			rows[i].set(value, binding.label);
+		}
 	}
-	font.drawString(98, 381, "Stick Axis", 0.66f, true);
-
+	else
+	{
+		rows[NextPad].link(nullptr, nullptr, nullptr, nullptr);
+		if (menu::Focus::getInstance().getCurrentFrame() == this && !rows[NextPad].button->getFocus())
+		{
+			setDefaultFocus(rows[NextPad].button);
+			menu::Focus::getInstance().clearPrimaryFocus();
+		}
+		snprintf(title, sizeof(title), "Player %d    /    No controller assigned", player + 1);
+		font.drawString(320, 222, "Connect a controller or choose Next Pad.", 0.9f, true);
+		font.drawString(320, 258, "Use Input > Assign Controllers to change players.", 0.76f, true);
+	}
+	font.drawString(320, 84, title, 0.82f, true);
 	Frame::drawChildren(gfx);
-}
-
-extern MenuContext *pMenuContext;
-
-void Func_NextPad()
-{
-	activePad = (activePad+1) %4;
-
-	pMenuContext->getFrame(MenuContext::FRAME_CONFIGUREBUTTONS)->activateSubmenu(activePad);
-}
-
-void Func_DefaultConfig()
-{
-	controller_config_t* currentConfig = virtualControllers[activePad].config;
-	memcpy(currentConfig, &virtualControllers[activePad].control->config_default, sizeof(controller_config_t));
-
-	pMenuContext->getFrame(MenuContext::FRAME_CONFIGUREBUTTONS)->activateSubmenu(activePad);
-}
-
-static unsigned int which_slot = 0;
-
-void Func_ToggleConfigSlot()
-{
-	which_slot = (which_slot+1) %4;
-	FRAME_STRINGS[2][5] = which_slot + '1';
-}
-
-void Func_LoadConfig()
-{
-	controller_config_t* currentConfig = virtualControllers[activePad].config;
-	memcpy(currentConfig, &virtualControllers[activePad].control->config_slot[which_slot], sizeof(controller_config_t));
-
-	pMenuContext->getFrame(MenuContext::FRAME_CONFIGUREBUTTONS)->activateSubmenu(activePad);
-}
-
-void Func_SaveConfig()
-{
-	char buffer [50] = "";
-	controller_config_t* currentConfig = virtualControllers[activePad].config;
-	memcpy(&virtualControllers[activePad].control->config_slot[which_slot], currentConfig, sizeof(controller_config_t));
-
-	//todo: save button configuration to file here
-
-	sprintf(buffer,"Saved current button mapping to slot %d.",which_slot+1);
-	menu::MessageBox::getInstance().fadeMessage(buffer);
-//	menu::MessageBox::getInstance().setMessage(buffer);
-}
-
-// Rift64: choose a mapping from a drop-down under the button instead of
-// cycling one step per press, which made it easy to overshoot.
-static button_t* pickMapping(int frameButton, button_t* choices, int count, button_t* current)
-{
-	const char* names[menu::DropDown::MAX_CHOICES];
-	if (count > menu::DropDown::MAX_CHOICES)
-		count = menu::DropDown::MAX_CHOICES;
-	for (int i = 0; i < count; i++)
-		names[i] = choices[i].name;
-	const ButtonInfo& button = FRAME_BUTTONS[frameButton];
-	const int choice = menu::DropDown::getInstance().choose(names, count, current->index,
-		button.x, button.y, button.width, button.height);
-	return choice >= 0 ? &choices[choice] : current;
-}
-
-void Func_ToggleButtonL()
-{
-	controller_config_t* currentConfig = virtualControllers[activePad].config;
-	controller_t* control = virtualControllers[activePad].control;
-	currentConfig->L = pickMapping(5, control->buttons, control->num_buttons, currentConfig->L);
-	strcpy(FRAME_STRINGS[5], currentConfig->L->name);
-}
-
-void Func_ToggleButtonR()
-{
-	controller_config_t* currentConfig = virtualControllers[activePad].config;
-	controller_t* control = virtualControllers[activePad].control;
-	currentConfig->R = pickMapping(6, control->buttons, control->num_buttons, currentConfig->R);
-	strcpy(FRAME_STRINGS[6], currentConfig->R->name);
-}
-
-void Func_ToggleButtonStart()
-{
-	controller_config_t* currentConfig = virtualControllers[activePad].config;
-	controller_t* control = virtualControllers[activePad].control;
-	currentConfig->START = pickMapping(7, control->buttons, control->num_buttons, currentConfig->START);
-	strcpy(FRAME_STRINGS[7], currentConfig->START->name);
-}
-
-void Func_ToggleButtonDup()
-{
-	controller_config_t* currentConfig = virtualControllers[activePad].config;
-	controller_t* control = virtualControllers[activePad].control;
-	currentConfig->DU = pickMapping(8, control->buttons, control->num_buttons, currentConfig->DU);
-	strcpy(FRAME_STRINGS[8], currentConfig->DU->name);
-}
-
-void Func_ToggleButtonDleft()
-{
-	controller_config_t* currentConfig = virtualControllers[activePad].config;
-	controller_t* control = virtualControllers[activePad].control;
-	currentConfig->DL = pickMapping(9, control->buttons, control->num_buttons, currentConfig->DL);
-	strcpy(FRAME_STRINGS[9], currentConfig->DL->name);
-}
-
-void Func_ToggleButtonDright()
-{
-	controller_config_t* currentConfig = virtualControllers[activePad].config;
-	controller_t* control = virtualControllers[activePad].control;
-	currentConfig->DR = pickMapping(10, control->buttons, control->num_buttons, currentConfig->DR);
-	strcpy(FRAME_STRINGS[10], currentConfig->DR->name);
-}
-
-void Func_ToggleButtonDdown()
-{
-	controller_config_t* currentConfig = virtualControllers[activePad].config;
-	controller_t* control = virtualControllers[activePad].control;
-	currentConfig->DD = pickMapping(11, control->buttons, control->num_buttons, currentConfig->DD);
-	strcpy(FRAME_STRINGS[11], currentConfig->DD->name);
-}
-
-void Func_ToggleButtonCup()
-{
-	controller_config_t* currentConfig = virtualControllers[activePad].config;
-	controller_t* control = virtualControllers[activePad].control;
-	currentConfig->CU = pickMapping(12, control->buttons, control->num_buttons, currentConfig->CU);
-	strcpy(FRAME_STRINGS[12], currentConfig->CU->name);
-}
-
-void Func_ToggleButtonCleft()
-{
-	controller_config_t* currentConfig = virtualControllers[activePad].config;
-	controller_t* control = virtualControllers[activePad].control;
-	currentConfig->CL = pickMapping(13, control->buttons, control->num_buttons, currentConfig->CL);
-	strcpy(FRAME_STRINGS[13], currentConfig->CL->name);
-}
-
-void Func_ToggleButtonCright()
-{
-	controller_config_t* currentConfig = virtualControllers[activePad].config;
-	controller_t* control = virtualControllers[activePad].control;
-	currentConfig->CR = pickMapping(14, control->buttons, control->num_buttons, currentConfig->CR);
-	strcpy(FRAME_STRINGS[14], currentConfig->CR->name);
-}
-
-void Func_ToggleButtonCdown()
-{
-	controller_config_t* currentConfig = virtualControllers[activePad].config;
-	controller_t* control = virtualControllers[activePad].control;
-	currentConfig->CD = pickMapping(15, control->buttons, control->num_buttons, currentConfig->CD);
-	strcpy(FRAME_STRINGS[15], currentConfig->CD->name);
-}
-
-void Func_ToggleButtonZ()
-{
-	controller_config_t* currentConfig = virtualControllers[activePad].config;
-	controller_t* control = virtualControllers[activePad].control;
-	currentConfig->Z = pickMapping(16, control->buttons, control->num_buttons, currentConfig->Z);
-	strcpy(FRAME_STRINGS[16], currentConfig->Z->name);
-}
-
-void Func_ToggleButtonB()
-{
-	controller_config_t* currentConfig = virtualControllers[activePad].config;
-	controller_t* control = virtualControllers[activePad].control;
-	currentConfig->B = pickMapping(17, control->buttons, control->num_buttons, currentConfig->B);
-	strcpy(FRAME_STRINGS[17], currentConfig->B->name);
-}
-
-void Func_ToggleButtonA()
-{
-	controller_config_t* currentConfig = virtualControllers[activePad].config;
-	controller_t* control = virtualControllers[activePad].control;
-	currentConfig->A = pickMapping(18, control->buttons, control->num_buttons, currentConfig->A);
-	strcpy(FRAME_STRINGS[18], currentConfig->A->name);
-}
-
-void Func_ToggleAnalogStick()
-{
-	controller_config_t* currentConfig = virtualControllers[activePad].config;
-	controller_t* control = virtualControllers[activePad].control;
-	currentConfig->analog = pickMapping(19, control->analog_sources, control->num_analog_sources, currentConfig->analog);
-	strcpy(FRAME_STRINGS[19], currentConfig->analog->name);
-}
-
-void Func_ToggleButtonExit()
-{
-	controller_config_t* currentConfig = virtualControllers[activePad].config;
-	controller_t* control = virtualControllers[activePad].control;
-	currentConfig->exit = pickMapping(20, control->menu_combos, control->num_menu_combos, currentConfig->exit);
-	strcpy(FRAME_STRINGS[20], currentConfig->exit->name);
-}
-
-void Func_ToggleInverted()
-{
-	controller_config_t* currentConfig = virtualControllers[activePad].config;
-	const char* names[4] = { FRAME_STRINGS[22], FRAME_STRINGS[23], FRAME_STRINGS[24], FRAME_STRINGS[25] };
-	const ButtonInfo& button = FRAME_BUTTONS[21];
-	const int choice = menu::DropDown::getInstance().choose(names, 4, currentConfig->inverted,
-		button.x, button.y, button.width, button.height);
-	if (choice >= 0)
-		currentConfig->inverted = choice;
-	FRAME_BUTTONS[21].buttonString = FRAME_STRINGS[currentConfig->inverted+22];
-}
-
-void Func_ReturnFromConfigureButtonsFrame()
-{
-	menu::Gui::getInstance().menuLogo->setVisible(true);
-	pMenuContext->setActiveFrame(MenuContext::FRAME_SETTINGS,SettingsFrame::SUBMENU_INPUT);
 }

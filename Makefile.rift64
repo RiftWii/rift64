@@ -7,7 +7,7 @@ CC		=powerpc-eabi-gcc
 CXX		=powerpc-eabi-g++
 AS		=powerpc-eabi-as
 
-CFLAGS  = -I$(LIBOGC2)/include -I$(PORTLIBS_PPC)/include -DGEKKO -mcpu=750 -meabi -mhard-float -pipe -Ofast -Wall -Wno-multichar -mrvl -fgnu89-inline -flto=jobserver \
+CFLAGS  = -Ivendor-bearssl/inc -I$(LIBOGC2)/include -I$(PORTLIBS_PPC)/include -DGEKKO -mcpu=750 -meabi -mhard-float -pipe -Ofast -Wall -Wno-multichar -mrvl -flto=jobserver \
 	  -DWII -DRELEASE -DMENU_V2 -DGLN64_GX -DUSE_EXPANSION \
 	  -DPPC_DYNAREC -DUSE_RECOMP_CACHE -DFASTMEM -DNDEBUG
 
@@ -17,10 +17,10 @@ CXXFLAGS=$(CFLAGS)
 # not64's C predates C23 (int f() means any arguments): the old standard
 # for C, and its pointer casts kept as warnings, as older GCCs had them.
 CFLAGS += -Wno-error=incompatible-pointer-types -Wno-error=int-conversion
-CONLYFLAGS = -std=gnu11 $(RIFT64_INCLUDE)
+CONLYFLAGS = -fgnu89-inline -std=gnu11 $(RIFT64_INCLUDE)
 # libogc-rice's extras that libogc2 lacks (rift64_compat.h), for C and C++.
 # Explicit GX recipes also need the same MEM2 layout as the CPU.
-CFLAGS += -DRIFT64
+CFLAGS += -DRIFT64 $(if $(filter %.o,$@),-MMD -MP)
 RIFT64_INCLUDE =
 ifdef RIFT64_TEST_RETURN
 RIFT64_INCLUDE += -DRIFT64_TEST_RETURN
@@ -49,6 +49,11 @@ endif
 PROFILE_STAMP = main/.rift64-profile-$(PROFILE_MODE)-$(or $(RIFT64_TEST_ROM_DELAY_US),0).o
 
 OBJ		=main/rom_gc.o \
+		menu/ProblemReport.o \
+		riftwii/report_http.o \
+		riftwii/report_wii.o \
+		riftwii/qrcode.o \
+		riftwii/tlsroots.o \
 		riftwii/rift64_return.o \
 		riftwii/gcadapter.o \
 		riftwii/gcad/rtgcad.o \
@@ -335,12 +340,21 @@ $(PROFILE_STAMP):
 	rm -f main/.rift64-profile-*.o
 	touch $@
 
-main/timers.o main/ROM-Cache-MEM2.o gc_memory/dma.o menu/MainFrame.o \
+menu/ProblemReport.o main/timers.o main/ROM-Cache-MEM2.o gc_memory/dma.o menu/MainFrame.o \
 r4300/r4300.o r4300/ppc/Wrappers.o r4300/ppc/Recompile.o r4300/Recomp-Cache-Heap.o \
 rsp_hle/hle.o glN64_GX/OpenGL.o glN64_GX/VI.o main/rift64_hle.o r4300/interupt.o: $(PROFILE_STAMP)
 
-rift64.elf:	$(OBJ) $(OBJ_INPUT) $(OBJ_GLN64_GX) $(OBJ_AUDIO) $(OBJ_RSPHLE) $(OBJ_PPC) $(PROFILE_OBJ)
-		$(LD) $^ $(RIFT64_EXTRA_OBJ) $(LDFLAGS) $(LIB) -o $@
+# The same release of BearSSL and trust anchors as RiftWii. Link only
+# the objects used by the report uploader.
+OBJECTS := $(OBJ) $(OBJ_INPUT) $(OBJ_GLN64_GX) $(OBJ_AUDIO) $(OBJ_RSPHLE) $(OBJ_PPC) $(PROFILE_OBJ)
+-include $(OBJECTS:.o=.d)
+
+BEARSSL := build-bearssl/libbearssl.a
+$(BEARSSL): Makefile.bearssl $(wildcard vendor-bearssl/src/*.c vendor-bearssl/src/*/*.c vendor-bearssl/src/*.h vendor-bearssl/inc/*.h)
+	$(MAKE) -f Makefile.bearssl
+
+rift64.elf:	$(OBJECTS) $(BEARSSL)
+		+$(LD) $^ $(RIFT64_EXTRA_OBJ) $(LDFLAGS) $(LIB) -o $@
 		elf2dol rift64.elf rift64.dol
 
 install:
@@ -355,5 +369,8 @@ install:
 menu/ControllerTextures.o: menu/ControllerTextures.s $(wildcard menu/resources/cntrl*.tx)
 	$(CC) -x assembler-with-cpp $(CFLAGS) -c -o $@ $<
 
+.PHONY: all clean
 clean:
-	find . -name '*.o' -print0 | xargs -0r rm -f
+	rm -f $(OBJECTS) $(OBJECTS:.o=.d) main/rift64_profile.o main/rift64_profile.d main/.rift64-profile-*.o
+	rm -f rift64.elf rift64.elf.map rift64.dol
+	$(MAKE) -f Makefile.bearssl clean

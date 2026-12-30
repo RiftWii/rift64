@@ -23,6 +23,7 @@
 
 #include "../libgui/Frame.h"
 #include "MenuTypes.h"
+#include "PageButtons.h"
 
 class SettingsFrame : public menu::Frame
 {
@@ -42,9 +43,7 @@ public:
 	};
 
 private:
-	int activeSubmenu;
-	u16 previousButtonsGC[4];
-	u32 previousButtonsWii[4];
+	PageButtons pageButtons;
 
 };
 

@@ -29,6 +29,7 @@ class Cursor
 {
 public:
 	void updateCursor();
+	bool isPointing() const { return activeChan >= 0; }
 	void drawCursor(Graphics& gfx);
 	void setCursorFocus(Component* component);
 	void addComponent(Frame* frame, Component* component, float x1, float x2, float y1, float y2);
@@ -62,6 +63,8 @@ private:
 	Component *foundComponent, *hoverOverComponent;
 	bool pressed, frameSwitch, clearInput, freezeAction;
 	int buttonsPressed, previousButtonsPressed[4], activeChan;
+	bool pointerPaused[4] = {};
+	float pausedX[4] = {}, pausedY[4] = {};
 };
 
 } //namespace menu 

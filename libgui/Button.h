@@ -48,6 +48,8 @@ public:
 	void doClicked();
 	void setText(char** strPtr);
 	void setFontSize(float size);
+	// A caption turns the button into a name/value row.
+	void setCaption(const char* text) { caption = text; }
 	void setLabelMode(int mode);
 	void setLabelScissor(int scissor);
 	void updateTime(float deltaTime);
@@ -72,6 +74,7 @@ public:
 private:
 	bool active, selected;
 	char** buttonText;
+	const char* caption;
 	int labelMode, labelScissor;
 	unsigned long StartTime;
 	float x, y, width, height, fontSize;

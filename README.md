@@ -17,15 +17,14 @@ games in, and it also runs on its own from the Homebrew Channel.
 
 ## Play a game
 
-1. Choose **Load ROM**, then **Load from SD** (or **Load from USB** for a
-   USB drive), and pick your game.
-2. Choose **Play Game**.
+1. Choose **Load ROM**, then **SD Card** or **USB Drive**, and pick your game.
+2. Choose **Play Game**. After you pause, choose **Resume Game** to continue.
 3. To get back to the menu, press the menu combo:
 
    | Controller | Menu combo |
    | --- | --- |
    | GameCube controller | X + Y |
-   | Classic Controller | Home, or Home or 1 + 2 on its Wii Remote |
+   | Classic Controller | Home on the controller, or Home or 1 + 2 on its Wii Remote |
    | Wii Remote and Nunchuk | 1 + 2 |
 
 USB GameCube adapters work on Wii and Wii U, including the Wii U's front ports. Their pads act as GameCube controllers (X + Y for the menu).
@@ -37,8 +36,8 @@ progress, you can save first. If you decline or the save fails, choose
 **Cancel** at the second question to keep playing. **OK** opens the other
 game and loses progress since your last save.
 
-From RiftWii, just pick an N64 game: it opens in Rift64 and goes back to
-RiftWii when you quit. **Return to RiftWii** on the main menu does the same.
+Pick an N64 game in RiftWii to open it in Rift64. Quitting returns you to
+RiftWii. **Return to RiftWii** on the main menu does the same.
 
 <p align="center">
   <img src="docs/screenshots/games.png" width="400" alt="Choosing a game">
@@ -58,8 +57,8 @@ can load from its `.bak` after an interrupted write. Leave space for a
 second copy. For games with a 4 Kbit EEPROM, you can import a 512-byte
 `.eep` file. The next save uses the usual 2,048 bytes.
 
-For a snapshot, choose **Current ROM**, press **Slot** to cycle through
-slots 0 to 9 and check the date from the Wii clock. Choose **Save State**
+For a snapshot, open **Current ROM > Save States**. Pick a slot from
+0 to 9 and check the date from the Wii clock. Choose **Save State**
 or **Load State**, then resume play to finish. Changing the slot after
 choosing the action leaves that action on the original slot. Check the
 menu again for a write error before turning off the console.
@@ -103,10 +102,19 @@ by one write to repeat it. Halfwords need even addresses. Button codes
 
 ## Change your buttons
 
-Go to **Settings > Input > Configure Buttons**. Press any N64 button on the
-screen and pick what it should be from the list. **Next Pad** switches
-controllers. Press **Save** to keep the layout in a slot, then **Save
-Configuration** on the Input tab so it's still there next time.
+Open **Settings > Input > Configure Buttons**. The D-pad and C buttons
+each have their own column. Press Down from **D-Down** to reach **D-Right**.
+Press A to choose a new control or B to leave the current one alone.
+**Next Pad** switches players. **Defaults** restores the current player's
+buttons without changing the saved slots.
+
+1. Pick a slot and choose **Save** to write the layout to SD or USB.
+2. To use it every time, pick the same slot under **Input > Startup Slot**.
+3. Choose **General > Save Settings** and select the device you start from.
+
+**Assign Controllers** lets you choose who plays on each port. Choose a
+Memory Pak or Rumble Pak for each player under **Controller Paks**.
+**Save All Layouts** copies all controller slots to the device you choose.
 
 <p align="center">
   <img src="docs/screenshots/buttons.png" width="400" alt="The button mapping screen">
@@ -115,8 +123,11 @@ Configuration** on the Input tab so it's still there next time.
 
 ## Settings worth knowing
 
-- **General > CPU Emulator:** keep it on **Recompiler** (fast). Use
-  **Interpreter** only if a game won't start.
+Press Left or Right on the tabs to change pages. Press Down to browse a
+page and A to see the available choices.
+
+- Leave **General > CPU Emulator** on **Recompiler** for speed. Try
+  **Interpreter** if a game won't start.
 - **General > Game Timing** controls how quickly the N64 clock advances per
   instruction. Leave **Current ROM > Game timing** on **Automatic** to use
   the game's recommended setting.
@@ -125,17 +136,40 @@ Configuration** on the Input tab so it's still there next time.
   lets games reuse a rendered picture in another scene.
 - **Audio > Speed Limit** can follow the video clock or wait only when a
   frame was drawn.
+- Turn **Audio > Match Game Pitch** off to keep the pitch steady when
+  emulation speed changes. If the game runs slowly, sound can still cut out.
 - **Saves** lets you turn automatic loading and saving on or off and choose
-  the default save type. **Copy Saves** and **Delete Saves** are unavailable.
+  the default save type.
   To back up your progress, quit Rift64 and copy the `rift64/saves` folder.
 
 <p align="center"><img src="docs/screenshots/settings.png" width="400" alt="The Settings screen"></p>
+
+## Send a problem report
+
+After a problem, return to the menu and choose **Settings > General >
+Send a Problem Report**. Pressing Up from the General tab takes you there.
+Read the prompt and choose **Send** to upload. **Cancel** is selected first.
+You can also report a problem after restarting Rift64.
+
+Rift64 keeps a short record of recent events in `rift64/session.bin`.
+The report includes the current and previous sessions, game title and IDs,
+console details, settings, controls and any speed sample. It leaves out
+game files, saves, file paths and network settings.
+
+Rift64 tries dpaste.com first, then mclo.gs or paste.c-net.org if needed.
+**Anyone with the link can read the report.** Scan the QR code or copy
+the link and share it with the person helping you. Sending a report also
+tries to save `rift64/report.txt` on your device. If you are offline, you
+can share that file instead. Keep `seed.bin` private.
+
+<p align="center"><img src="docs/screenshots/problem-report.png" width="540" alt="The confirmation before a Rift64 Problem Report is sent"></p>
 
 ## Help us test speed
 
 **Rift64-Wii-Profile.zip** (on the same release) is a test build that writes
 a speed report to `rift64/profile.txt`. Play for 15 seconds or more, go back
-to the menu, and send us the file with the game's name.
+to the menu, and send a problem report or share that file with the game's
+name. The next play session replaces the speed sample.
 
 ## Build it yourself
 
@@ -143,9 +177,12 @@ You need devkitPro's devkitPPC and libogc2 with its libfat.
 
 ```sh
 make -f Makefile.rift64 -j8                    # rift64.dol
-make -f Makefile.rift64 clean                  # after you change a header
 make -f Makefile.rift64 -j8 RIFT64_PROFILE=1   # the speed-test build
 ```
+
+To prepare both downloads, keep a copy of each build's `rift64.dol` and
+run `python tools/package_release.py player.dol profile.dol --out dist`.
+The script checks the builds and packages only the files needed by players.
 
 ## License and credits
 
@@ -157,6 +194,9 @@ later version" ([LICENCE.TXT](LICENCE.TXT)); each file's header says which
 applies. The old Wii64 readme is in [README](README).
 
 The GameCube adapter driver comes from RiftWii and is based on [wup-028-bslug](https://github.com/Chadderz121/wup-028-bslug) by Alex Chadwick (MIT).
+
+Problem reports use RiftWii's QR code generator and certificate list, and
+BearSSL for HTTPS. See [credits](CREDITS.md) and [third-party notices](NOTICE.md).
 
 Rift64's logo, icons and menu "R" are its own, drawn by
 `tools/make_branding.py` and `tools/make_logo_model.py`; they're in

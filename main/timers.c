@@ -9,6 +9,7 @@
 #include "rom.h"
 #include "timers.h"
 #include "rift64_profile.h"
+#include "../gc_audio/playback_rate.h"
 #ifdef RIFT64
 #include "ROM-Cache.h"
 #include "wii64config.h"
@@ -254,16 +255,19 @@ void real_time_clock_stop(void)
 }
 #endif
 
-static void sample_rate(u64 now, u64* start, unsigned int* count, float* rate)
+static int sample_rate(u64 now, u64* start, unsigned int* count, float* rate)
 {
+	int sampled = 0;
 	if (!*start) {
 		*start = now;
 	} else if (now - *start >= millisecs_to_ticks(500)) {
+		sampled = 1;
 		*rate = (float)*count * secs_to_ticks(1) / (now - *start);
 		*start = now;
 		*count = 0;
 	}
 	++*count;
+	return sampled;
 }
 
 void new_frame(void)
@@ -346,7 +350,8 @@ void new_vi(void)
 
 	lastLimitMode = mode;
 	Timers.frameDrawn = 0;
-	sample_rate(now, &viSampleStart, &viCount, &Timers.vis);
+	if (sample_rate(now, &viSampleStart, &viCount, &Timers.vis))
+		rift64_audio_speed(Timers.vis, VILimit);
 	end_section(IDLE_SECTION);
 #ifdef RIFT64_PROFILE
     rift64_stutter_vi(ready, viDeadline, beforeSleep, gettime());

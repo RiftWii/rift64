@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "rift64_profile.h"
+#include "../gc_audio/playback_rate.h"
 
 #ifdef RIFT64_PROFILE
 #include <inttypes.h>
@@ -147,7 +148,8 @@ void rift64_stutter_frame(void)
 extern heap_cntrl* GXtexCache;
 static heap_cntrl *codeHeapProfile, *notesHeapProfile;
 static unsigned codeCapacity, resident;
-static uint64_t loadTicks;
+static uint64_t loadTicks, lastElapsed;
+static unsigned lastArena;
 static struct {
 	unsigned peak[4], evicted, repeats, waits, tlb, history[600], entries, overflow;
 	uint64_t bytes, repeatedTicks, totalWait, longestWait;
@@ -212,6 +214,7 @@ void rift64_profile_dma(uint64_t start)
 
 void rift64_profile_rom(uint64_t ticks, unsigned pages)
 {
+	lastElapsed = 0;
 	loadTicks = ticks;
 	resident = pages;
 }
@@ -259,18 +262,12 @@ void rift64_profile_count(enum Rift64ProfileCounter counter)
 		++sample.counters[counter];
 }
 
-static bool write_sample(uint64_t elapsed)
+static void print_sample(FILE* report, uint64_t elapsed)
 {
-	char path[64];
-	snprintf(path, sizeof(path), "%s/profile.txt", rift64_profile_root());
-	FILE* report = fopen(path, "w");
-	if (!report)
-		return false;
-
-	sample_memory();
+	rift64_audio_report(report);
 	fprintf(report, "Peak bytes sampled (textures, notes, code, MEM1 heap): %u %u %u %u\n",
 	        usage.peak[0], usage.peak[1], usage.peak[2], usage.peak[3]);
-	fprintf(report, "Code capacity, arena remaining: %u %u\n", codeCapacity, (unsigned)SYS_GetArena1Size());
+	fprintf(report, "Code capacity, arena remaining: %u %u\n", codeCapacity, lastArena);
 	fprintf(report, "Evicted functions, bytes: %u %" PRIu64 "\n", usage.evicted, usage.bytes);
 	fprintf(report, "Repeat PCs, us, untracked: %u %" PRIu64 " %u\n", usage.repeats,
 	        (uint64_t)ticks_to_microsecs(usage.repeatedTicks), usage.overflow);
@@ -320,6 +317,25 @@ static bool write_sample(uint64_t elapsed)
 		}
 		fputs(")\n", report);
 	}
+}
+
+// Reuse the completed counters, never arbitrary file contents from the card.
+void rift64_profile_print(FILE* report)
+{
+	if (lastElapsed) print_sample(report, lastElapsed);
+}
+
+static bool write_sample(uint64_t elapsed)
+{
+	sample_memory();
+	lastArena = SYS_GetArena1Size();
+	char path[64];
+	snprintf(path, sizeof(path), "%s/profile.txt", rift64_profile_root());
+	FILE* report = fopen(path, "w");
+	if (!report)
+		return false;
+
+	print_sample(report, elapsed);
 	// libfat keeps written sectors in its own cache until a flush. Without
 	// one, turning the console off (or stopping Dolphin) cut the report short.
 	fflush(report);
@@ -333,7 +349,8 @@ void rift64_profile_finish(void)
 	if (!sample.active)
 		return;
 	sample.active = 0;
-	write_sample(gettime() - sample.start);
+	lastElapsed = gettime() - sample.start;
+	write_sample(lastElapsed);
 }
 
 static void record_pace(uint64_t now)

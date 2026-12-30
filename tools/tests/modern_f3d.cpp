@@ -10,6 +10,7 @@
 #include "../../glN64_GX/ModernF3D.h"
 
 gSPInfo gSP;
+u32 gSPCullBoundsGeneration;
 gDPInfo gDP;
 RSPInfo RSP;
 GBIInfo GBI;
@@ -80,6 +81,14 @@ void gSPNumLights(s32 count) { gSP.numLights = count; }
 void gSPFlushTriangles() {}
 void OGL_ClearDepthBuffer() {}
 void gSPProcessVertex(u32 vertex) { ModernF3D_ProcessVertex(gSP.vertices[vertex]); }
+// The dispatch test has no GPU queue. Complete deferred lighting in
+// the same call, before Run checks the resulting vertex colours.
+u8 gSPModernShadingSlot(u8, bool) { return 0; }
+void gSPProcessModernVertexDeferred(u32 vertex, u8 slot)
+{
+	assert(slot == 0);
+	gSPProcessVertex(vertex);
+}
 void gSPTriangle(s32 a, s32 b, s32 c) { triangles.push_back((a << 16) | (b << 8) | c); }
 void gSPLightColor(u32 index, u32 color)
 {

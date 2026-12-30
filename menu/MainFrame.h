@@ -30,7 +30,7 @@ class MainFrame : public menu::Frame
 public:
 	MainFrame();
 	~MainFrame();
-	void refreshMenu();
+	void refreshMenu(bool newGame);
 
 private:
 	menu::InputStatusBar *inputStatusBar;

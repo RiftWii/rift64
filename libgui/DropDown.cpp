@@ -7,19 +7,18 @@
 #include "FocusManager.h"
 #include "GraphicsGX.h"
 #include "MenuSkin.h"
+#include "IPLFont.h"
 
 namespace menu {
 
 namespace {
 
 // Item size and spacing in menu pixels (the 640x480 view).
-const float ITEM_WIDTH = 100.0f;
-const float ITEM_HEIGHT = 24.0f;
-const float ITEM_GAP = 4.0f;
-const float PADDING = 8.0f;
-// Keep the panel inside a TV's overscan margin.
-const float SAFE_LEFT = 32.0f, SAFE_RIGHT = 608.0f;
-const float SAFE_TOP = 24.0f, SAFE_BOTTOM = 456.0f;
+const float ITEM_WIDTH = 126;
+const float ITEM_HEIGHT = 27;
+const float ITEM_GAP = 4;
+const float PADDING = 10;
+const float HEADING = 34;
 
 void Func_DropDownPick()
 {
@@ -45,7 +44,7 @@ DropDown::DropDown()
 	{
 		labels[i] = 0;
 		items[i] = new Button(BTN_A_NRM, &labels[i], 0, 0, ITEM_WIDTH, ITEM_HEIGHT);
-		items[i]->setFontSize(0.7f);
+		items[i]->setFontSize(0.76f);
 		items[i]->setClicked(Func_DropDownPick);
 		items[i]->setReturn(Func_DropDownClose);
 		items[i]->setVisible(false);
@@ -66,23 +65,15 @@ DropDown::~DropDown()
 	}
 }
 
-void DropDown::layout(int count, float anchorX, float anchorY, float anchorWidth, float anchorHeight)
+void DropDown::layout(int count, float singleWidth)
 {
-	const float itemWidth = count <= COLUMN_ROWS && anchorWidth > 250 ? anchorWidth : ITEM_WIDTH;
 	const int rows = count < COLUMN_ROWS ? count : COLUMN_ROWS;
 	const int columns = (count + COLUMN_ROWS - 1) / COLUMN_ROWS;
+	const float itemWidth = columns == 1 ? singleWidth : ITEM_WIDTH;
 	panelWidth = columns * itemWidth + (columns - 1) * ITEM_GAP + 2 * PADDING;
-	panelHeight = rows * ITEM_HEIGHT + (rows - 1) * ITEM_GAP + 2 * PADDING;
-
-	// Line the panel up with the button, moved inward if it would leave
-	// the safe area; open upward when there is no room below.
-	panelX = anchorX;
-	if (panelX + panelWidth > SAFE_RIGHT) panelX = SAFE_RIGHT - panelWidth;
-	if (panelX < SAFE_LEFT) panelX = SAFE_LEFT;
-	panelY = anchorY + anchorHeight + ITEM_GAP;
-	if (panelY + panelHeight > SAFE_BOTTOM || itemWidth > ITEM_WIDTH)
-		panelY = anchorY - ITEM_GAP - panelHeight;
-	if (panelY < SAFE_TOP) panelY = SAFE_TOP;
+	panelHeight = HEADING + rows * ITEM_HEIGHT + (rows - 1) * ITEM_GAP + PADDING;
+	panelX = 320 - panelWidth / 2;
+	panelY = 249 - panelHeight / 2;
 
 	Cursor& cursor = Cursor::getInstance();
 	for (int i = 0; i < MAX_CHOICES; i++)
@@ -99,7 +90,7 @@ void DropDown::layout(int count, float anchorX, float anchorY, float anchorWidth
 		const int column = i / COLUMN_ROWS;
 		const int row = i % COLUMN_ROWS;
 		const float x = panelX + PADDING + column * (itemWidth + ITEM_GAP);
-		const float y = panelY + PADDING + row * (ITEM_HEIGHT + ITEM_GAP);
+		const float y = panelY + HEADING + row * (ITEM_HEIGHT + ITEM_GAP);
 		items[i]->setWidth(itemWidth);
 		items[i]->setPosition(x, y);
 		cursor.addComponent(this, items[i], x, x + itemWidth, y, y + ITEM_HEIGHT);
@@ -121,7 +112,7 @@ void DropDown::layout(int count, float anchorX, float anchorY, float anchorWidth
 }
 
 int DropDown::choose(const char* const* names, int count, int selected,
-                     float anchorX, float anchorY, float anchorWidth, float anchorHeight)
+                     const char* title, float singleWidth)
 {
 	if (count <= 0)
 		return -1;
@@ -136,7 +127,8 @@ int DropDown::choose(const char* const* names, int count, int selected,
 		labels[i] = const_cast<char*>(names[i]);
 		items[i]->setSelected(i == selected);
 	}
-	layout(count, anchorX, anchorY, anchorWidth, anchorHeight);
+	heading = title;
+	layout(count, singleWidth);
 
 	chosen = -1;
 	active = true;
@@ -189,7 +181,11 @@ void DropDown::drawDropDown(Graphics& gfx)
 	gfx.newModelView();
 	gfx.loadModelView();
 	gfx.loadOrthographic();
+	skin::dimContent(gfx);
 	skin::panel(gfx, panelX, panelY, panelWidth, panelHeight);
+	IplFont& font = IplFont::getInstance();
+	font.drawInit(skin::Ink);
+	font.drawString(320, panelY + 17, heading, 0.82f, true);
 	drawChildren(gfx);
 }
 

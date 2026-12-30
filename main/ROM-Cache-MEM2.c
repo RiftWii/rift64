@@ -871,7 +871,7 @@ static int normalize_rom_bytes(u32 loaded, u32* normalized)
 
 static int load_rom_data(fileBrowser_file* file, u32 inputSize, bool compressed)
 {
-	const char* message = ROMUsesVM ? "Loading ROM partially into MEM2" : "Loading ROM fully into MEM2";
+	const char* message = ROMUsesVM ? "Preparing a large game..." : "Loading game into memory...";
 	// libogc2's SD driver requires a DMA address. Page the data in from a real buffer.
 	unsigned char input[8 * KB] __attribute__((aligned(32)));
 	const bool useInputBuffer = compressed || ROMUsesVM;

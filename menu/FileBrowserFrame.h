@@ -23,6 +23,7 @@
 
 #include "../libgui/Frame.h"
 #include "MenuTypes.h"
+#include "PageButtons.h"
 
 class FileBrowserFrame : public menu::Frame
 {
@@ -32,8 +33,7 @@ public:
 	void drawChildren(menu::Graphics& gfx);
 
 private:
-	u16 previousButtonsGC[4];
-	u32 previousButtonsWii[4];
+	PageButtons pageButtons;
 
 };
 

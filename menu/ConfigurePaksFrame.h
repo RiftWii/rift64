@@ -30,14 +30,13 @@ public:
 	ConfigurePaksFrame();
 	~ConfigurePaksFrame();
 	void activateSubmenu(int submenu);
+	void drawChildren(menu::Graphics& gfx) override;
 
 	enum ConfigurePaksSubmenus
 	{
 		SUBMENU_NONE=0,
 		SUBMENU_REINIT
 	};
-
-private:
 
 };
 

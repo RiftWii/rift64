@@ -1,5 +1,8 @@
 # Rift64 build output
 *.o
+*.d
 *.elf
 *.elf.map
 *.dol
+/build-bearssl/
+/dist/

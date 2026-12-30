@@ -40,6 +40,7 @@ int fileBrowser_SMB_init(fileBrowser_file* file);
 int fileBrowser_SMB_deinit(fileBrowser_file* file);
 
 void init_network_thread();
+int fileBrowser_network_ready(void);
 void pause_netinit_thread();
 void resume_netinit_thread();
 

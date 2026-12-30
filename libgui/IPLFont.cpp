@@ -410,10 +410,10 @@ void IplFont::drawStringAtOrigin(char *string, float scale)
 	drawString(x0, y0, string, scale, false);
 }
 
-int IplFont::getStringWidth(char *string, float scale)
+int IplFont::getStringWidth(const char *string, float scale)
 {
 	int strWidth = 0;
-	char* string_work = string;
+	const char* string_work = string;
 	while(*string_work)
 	{
 		unsigned char c = *string_work;
@@ -423,7 +423,7 @@ int IplFont::getStringWidth(char *string, float scale)
 	return strWidth;
 }
 
-int IplFont::getStringHeight(char *string, float scale)
+int IplFont::getStringHeight(const char *string, float scale)
 {
 	int strHeight = (fontChars.fheight+STRHEIGHT_OFFSET) * scale;
 

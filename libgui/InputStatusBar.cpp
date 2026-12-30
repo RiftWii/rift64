@@ -92,7 +92,10 @@ void InputStatusBar::drawComponent(Graphics& gfx)
 	font.drawInit(skin::Ink);
 	if (!hasLoadedROM)
 	{
-		font.drawString(textLeft, y + 39, "No ROM loaded", 0.8f, false);
+		font.drawString(textLeft, y + 30, "No ROM loaded", 0.8f, false);
+		font.drawInit(skin::MutedInk);
+		font.drawString(textLeft, y + 54, "Put games in /rift64/roms", 0.70f, false);
+		font.drawString(textLeft, y + 74, "on SD or USB to get started.", 0.70f, false);
 	}
 	else
 	{
@@ -113,90 +116,26 @@ void InputStatusBar::drawComponent(Graphics& gfx)
 		font.drawString(textLeft, y + 74, saveStatus, 0.7f, false);
 	}
 
-	// Refresh the same controller assignments used when play resumes.
-	controller_GC.refreshAvailable();
-	for (int i = 0; i < 4; i++)
+	for (int i = 0; i < 4; ++i)
 	{
+		const virtualControllers_t& pad = virtualControllers[i];
+		const bool connected = pad.control && pad.control->available[pad.number];
 		Image* icon = &emptyIcon;
-		bool connected = false;
-		switch (padType[i])
-		{
-		case PADTYPE_GAMECUBE:
+		if (pad.control == &controller_GC)
 			icon = &gameCubeIcon;
-			connected = controller_GC.available[(int)padAssign[i]];
-			if (connected)
-				assign_controller(i, &controller_GC, (int)padAssign[i]);
-			break;
 #ifdef HW_RVL
-		case PADTYPE_WII:
-			u32 type;
-			s32 err;
-			err = WPAD_Probe((int)padAssign[i], &type);
-			controller_ExtenmoteGC.available[(int)padAssign[i]] = (err == WPAD_ERR_NONE && type == WPAD_EXP_GC) ? 1 : 0;
-			controller_ExtenmoteN64.available[(int)padAssign[i]] = (err == WPAD_ERR_NONE && type == WPAD_EXP_N64) ? 1 : 0;
-			controller_ExtenmoteSNES.available[(int)padAssign[i]] = (err == WPAD_ERR_NONE && type == WPAD_EXP_SNES) ? 1 : 0;
-			controller_ExtenmoteNES.available[(int)padAssign[i]] = (err == WPAD_ERR_NONE && type == WPAD_EXP_NES) ? 1 : 0;
-			controller_WiiUPro.available[(int)padAssign[i]] = (err == WPAD_ERR_NONE && type == WPAD_EXP_WIIUPRO) ? 1 : 0;
-			controller_Classic.available[(int)padAssign[i]] = (err == WPAD_ERR_NONE && type == WPAD_EXP_CLASSIC) ? 1 : 0;
-			controller_WiimoteNunchuk.available[(int)padAssign[i]] = (err == WPAD_ERR_NONE && type == WPAD_EXP_NUNCHUK) ? 1 : 0;
-			controller_Wiimote.available[(int)padAssign[i]] = (err == WPAD_ERR_NONE && type == WPAD_EXP_NONE) ? 1 : 0;
-			if (controller_ExtenmoteGC.available[(int)padAssign[i]])
-			{
-				assign_controller(i, &controller_ExtenmoteGC, (int)padAssign[i]);
-				connected = true;
-				icon = &gameCubeIcon;
-			}
-			else if (controller_ExtenmoteN64.available[(int)padAssign[i]])
-			{
-				assign_controller(i, &controller_ExtenmoteN64, (int)padAssign[i]);
-				connected = true;
-				icon = &gameCubeIcon;
-			}
-			else if (controller_ExtenmoteSNES.available[(int)padAssign[i]])
-			{
-				assign_controller(i, &controller_ExtenmoteSNES, (int)padAssign[i]);
-				connected = true;
-				icon = &classicIcon;
-			}
-			else if (controller_ExtenmoteNES.available[(int)padAssign[i]])
-			{
-				assign_controller(i, &controller_ExtenmoteNES, (int)padAssign[i]);
-				connected = true;
-				icon = &classicIcon;
-			}
-			else if (controller_WiiUPro.available[(int)padAssign[i]])
-			{
-				assign_controller(i, &controller_WiiUPro, (int)padAssign[i]);
-				connected = true;
-				icon = &wiiUProIcon;
-			}
-			else if (controller_Classic.available[(int)padAssign[i]])
-			{
-				assign_controller(i, &controller_Classic, (int)padAssign[i]);
-				connected = true;
-				icon = &classicIcon;
-			}
-			else if (controller_WiimoteNunchuk.available[(int)padAssign[i]])
-			{
-				assign_controller(i, &controller_WiimoteNunchuk, (int)padAssign[i]);
-				connected = true;
-				icon = &nunchukIcon;
-			}
-			else if (controller_Wiimote.available[(int)padAssign[i]])
-			{
-				assign_controller(i, &controller_Wiimote, (int)padAssign[i]);
-				connected = true;
-				icon = &wiimoteIcon;
-			}
-			else
-			{
-				icon = &wiimoteIcon;
-			}
-			break;
+		else if (pad.control == &controller_Classic || pad.control == &controller_ExtenmoteSNES ||
+		         pad.control == &controller_ExtenmoteNES)
+			icon = &classicIcon;
+		else if (pad.control == &controller_ExtenmoteGC || pad.control == &controller_ExtenmoteN64)
+			icon = &gameCubeIcon;
+		else if (pad.control == &controller_WiiUPro)
+			icon = &wiiUProIcon;
+		else if (pad.control == &controller_WiimoteNunchuk)
+			icon = &nunchukIcon;
+		else if (pad.control == &controller_Wiimote)
+			icon = &wiimoteIcon;
 #endif
-		default:
-			break;
-		}
 		const int center = left + width * (2 * i + 1) / 8;
 		gfx.setTEV(GX_MODULATE);
 		gfx.setColor(connected ? skin::PlayerInk[i] : skin::MutedInk);

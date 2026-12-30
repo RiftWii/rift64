@@ -20,13 +20,11 @@
 
 #include "MenuContext.h"
 #include "ConfigurePaksFrame.h"
-#include "../libgui/Button.h"
-#include "../libgui/TextBox.h"
-#include "../libgui/FocusManager.h"
-#include "../libgui/CursorManager.h"
-#include "../libgui/MessageBox.h"
-
-#include "../main/wii64config.h"
+#include "SettingsFrame.h"
+#include "MenuRow.h"
+#include "../libgui/DropDown.h"
+#include "../libgui/IPLFont.h"
+#include "../libgui/MenuSkin.h"
 
 extern "C" {
 #include "../main/plugin.h"
@@ -34,273 +32,65 @@ extern "C" {
 #include "../gc_memory/pif.h"
 }
 
-void Func_Controller1Mempak();
-void Func_Controller1Rumble();
-void Func_Controller2Mempak();
-void Func_Controller2Rumble();
-void Func_Controller3Mempak();
-void Func_Controller3Rumble();
-void Func_Controller4Mempak();
-void Func_Controller4Rumble();
-void Func_ReturnFromConfigurePaksFrame();
+#include "ControllerPorts.h"
 
+extern MenuContext* pMenuContext;
 
-#define NUM_FRAME_BUTTONS 8
-#define FRAME_BUTTONS configurePaksFrameButtons
-#define FRAME_STRINGS configurePaksFrameStrings
-#define NUM_FRAME_TEXTBOXES 8
-#define FRAME_TEXTBOXES configurePaksFrameTextBoxes
+namespace {
+MenuRow paks[4];
+const char* const types[] = { "Memory Pak", "Rumble Pak" };
 
-static char FRAME_STRINGS[7][13] =
-	{ "Mempak",
-	  "Rumblepak",
-	  "Controller 1",
-	  "Controller 2",
-	  "Controller 3",
-	  "Controller 4",
-	  "Unavailable"
-};
-
-struct ButtonInfo
+void choosePak()
 {
-	menu::Button	*button;
-	int				buttonStyle;
-	char*			buttonString;
-	float			x;
-	float			y;
-	float			width;
-	float			height;
-	int				focusUp;
-	int				focusDown;
-	int				focusLeft;
-	int				focusRight;
-	ButtonFunc		clickedFunc;
-	ButtonFunc		returnFunc;
-} FRAME_BUTTONS[NUM_FRAME_BUTTONS] =
-{ //	button	buttonStyle	buttonString		x		y		width	height	Up	Dwn	Lft	Rt	clickFunc				returnFunc
-	{	NULL,	BTN_A_SEL,	FRAME_STRINGS[0],	272.0,	105.0,	156.0,	 44.0,	 6,	 2,	 1,	 1,	Func_Controller1Mempak,	Func_ReturnFromConfigurePaksFrame }, // Controller 1: Mempak
-	{	NULL,	BTN_A_SEL,	FRAME_STRINGS[1],	436.0,	105.0,	156.0,	 44.0,	 7,	 3,	 0,	 0,	Func_Controller1Rumble,	Func_ReturnFromConfigurePaksFrame }, // Controller 1: Rumblepak
-	{	NULL,	BTN_A_SEL,	FRAME_STRINGS[0],	272.0,	179.0,	156.0,	 44.0,	 0,	 4,	 3,	 3,	Func_Controller2Mempak,	Func_ReturnFromConfigurePaksFrame }, // Controller 2: Mempak
-	{	NULL,	BTN_A_SEL,	FRAME_STRINGS[1],	436.0,	179.0,	156.0,	 44.0,	 1,	 5,	 2,	 2,	Func_Controller2Rumble,	Func_ReturnFromConfigurePaksFrame }, // Controller 2: Rumblepak
-	{	NULL,	BTN_A_SEL,	FRAME_STRINGS[0],	272.0,	253.0,	156.0,	 44.0,	 2,	 6,	 5,	 5,	Func_Controller3Mempak,	Func_ReturnFromConfigurePaksFrame }, // Controller 3: Mempak
-	{	NULL,	BTN_A_SEL,	FRAME_STRINGS[1],	436.0,	253.0,	156.0,	 44.0,	 3,	 7,	 4,	 4,	Func_Controller3Rumble,	Func_ReturnFromConfigurePaksFrame }, // Controller 3: Rumblepak
-	{	NULL,	BTN_A_SEL,	FRAME_STRINGS[0],	272.0,	327.0,	156.0,	 44.0,	 4,	 0,	 7,	 7,	Func_Controller4Mempak,	Func_ReturnFromConfigurePaksFrame }, // Controller 4: Mempak
-	{	NULL,	BTN_A_SEL,	FRAME_STRINGS[1],	436.0,	327.0,	156.0,	 44.0,	 5,	 1,	 6,	 6,	Func_Controller4Rumble,	Func_ReturnFromConfigurePaksFrame }, // Controller 4: Rumblepak
-};
+	for (int i = 0; i < 4; ++i)
+	{
+		if (!paks[i].button->getFocus()) continue;
+		const int choice = menu::DropDown::getInstance().choose(types, 2, pakMode[i], ports::players[i]);
+		if (choice < 0) return;
+		pakMode[i] = choice;
+		if (Controls[i].Present)
+			Controls[i].Plugin = choice == PAKMODE_MEMPAK ? PLUGIN_MEMPAK : PLUGIN_RAW;
+		return;
+	}
+}
 
-struct TextBoxInfo
+void back()
 {
-	menu::TextBox	*textBox;
-	char*			textBoxString;
-	float			x;
-	float			y;
-	float			scale;
-	bool			centered;
-} FRAME_TEXTBOXES[NUM_FRAME_TEXTBOXES] =
-{ //	textBox	textBoxString		x		y		scale	centered
-	{	NULL,	FRAME_STRINGS[2],	 48.0,	115.0,	 0.9,	false }, // Controller 1
-	{	NULL,	FRAME_STRINGS[3],	 48.0,	189.0,	 0.9,	false }, // Controller 2
-	{	NULL,	FRAME_STRINGS[4],	 48.0,	263.0,	 0.9,	false }, // Controller 3
-	{	NULL,	FRAME_STRINGS[5],	 48.0,	337.0,	 0.9,	false }, // Controller 4
-	{	NULL,	FRAME_STRINGS[6],	432.0,	127.0,	 0.9,	true }, // Unavailable
-	{	NULL,	FRAME_STRINGS[6],	432.0,	201.0,	 0.9,	true }, // Unavailable
-	{	NULL,	FRAME_STRINGS[6],	432.0,	275.0,	 0.9,	true }, // Unavailable
-	{	NULL,	FRAME_STRINGS[6],	432.0,	349.0,	 0.9,	true }, // Unavailable
-};
+	pMenuContext->setActiveFrame(MenuContext::FRAME_SETTINGS, SettingsFrame::SUBMENU_INPUT);
+}
+}
 
 ConfigurePaksFrame::ConfigurePaksFrame()
 {
-	for (int i = 0; i < NUM_FRAME_BUTTONS; i++)
-		FRAME_BUTTONS[i].button = new menu::Button(FRAME_BUTTONS[i].buttonStyle, &FRAME_BUTTONS[i].buttonString, 
-										FRAME_BUTTONS[i].x, FRAME_BUTTONS[i].y, 
-										FRAME_BUTTONS[i].width, FRAME_BUTTONS[i].height);
-
-	for (int i = 0; i < NUM_FRAME_BUTTONS; i++)
-	{
-		if (FRAME_BUTTONS[i].focusUp != -1) FRAME_BUTTONS[i].button->setNextFocus(menu::Focus::DIRECTION_UP, FRAME_BUTTONS[FRAME_BUTTONS[i].focusUp].button);
-		if (FRAME_BUTTONS[i].focusDown != -1) FRAME_BUTTONS[i].button->setNextFocus(menu::Focus::DIRECTION_DOWN, FRAME_BUTTONS[FRAME_BUTTONS[i].focusDown].button);
-		if (FRAME_BUTTONS[i].focusLeft != -1) FRAME_BUTTONS[i].button->setNextFocus(menu::Focus::DIRECTION_LEFT, FRAME_BUTTONS[FRAME_BUTTONS[i].focusLeft].button);
-		if (FRAME_BUTTONS[i].focusRight != -1) FRAME_BUTTONS[i].button->setNextFocus(menu::Focus::DIRECTION_RIGHT, FRAME_BUTTONS[FRAME_BUTTONS[i].focusRight].button);
-		FRAME_BUTTONS[i].button->setActive(true);
-		if (FRAME_BUTTONS[i].clickedFunc) FRAME_BUTTONS[i].button->setClicked(FRAME_BUTTONS[i].clickedFunc);
-		if (FRAME_BUTTONS[i].returnFunc) FRAME_BUTTONS[i].button->setReturn(FRAME_BUTTONS[i].returnFunc);
-		add(FRAME_BUTTONS[i].button);
-		menu::Cursor::getInstance().addComponent(this, FRAME_BUTTONS[i].button, FRAME_BUTTONS[i].x, 
-												FRAME_BUTTONS[i].x+FRAME_BUTTONS[i].width, FRAME_BUTTONS[i].y, 
-												FRAME_BUTTONS[i].y+FRAME_BUTTONS[i].height);
-	}
-
-	for (int i = 0; i < NUM_FRAME_TEXTBOXES; i++)
-	{
-		FRAME_TEXTBOXES[i].textBox = new menu::TextBox(&FRAME_TEXTBOXES[i].textBoxString, 
-										FRAME_TEXTBOXES[i].x, FRAME_TEXTBOXES[i].y, 
-										FRAME_TEXTBOXES[i].scale, FRAME_TEXTBOXES[i].centered);
-		add(FRAME_TEXTBOXES[i].textBox);
-	}
-
-	setDefaultFocus(FRAME_BUTTONS[0].button);
-	setBackFunc(Func_ReturnFromConfigurePaksFrame);
+	for (int i = 0; i < 4; ++i)
+		paks[i].init(this, 64, 122 + i * 57, 512, 44, choosePak, back, 0.9f);
+	for (int i = 0; i < 4; ++i)
+		paks[i].link(paks[(i + 3) % 4].button, paks[(i + 1) % 4].button, nullptr, nullptr);
+	setDefaultFocus(paks[0].button);
+	setBackFunc(back);
 	setEnabled(true);
-	activateSubmenu(SUBMENU_NONE);
 }
 
 ConfigurePaksFrame::~ConfigurePaksFrame()
 {
-	for (int i = 0; i < NUM_FRAME_TEXTBOXES; i++)
-		delete FRAME_TEXTBOXES[i].textBox;
-	for (int i = 0; i < NUM_FRAME_BUTTONS; i++)
-	{
-		menu::Cursor::getInstance().removeComponent(this, FRAME_BUTTONS[i].button);
-		delete FRAME_BUTTONS[i].button;
-	}
-
+	for (MenuRow& row : paks) row.destroy(this);
 }
 
-void ConfigurePaksFrame::activateSubmenu(int submenu)
+void ConfigurePaksFrame::activateSubmenu(int)
 {
-	Component* defaultFocus = this;
-
-	//All buttons: hide; unselect
-	for (int i = 0; i < NUM_FRAME_BUTTONS; i++)
-	{
-		FRAME_BUTTONS[i].button->setVisible(false);
-		FRAME_BUTTONS[i].button->setSelected(false);
-		FRAME_BUTTONS[i].button->setActive(false);
-	}
-	//Unavailable textBoxes: hide
-	for (int i = 4; i < NUM_FRAME_TEXTBOXES; i++)
-	{
-		FRAME_TEXTBOXES[i].textBox->setVisible(false);
-	}
-
-	for (int i = 3; i >= 0; i--)
-	{
-		if(Controls[i].Present)
-		{
-			//if available, set defaultFocus
-			defaultFocus = FRAME_BUTTONS[2*i].button;
-
-			FRAME_BUTTONS[2*i].button->setVisible(true);
-			FRAME_BUTTONS[2*i].button->setActive(true);
-			FRAME_BUTTONS[2*i+1].button->setVisible(true);
-			FRAME_BUTTONS[2*i+1].button->setActive(true);
-
-			if(Controls[i].Plugin == PLUGIN_MEMPAK)
-				FRAME_BUTTONS[2*i].button->setSelected(true);	//"Mempak"
-			else	
-				FRAME_BUTTONS[2*i+1].button->setSelected(true);	//"Rumblepak"
-
-			//set up button
-			for (int j = 3; j > 0; j--)
-			{
-				int controllerInd = (i+j)%4;
-				if (Controls[controllerInd].Present) 
-				{
-					FRAME_BUTTONS[2*i].button->setNextFocus(menu::Focus::DIRECTION_UP, FRAME_BUTTONS[2*controllerInd].button);
-					FRAME_BUTTONS[2*i+1].button->setNextFocus(menu::Focus::DIRECTION_UP, FRAME_BUTTONS[2*controllerInd+1].button);
-					break;
-				}
-				if (j == 3)
-				{
-					FRAME_BUTTONS[2*i].button->setNextFocus(menu::Focus::DIRECTION_UP, NULL);
-					FRAME_BUTTONS[2*i+1].button->setNextFocus(menu::Focus::DIRECTION_UP, NULL);
-				}
-			}
-			//set down button
-			for (int j = 1; j < 4; j++)
-			{
-				int controllerInd = (i+j)%4;
-				if (Controls[controllerInd].Present) 
-				{
-					FRAME_BUTTONS[2*i].button->setNextFocus(menu::Focus::DIRECTION_DOWN, FRAME_BUTTONS[2*controllerInd].button);
-					FRAME_BUTTONS[2*i+1].button->setNextFocus(menu::Focus::DIRECTION_DOWN, FRAME_BUTTONS[2*controllerInd+1].button);
-					break;
-				}
-				if (j == 3)
-				{
-					FRAME_BUTTONS[2*i].button->setNextFocus(menu::Focus::DIRECTION_DOWN, NULL);
-					FRAME_BUTTONS[2*i+1].button->setNextFocus(menu::Focus::DIRECTION_DOWN, NULL);
-				}
-			}
-		} 
-		else 
-		{
-			FRAME_TEXTBOXES[i+4].textBox->setVisible(true);
-		}
-	}
-
-	//Set Frame defaultFocus
-	setDefaultFocus(defaultFocus);
-
+	setDefaultFocus(paks[0].button);
 }
 
-void Func_Controller1Mempak()
+void ConfigurePaksFrame::drawChildren(menu::Graphics& gfx)
 {
-	FRAME_BUTTONS[0].button->setSelected(true);
-	FRAME_BUTTONS[1].button->setSelected(false);
-	Controls[0].Plugin = PLUGIN_MEMPAK;
-	pakMode[0] = PAKMODE_MEMPAK;
-}
-
-void Func_Controller1Rumble()
-{
-	FRAME_BUTTONS[0].button->setSelected(false);
-	FRAME_BUTTONS[1].button->setSelected(true);
-	Controls[0].Plugin = PLUGIN_RAW;
-	pakMode[0] = PAKMODE_RUMBLEPAK;
-}
-
-void Func_Controller2Mempak()
-{
-	FRAME_BUTTONS[2].button->setSelected(true);
-	FRAME_BUTTONS[3].button->setSelected(false);
-	Controls[1].Plugin = PLUGIN_MEMPAK;
-	pakMode[1] = PAKMODE_MEMPAK;
-}
-
-void Func_Controller2Rumble()
-{
-	FRAME_BUTTONS[2].button->setSelected(false);
-	FRAME_BUTTONS[3].button->setSelected(true);
-	Controls[1].Plugin = PLUGIN_RAW;
-	pakMode[1] = PAKMODE_RUMBLEPAK;
-}
-
-void Func_Controller3Mempak()
-{
-	FRAME_BUTTONS[4].button->setSelected(true);
-	FRAME_BUTTONS[5].button->setSelected(false);
-	Controls[2].Plugin = PLUGIN_MEMPAK;
-	pakMode[2] = PAKMODE_MEMPAK;
-}
-
-void Func_Controller3Rumble()
-{
-	FRAME_BUTTONS[4].button->setSelected(false);
-	FRAME_BUTTONS[5].button->setSelected(true);
-	Controls[2].Plugin = PLUGIN_RAW;
-	pakMode[2] = PAKMODE_RUMBLEPAK;
-}
-
-void Func_Controller4Mempak()
-{
-	FRAME_BUTTONS[6].button->setSelected(true);
-	FRAME_BUTTONS[7].button->setSelected(false);
-	Controls[3].Plugin = PLUGIN_MEMPAK;
-	pakMode[3] = PAKMODE_MEMPAK;
-}
-
-void Func_Controller4Rumble()
-{
-	FRAME_BUTTONS[6].button->setSelected(false);
-	FRAME_BUTTONS[7].button->setSelected(true);
-	Controls[3].Plugin = PLUGIN_RAW;
-	pakMode[3] = PAKMODE_RUMBLEPAK;
-}
-
-extern MenuContext *pMenuContext;
-
-void Func_ReturnFromConfigurePaksFrame()
-{
-	pMenuContext->setActiveFrame(MenuContext::FRAME_SETTINGS,SettingsFrame::SUBMENU_INPUT);
+	if (!isVisible()) return;
+	for (int i = 0; i < 4; ++i)
+		paks[i].set(types[static_cast<int>(pakMode[i])], ports::players[i]);
+	Frame::drawChildren(gfx);
+	menu::IplFont& font = menu::IplFont::getInstance();
+	font.drawInit(menu::skin::Ink);
+	font.drawString(320, 94, "Choose an accessory for each player.", 0.87f, true);
+	font.drawInit(menu::skin::MutedInk);
+	font.drawString(320, 372, "Memory Pak stores progress in supported games.", 0.78f, true);
+	font.drawString(320, 397, "Rumble Pak turns on vibration for compatible controllers.", 0.76f, true);
 }

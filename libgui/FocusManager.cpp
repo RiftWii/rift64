@@ -55,17 +55,16 @@ void Focus::updateFocus()
 	WPADData* wpad = Input::getInstance().getWpad();
 #endif
 
-	if (!focusActive) return;
-
 	if (frameSwitch)
 	{
 		if(primaryFocusOwner) primaryFocusOwner->setFocus(false);
 		if (currentFrame) primaryFocusOwner = currentFrame->getDefaultFocus();
 		else primaryFocusOwner = NULL;
+		if (primaryFocusOwner && focusActive) primaryFocusOwner->setFocus(true);
 		frameSwitch = false;
 	}
 
-	if(clearInput)
+	if(clearInput || !focusActive)
 	{
 		for (int i=0; i<4; i++)
 		{
@@ -75,6 +74,7 @@ void Focus::updateFocus()
 #endif
 		}
 		clearInput = false;
+		if (!focusActive) return;
 	}
 
 	for (int i=0; i<4; i++)
@@ -111,7 +111,7 @@ void Focus::updateFocus()
 				buttonsDown = 0;
 			}
 			if (primaryFocusOwner) primaryFocusOwner = primaryFocusOwner->updateFocus(focusDirection,buttonsDown);
-			else primaryFocusOwner = currentFrame->updateFocus(focusDirection,buttonsDown);
+			else if (currentFrame) primaryFocusOwner = currentFrame->updateFocus(focusDirection,buttonsDown);
 			break;
 		}
 #ifdef HW_RVL
@@ -259,7 +259,7 @@ void Focus::updateFocus()
 				buttonsDown = 0;
 			}
 			if (primaryFocusOwner) primaryFocusOwner = primaryFocusOwner->updateFocus(focusDirection,buttonsDown);
-			else primaryFocusOwner = currentFrame->updateFocus(focusDirection,buttonsDown);
+			else if (currentFrame) primaryFocusOwner = currentFrame->updateFocus(focusDirection,buttonsDown);
 			break;
 		}
 #endif
@@ -287,7 +287,7 @@ Frame* Focus::getCurrentFrame()
 
 void Focus::setCurrentFrame(Frame* frame)
 {
-	if (focusActive && primaryFocusOwner)
+	if (focusActive && currentFrame && !frameSwitch && primaryFocusOwner)
 		currentFrame->setDefaultFocus(primaryFocusOwner);
 	currentFrame = frame;
 	frameSwitch = true;

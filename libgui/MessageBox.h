@@ -25,13 +25,15 @@
 #include "Gui.h"
 #include "GuiTypes.h"
 
+namespace riftwii { struct QrCode; }
+
 namespace menu {
 
 class MessageBox : public Frame
 {
 public:
-	void setMessage(const char* text);
-	int askMessage(const char* text);
+	void setMessage(const char* text, const riftwii::QrCode* code = nullptr);
+	int askMessage(const char* text, const char* confirm = "OK");
 	void fadeMessage(const char* text);
 	void setReturnValue(int returnValue);
 	int getReturnValue();
@@ -52,7 +54,8 @@ private:
 	Frame *currentCursorFrame;
 	Frame *currentFocusFrame;
 	int returnValue;
-	float messageFade;
+	float messageFade = 0;
+	const riftwii::QrCode* qr = nullptr;
 
 };
 
